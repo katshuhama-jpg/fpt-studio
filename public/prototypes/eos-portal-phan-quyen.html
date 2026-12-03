@@ -564,7 +564,7 @@ function rail(){
     if(p[4])h+='<div class="railgrp">'+p[4]+'</div>';
     h+='<a href="#'+p[0]+'" title="'+p[1]+'"'+(cur()===p[0]?' aria-current="page"':'')+'>'+ic(p[2])+'<span class="lb">'+p[1]+'</span>'+(p[5]?'<span class="badge soon">Coming soon</span>':'')+'</a>';
   });
-  h+='<button class="railfoot" id="railfoot" type="button" aria-label="'+(rc?'Mở rộng thanh bên':'Thu gọn thanh bên')+'" title="'+(rc?'Mở rộng thanh bên':'Thu gọn thanh bên')+'">'+ic('side')+'<span class="lb">Thu gọn thanh bên</span></button>';
+  h+='<button class="railfoot" id="railfoot" type="button" aria-label="'+(rc?'Mở rộng thanh điều hướng':'Thu gọn thanh điều hướng')+'" title="'+(rc?'Mở rộng thanh điều hướng':'Thu gọn thanh điều hướng')+'">'+ic('side')+'<span class="lb">Thu gọn thanh điều hướng</span></button>';
   var r=$('#rail');r.className='rail'+(rc?' c':'');r.innerHTML=h;
   $('#railfoot').onclick=function(){rc=!rc;rail()};
 }
@@ -2147,7 +2147,17 @@ Q.wallet2={name:'Ví riêng Công ty A',limit:3000,used:400};
 var WORDER=['wallet','wallet2'],WLOCK=false,QUNIT={wallet:'b',co:'a',eos:'eos',sales:'sales',cskh:'cskh'},KUNIT={co:'a',eos:'eos',sales:'sales',cskh:'cskh'};
 var SPACEADMINS=['Nguyễn An'],FBM='Cảm ơn bạn đã nhắn tin. Hiện chúng tôi đang quá tải, nhân viên sẽ phản hồi bạn sớm nhất.',FEE={Zalo:'200 credit / tháng',Facebook:'200 credit / tháng',Website:'100 credit / tháng'};
 CH.forEach(function(c){c.owner='cskh';c.agent='ag1';c.per=40;c.by='Võ Hà'});
-PANES.splice(4,0,['audit','Nhật ký kiểm toán','book',1,0,1]);
+/* thứ tự thanh bên theo thiết kế: Tổ chức (Cơ cấu, Thông tin cơ bản, Quản trị viên, Bảo mật, Nhật ký) · Truy cập (Người & nhóm, Vai trò, Phạm vi) */
+PANES=[['cocau','Cơ cấu','structure',0,'Tổ chức'],['orginfo','Thông tin cơ bản','doc',0],['admins','Quản trị viên','admin',0],['security','Bảo mật','secure',0],['audit','Nhật ký','clock',0],['principal','Người & nhóm','users',1,'Truy cập'],['roles','Vai trò','shield',1],['res','Phạm vi','layers',1]];
+IC.doc='<path d="M4 21V5a2 2 0 0 1 2-2h8l4 4v14"/><path d="M2 21h20M9 9h2M9 13h6M9 17h6"/>';
+IC.admin='<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><circle cx="12" cy="10" r="2.5"/><path d="M8 16.5c.8-1.6 2.3-2.5 4-2.5s3.2.9 4 2.5"/>';
+IC.secure='<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/><rect x="13" y="13" width="6" height="5" rx="1"/><path d="M14.5 13v-1a1.5 1.5 0 0 1 3 0v1"/>';
+IC.clock='<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
+/* màn chưa dựng trong prototype: trạng thái trống theo design system */
+function pSoon(t,d,g){return head(t,d)+'<div class="empty" style="padding:48px 16px">'+ic(g)+'<b style="font-weight:500;color:var(--fg)">Màn này đang được thiết kế</b><span>Prototype chưa có nội dung cho mục «'+t+'». Xem các mục khác ở thanh bên.</span><a class="btn out sm" href="#cocau">Về Cơ cấu</a></div>'}
+function pOrgInfo(){return pSoon('Thông tin cơ bản','Tên, mã, logo và thông tin liên hệ của tổ chức.','doc')}
+function pAdmins(){return pSoon('Quản trị viên','Org Admin và Dept Admin của tổ chức: ai quản trị đơn vị nào, thêm hoặc thu hồi quyền quản trị.','admin')}
+function pSecurity(){return pSoon('Bảo mật','Đăng nhập SSO, xác thực hai lớp, phiên đăng nhập và các chính sách bảo mật khác của tổ chức.','secure')}
 
 /* ---------- engine: principal agent, ngoại trừ nhiều người, điều kiện theo nhãn ---------- */
 function inWho(p,w){if(!w||w==='none')return false;if(Array.isArray(w))return w.some(function(x){return inWho(p,x)});if(w==='all')return true;
@@ -2621,7 +2631,7 @@ function pAudit(){var ks=[];AUDIT.forEach(function(x){if(ks.indexOf(x.k)<0)ks.pu
   return h+'</tbody></table></div><p class="afhint">Thử đổi «Với tư cách», gán hoặc thu hồi một vai trò, bật tắt một quy định chặn, đặt hạn mức. Mỗi thay đổi thêm một dòng ở đây, giờ dạng hh:mm dd/mm/yyyy.</p>'}
 
 /* ==================== điều hướng và sự kiện ==================== */
-function render(){auDiff();rail();var f=(orgId!=='b'&&cur()!=='cocau')?pNoDemo:{users:pUsers,groups:pGroups,roles:pRolesHub,principal:pPrincipal,perms:pPerms,res:pResources,assign:pAssign,check:pCheck,deny:pDeny,cocau:pCoCau,tien:pTien,trienkhai:pTrienKhai,audit:pAudit}[cur()];
+function render(){auDiff();rail();var f=(orgId!=='b'&&cur()!=='cocau')?pNoDemo:{users:pUsers,groups:pGroups,roles:pRolesHub,principal:pPrincipal,perms:pPerms,res:pResources,assign:pAssign,check:pCheck,deny:pDeny,cocau:pCoCau,tien:pTien,trienkhai:pTrienKhai,audit:pAudit,orginfo:pOrgInfo,admins:pAdmins,security:pSecurity}[cur()];
   $('#main').innerHTML='<div class="pane">'+f()+'</div>';$('#actor').innerHTML=PEOPLE.map(function(x){return '<option'+(x.n===actor?' selected':'')+'>'+esc(x.n)+'</option>'}).join('');bind();$('#orgcount').textContent=count(TREE)+' nhân viên';if(orgId!=='b')DR=null;drawerRender()}
 function xCommon(root){
   root.querySelectorAll('[data-delunit]').forEach(function(b){b.onclick=function(e){e.stopPropagation();delUnit(b.dataset.delunit)}});
@@ -3252,7 +3262,7 @@ header.top{background:var(--background);border-bottom-color:var(--border);gap:10
 .actorpill select{color:var(--foreground)}
 .av{background:var(--muted);color:var(--foreground);font-weight:500}
 nav.rail{background:var(--sidebar);border-right-color:var(--sidebar-border);padding:8px;gap:2px}
-.railgrp{font-size:12px;letter-spacing:0;text-transform:none;font-weight:500;color:var(--text-muted);padding:16px 10px 6px}
+.railgrp{font-size:12px;letter-spacing:.04em;text-transform:uppercase;font-weight:500;color:var(--text-muted);padding:16px 10px 6px}
 .railgrp:first-child{padding-top:4px}
 .rail a,.railfoot{height:36px;border-radius:var(--radius-md);color:var(--nav-ink);font-weight:400;gap:10px}
 .rail a svg,.railfoot svg{color:var(--text-muted)}
@@ -3294,6 +3304,9 @@ nav.rail{background:var(--sidebar);border-right-color:var(--sidebar-border);padd
 .fh .ulogo.big{background:var(--muted);box-shadow:none}
 .ulogo{background:var(--muted);color:var(--foreground)}
 .empty{border-radius:var(--radius-xl);background:transparent;padding:32px 16px}
+.empty>svg.i{width:24px;height:24px;color:var(--text-muted)}
+a.btn{text-decoration:none}
+.empty a.btn{margin-top:4px}
 .note{background:color-mix(in oklab,var(--muted) 70%,transparent);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px 14px;gap:10px;line-height:20px}
 .note>svg{color:var(--text-muted)}
 .note.warn,.note.bad,.note.ok{border-color:transparent}
