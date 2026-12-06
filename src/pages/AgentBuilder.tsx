@@ -4,7 +4,7 @@ import { isCreditExhausted, isBuildBlocked, usageStore, useBuildCap } from "@/li
 import { BuildCapNotice } from "@/components/usage/BuildCapNotice";
 
 import { HugeiconsIcon } from "@hugeicons/react"
-import { SquareLock01Icon, Activity01Icon, Add01Icon, AiBrain01Icon, Alert01Icon, Analytics01Icon, ArrowRight01Icon, Attachment01Icon, BlockedIcon, BookOpen01Icon, Cancel01Icon, BoltIcon, PauseIcon, CheckListIcon, CheckmarkCircle01Icon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon, Clock01Icon, CogIcon, ConnectIcon, CpuIcon, Database01Icon, Delete01Icon, Download01Icon, Edit01Icon, EyeIcon, FileEditIcon, FileQuestionMarkIcon, FlaskConicalIcon, FloppyDiskIcon, FlowCircleIcon, Globe02Icon, HistoryIcon, LayerAddIcon, MessageAdd01Icon, Chat01Icon, MoreHorizontalIcon, NoteIcon, PencilEdit01Icon, PlayCircleIcon, Plug01Icon, PuzzleIcon, Robot01Icon, Rocket01Icon, Search01Icon, SentIcon, Shield01Icon, SlidersHorizontalIcon, SmartPhone01Icon, SparklesIcon, StarIcon, TimeScheduleIcon, Touchpad01Icon, Upload01Icon, UserCheck01Icon, UserCircleIcon, UserMultipleIcon, TextBoldIcon, TextItalicIcon, TextStrikethroughIcon, Heading01Icon, Heading02Icon, LeftToRightListBulletIcon, LeftToRightListNumberIcon, CodeIcon, Copy01Icon, SourceCodeIcon, GridViewIcon, Share08Icon, ApiIcon, TelegramIcon, WhatsappIcon, MessengerIcon, Building02Icon, UserIcon, QrCode01Icon, ExternalLinkIcon, InformationCircleIcon, MinusSignIcon, CircleArrowReload01Icon, UserGroupIcon, ArrowLeftDoubleIcon, Notification01Icon } from "@hugeicons/core-free-icons";
+import { IdentityCardIcon, SquareLock01Icon, Activity01Icon, Add01Icon, AiBrain01Icon, Alert01Icon, Analytics01Icon, ArrowRight01Icon, Attachment01Icon, BlockedIcon, BookOpen01Icon, Cancel01Icon, BoltIcon, PauseIcon, CheckListIcon, CheckmarkCircle01Icon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon, Clock01Icon, CogIcon, ConnectIcon, CpuIcon, Database01Icon, Delete01Icon, Download01Icon, Edit01Icon, EyeIcon, FileEditIcon, FileQuestionMarkIcon, FlaskConicalIcon, FloppyDiskIcon, FlowCircleIcon, Globe02Icon, HistoryIcon, LayerAddIcon, MessageAdd01Icon, Chat01Icon, MoreHorizontalIcon, NoteIcon, PencilEdit01Icon, PlayCircleIcon, Plug01Icon, PuzzleIcon, Robot01Icon, Rocket01Icon, Search01Icon, SentIcon, Shield01Icon, SlidersHorizontalIcon, SmartPhone01Icon, SparklesIcon, StarIcon, TimeScheduleIcon, Touchpad01Icon, Upload01Icon, UserCheck01Icon, UserCircleIcon, UserMultipleIcon, TextBoldIcon, TextItalicIcon, TextStrikethroughIcon, Heading01Icon, Heading02Icon, LeftToRightListBulletIcon, LeftToRightListNumberIcon, CodeIcon, Copy01Icon, SourceCodeIcon, GridViewIcon, Share08Icon, ApiIcon, TelegramIcon, WhatsappIcon, MessengerIcon, Building02Icon, UserIcon, QrCode01Icon, ExternalLinkIcon, InformationCircleIcon, MinusSignIcon, CircleArrowReload01Icon, UserGroupIcon, ArrowLeftDoubleIcon, Notification01Icon } from "@hugeicons/core-free-icons";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import AgentToolsTab from "@/components/tool-builder/AgentToolsTab";
 import { ProcessCanvas } from "@/pages/ProcessBuilder";
@@ -45,6 +45,8 @@ import {
 } from "@/components/configure/agentPublishStore";
 import { getAgentKind, type AgentKind } from "@/components/configure/agentKindStore";
 import { AGENTS, getAgent, deleteAgent } from "@/components/configure/agentStore";
+import IdentityTab from "@/components/identity/IdentityTab";
+import ContactButton from "@/components/identity/ContactButton";
 import { useGroupAccess, isOwnedOrShared } from "@/pages/organization/scopeAccess";
 import { useOrg } from "@/pages/organization/orgStore";
 import { collectMembers, countAll, unitMatches, findMember, type OrgUnit, type OrgMember } from "@/pages/organization/orgData";
@@ -163,6 +165,7 @@ type Tab = "build" | "evaluate" | "channels" | "insights";
 // trigger is added or removed. Build screens prevent invalid states by disabling the
 // specific control, not by hiding the section it lives in.
 const developNav = [
+  { id: "identity",     label: "Identity",       icon: IdentityCardIcon },
   { id: "instructions", label: "Instructions", icon: FileEditIcon },
   { id: "model",        label: "Model",         icon: CpuIcon,          hidden: true },
   { id: "skills",       label: "Skills",         icon: PuzzleIcon },
@@ -193,7 +196,7 @@ const INSIGHTS_SUBTABS = [
   { id: "history", label: "History", icon: HistoryIcon },
 ];
 
-const BUILD_SECTIONS = ["flow", "instructions", "knowledge", "guardrails", "skills", "triggers", "connectors", "versions", "advanced"];
+const BUILD_SECTIONS = ["flow", "identity", "instructions", "knowledge", "guardrails", "skills", "triggers", "connectors", "versions", "advanced"];
 const INSIGHTS_SECTIONS = INSIGHTS_SUBTABS.map(s => s.id);
 const EVAL_ICONS: Record<string, any> = { "test-sets": FlaskConicalIcon, runs: PlayCircleIcon, metrics: CheckListIcon, publish: Rocket01Icon };
 
@@ -526,6 +529,7 @@ export default function AgentBuilder() {
               <HugeiconsIcon icon={BookOpen01Icon} size={14} /> <span className="hidden xl:inline">Diễn giải luồng</span>
             </button>
           )}
+          {!isProcess && id && id !== "new" && <ContactButton agentId={id} />}
           {canShareAgent && (
             <button
               onClick={() => setShowShare(true)}
@@ -1000,6 +1004,7 @@ export default function AgentBuilder() {
             )}
             <div className={`flex-1 overflow-y-auto bg-background ${isProcess && tab === "build" && section === "flow" ? "hidden" : ""}`}>
               {tab === "build" && section === "instructions" && <GeneralTab key={id ?? "new"} agentId={id ?? "new"} onRefineWithAI={refineAvailable ? () => setBuildMode(m => (m === "ai" ? "manual" : "ai")) : undefined} refineOpen={buildMode === "ai"} onChatToTest={() => { setBuildMode("manual"); setPreviewView("chat"); }} previewCollapsed={previewCollapsed} onReopenPreview={() => setPreviewCollapsed(false)} />}
+              {tab === "build" && section === "identity" && !isProcess && <IdentityTab agentId={id ?? "new"} readOnly={viewOnly} published={published} />}
               {tab === "build" && section === "knowledge" && <KnowledgeTab agentId={id ?? "new"} />}
               {tab === "build" && section === "guardrails" && <GuardrailsAgentTab agentId={id ?? "new"} />}
               {tab === "build" && section === "skills" && <SkillsAgentTab agentId={id ?? "new"} />}
