@@ -232,7 +232,7 @@ export function ImportAgentDialog({ open, onOpenChange, onImported, kind = "agen
                   {missing.length > 0 && (
                     <div className="flex items-start gap-2 pt-1 text-destructive">
                       <HugeiconsIcon icon={Alert02Icon} size={16} strokeWidth={1.5} className="mt-0.5 shrink-0" />
-                      <span>Chưa có trong Space này: {missing.map(c => c.name).join(", ")}. Nhờ Admin của Space thêm connector rồi kết nối.</span>
+                      <span>Space này chưa có {missing.map(c => c.name).join(", ")} nên Nhân sự số sẽ không có connector này.</span>
                     </div>
                   )}
                 </>;

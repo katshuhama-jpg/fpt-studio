@@ -159,7 +159,7 @@ import ManageSitemapsModal from "@/components/knowledge/ManageSitemapsModal";
 import { knowledgeSettingsStore, shortCadenceMulti } from "@/components/knowledge/knowledgeSettingsStore";
 import { knowledgeSitemapStore } from "@/components/knowledge/knowledgeSitemapStore";
 import { ExportAgentDialog } from "@/components/configure/AgentTransferDialogs";
-import { importMeta, dismissImportBanner, isConnectorMissingInSpace, type ImportMeta } from "@/components/configure/agentTransfer";
+import { importMeta, dismissImportBanner, type ImportMeta } from "@/components/configure/agentTransfer";
 
 type Tab = "build" | "evaluate" | "channels" | "insights";
 
@@ -5672,9 +5672,7 @@ function ConnectorsInner({ agentId, onRegisterAdd, onChange }: { agentId: string
           {account && (
             <span className="block text-[11px] text-muted-foreground truncate">Connected as {account.email}</span>
           )}
-          {isConnectorMissingInSpace(agentId, c.id) ? (
-            <span className="block text-[11px] text-destructive">Chưa có trong Space này - Nhờ Admin thêm connector</span>
-          ) : c.mode === "shared" && !c.accountId && !revokedRes && (
+          {c.mode === "shared" && !c.accountId && !revokedRes && (
             <span className="block text-[11px] text-destructive truncate">Chưa kết nối tài khoản</span>
           )}
           {restricted > 0 && (
@@ -5690,7 +5688,7 @@ function ConnectorsInner({ agentId, onRegisterAdd, onChange }: { agentId: string
           <ActionMenu
             triggerLabel={`Thao tác với ${rowName}`}
             items={[
-              ...(c.mode === "shared" && !c.accountId && !revokedRes && !isConnectorMissingInSpace(agentId, c.id) ? [{ label: "Kết nối tài khoản", icon: Plug01Icon, onSelect: () => setShowSharedConnect(true) }] : []),
+              ...(c.mode === "shared" && !c.accountId && !revokedRes ? [{ label: "Kết nối tài khoản", icon: Plug01Icon, onSelect: () => setShowSharedConnect(true) }] : []),
               ...(detailRef ? [{ label: "Xem chi tiết", icon: EyeIcon, onSelect: () => setDetailTarget(detailRef) }] : []),
               ...(canShare && !revokedRes ? [{ label: ACCESS_COPY.menu, icon: UserMultipleIcon, onSelect: () => { if (customConnector) setShareTarget(customConnector); else if (apiTool) setShareApiTool(apiTool); } }] : []),
               { label: "Gỡ liên kết", icon: Delete01Icon, onSelect: () => setDetachConnTarget({ id: c.id, name: rowName }), destructive: true },

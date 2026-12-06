@@ -217,13 +217,14 @@ export function importAgent(file: AgentExportFile, opts: { name: string; tenantI
     agentGuardrailStore.create(id, { name: g.name, desc: g.desc, action: g.action as any, enabled: g.enabled, ownerId: p.id, ownerName: p.name, sharing: { mode: "private", people: [] } });
   }
   // Chỉ mang danh sách connector, không mang tài khoản: connector hiện "Chưa kết nối" (BR-04).
-  for (const c of file.connectors) agentConnectorStore.add(id, c.connectorId, c.scope);
-  const missing = missingConnectors(file, opts.tenantId).map(c => c.connectorId);
-  if (missing.length) write(MISSING_KEY, { ...read<Record<string, string[]>>(MISSING_KEY, {}), [id]: missing });
+  // Connector không có trong Space đích thì không thêm; hộp thoại Import đã báo trước (BR-05).
+  const missing = new Set(missingConnectors(file, opts.tenantId).map(c => c.connectorId));
+  const kept = file.connectors.filter(c => !missing.has(c.connectorId));
+  for (const c of kept) agentConnectorStore.add(id, c.connectorId, c.scope);
   if (file.conversationSettings) chatOptimizationStore.set(id, file.conversationSettings as any);
   write(IMPORT_META_KEY, {
     ...read<Record<string, ImportMeta>>(IMPORT_META_KEY, {}),
-    [id]: { fileName: opts.fileName, sourceSpace: file.sourceSpace, at: Date.now(), byName: p.name, connectorsToReconnect: file.connectors.filter(c => c.scope === "shared").length },
+    [id]: { fileName: opts.fileName, sourceSpace: file.sourceSpace, at: Date.now(), byName: p.name, connectorsToReconnect: kept.filter(c => c.scope === "shared").length },
   });
   audit("dw_imported", id, rec.name, `Từ ${opts.fileName}${file.sourceSpace ? ` (Space ${file.sourceSpace})` : ""}`);
   return rec;
@@ -233,7 +234,4 @@ export function importAgent(file: AgentExportFile, opts: { name: string; tenantI
 export function missingConnectors(file: AgentExportFile, tenantId: string): ExportedConnector[] {
   return file.connectors.filter(c => c.custom && (file.sourceSpaceId !== tenantId || !customConnectorStore.get(c.connectorId.slice("custom:".length))));
 }
-const MISSING_KEY = "agents_imported_missing_conn_v1";
-export function isConnectorMissingInSpace(agentId: string, connectorId: string): boolean {
-  return (read<Record<string, string[]>>(MISSING_KEY, {})[agentId] ?? []).includes(connectorId);
-}
+
