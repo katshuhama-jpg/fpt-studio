@@ -35,20 +35,17 @@ export default function IdentityTab({ agentId, readOnly = false, published = fal
   const idt = identityStore.get(agentId, fallback);
 
   /* ── Hồ sơ ── */
-  const [form, setForm] = useState({ displayName: idt.displayName, title: idt.title, unitId: idt.unitId, managerId: idt.managerId, bio: idt.bio });
-  const [touched, setTouched] = useState(false);
-  useEffect(() => { setForm({ displayName: idt.displayName, title: idt.title, unitId: idt.unitId, managerId: idt.managerId, bio: idt.bio }); setTouched(false); }, [agentId]); // eslint-disable-line react-hooks/exhaustive-deps
-  const dirty = form.displayName !== idt.displayName || form.title !== idt.title || form.unitId !== idt.unitId || form.managerId !== idt.managerId || form.bio !== idt.bio;
-  const nameErr = !form.displayName.trim() ? "Nhập tên hiển thị để người dùng nhận ra Nhân sự số." : form.displayName.length > IDENTITY_LIMITS.displayName ? `Tên hiển thị tối đa ${IDENTITY_LIMITS.displayName} ký tự.` : "";
+  const [form, setForm] = useState({ title: idt.title, unitId: idt.unitId, managerId: idt.managerId, bio: idt.bio });
+  useEffect(() => { setForm({ title: idt.title, unitId: idt.unitId, managerId: idt.managerId, bio: idt.bio }); }, [agentId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dirty = form.title !== idt.title || form.unitId !== idt.unitId || form.managerId !== idt.managerId || form.bio !== idt.bio;
   const titleErr = form.title.length > IDENTITY_LIMITS.title ? `Chức danh tối đa ${IDENTITY_LIMITS.title} ký tự.` : "";
   const bioErr = form.bio.length > IDENTITY_LIMITS.bio ? `Giới thiệu tối đa ${IDENTITY_LIMITS.bio} ký tự.` : "";
   const units = useMemo(() => collectUnits(orgTree), []);
   const members = useMemo(() => collectMembers(orgTree).filter((m, i, all) => all.findIndex(x => x.id === m.id) === i), []);
 
   const save = () => {
-    setTouched(true);
-    if (nameErr || titleErr || bioErr) return;
-    identityStore.saveProfile(agentId, fallback, form);
+    if (titleErr || bioErr) return;
+    identityStore.saveProfile(agentId, fallback, { ...form, displayName: fallback });
     toast.success("Đã lưu hồ sơ Nhân sự số.");
   };
 
@@ -56,6 +53,7 @@ export default function IdentityTab({ agentId, readOnly = false, published = fal
   const [connecting, setConnecting] = useState<{ channel: IdentityChannelId; reauth?: string } | null>(null);
   const [unlinking, setUnlinking] = useState<IdentityChannelId | null>(null);
   const activeCount = identityStore.activeContacts(agentId).length;
+  const managerName = members.find(m => m.id === idt.managerId)?.name ?? "";
 
   const inputCls = "w-full h-9 px-3 rounded-md border bg-transparent text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[invalid=true]:border-destructive disabled:opacity-60";
 
@@ -67,7 +65,7 @@ export default function IdentityTab({ agentId, readOnly = false, published = fal
         </span>
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Identity</h1>
-          <p className="text-sm text-muted-foreground">Danh tính của Nhân sự số khi làm việc cùng mọi người: Tên, chức danh và các tài khoản để người dùng liên hệ.</p>
+          <p className="text-sm text-muted-foreground">Danh tính của Nhân sự số khi làm việc cùng mọi người: Chức danh, đơn vị, người phụ trách và các tài khoản để người dùng liên hệ.</p>
         </div>
       </div>
 
@@ -76,18 +74,15 @@ export default function IdentityTab({ agentId, readOnly = false, published = fal
           {/* Hồ sơ */}
           <section className="rounded-lg border bg-card p-6" aria-labelledby="idt-profile">
             <h2 id="idt-profile" className="text-lg font-semibold">Hồ sơ</h2>
-            <p className="text-sm text-muted-foreground mb-5">Thông tin người dùng thấy khi nhắn tin hoặc nhận email từ Nhân sự số.</p>
+            <p className="text-sm text-muted-foreground mb-5">Thông tin người dùng thấy trên danh thiếp của Nhân sự số.</p>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block sm:col-span-2">
-                <span className="text-sm font-medium">Tên hiển thị <span className="text-destructive">*</span></span>
-                <input className={`${inputCls} mt-1.5`} value={form.displayName} disabled={readOnly} maxLength={IDENTITY_LIMITS.displayName + 20}
-                  aria-invalid={touched && !!nameErr} onBlur={() => setTouched(true)}
-                  onChange={e => setForm(f => ({ ...f, displayName: e.target.value }))} placeholder="vd Trợ lý Nhân sự" />
-                <span className="flex justify-between mt-1 text-xs">
-                  <span className="text-destructive">{touched ? nameErr : ""}</span>
-                  <span className="text-muted-foreground tabular-nums">{form.displayName.length}/{IDENTITY_LIMITS.displayName}</span>
-                </span>
-              </label>
+              <div className="sm:col-span-2 flex items-center gap-3 rounded-md border bg-muted/40 px-3.5 py-3">
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-lg shrink-0 ${agent?.bg ?? "bg-muted"}`}>{agent?.emoji ?? "🤖"}</div>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium truncate">{agent?.name}</p>
+                  <p className="text-xs text-muted-foreground">Tên và avatar lấy theo Nhân sự số, người dùng thấy đúng tên này trên Teams, Outlook và FPT Chat. Đổi tên ở mục Instructions.</p>
+                </div>
+              </div>
               <label className="block">
                 <span className="text-sm font-medium">Chức danh</span>
                 <input className={`${inputCls} mt-1.5`} value={form.title} disabled={readOnly} aria-invalid={!!titleErr}
@@ -127,7 +122,7 @@ export default function IdentityTab({ agentId, readOnly = false, published = fal
             </div>
             {!readOnly && (
               <div className="flex justify-end gap-2 mt-5">
-                <button type="button" disabled={!dirty} onClick={() => { setForm({ displayName: idt.displayName, title: idt.title, unitId: idt.unitId, managerId: idt.managerId, bio: idt.bio }); setTouched(false); }}
+                <button type="button" disabled={!dirty} onClick={() => { setForm({ title: idt.title, unitId: idt.unitId, managerId: idt.managerId, bio: idt.bio }); }}
                   className="h-9 px-4 rounded-md border text-sm font-medium hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed">Hủy thay đổi</button>
                 <button type="button" disabled={!dirty} onClick={save}
                   className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed">Lưu hồ sơ</button>
@@ -160,11 +155,11 @@ export default function IdentityTab({ agentId, readOnly = false, published = fal
                       </div>
                       {!b && <p className="text-sm text-muted-foreground">Chưa kết nối - {c.addressHint}.</p>}
                       {b && acc && <p className="text-sm text-muted-foreground truncate">Tài khoản: <span className="text-foreground">{acc.address}</span></p>}
-                      {b?.status === "paused" && <p className="text-xs text-muted-foreground mt-1">Kênh này không hiện trên danh thiếp và Nhân sự số không nhận tin nhắn qua kênh này.</p>}
+                      {b?.status === "paused" && <p className="text-xs text-muted-foreground mt-1">Kênh này không hiện trên danh thiếp. Ai nhắn tới sẽ nhận trả lời tự động rằng kênh đang tạm ngưng{managerName ? `, kèm tên người phụ trách ${managerName}` : ""}.</p>}
                       {b?.status === "error" && (
                         <p className="text-xs text-destructive mt-1 flex items-start gap-1">
                           <HugeiconsIcon icon={Alert02Icon} size={14} strokeWidth={1.5} className="shrink-0 mt-px" />
-                          Phiên đăng nhập đã hết hạn. Người dùng chưa liên hệ được qua kênh này - Hãy đăng nhập lại tài khoản.
+                          Phiên đăng nhập đã hết hạn - Ai nhắn tới sẽ nhận trả lời tự động rằng kênh đang tạm ngưng. Hãy đăng nhập lại tài khoản.
                         </p>
                       )}
                     </div>
@@ -184,7 +179,7 @@ export default function IdentityTab({ agentId, readOnly = false, published = fal
                           <Switch checked={b.status === "active"} aria-label={`Bật kênh ${c.label}`}
                             onCheckedChange={on => {
                               identityStore.setStatus(agentId, c.id, on ? "active" : "paused");
-                              toast.success(on ? `Đã bật ${c.short}. Người dùng có thể liên hệ qua ${c.short}.` : `Đã tắt ${c.short}. Kênh này không còn hiện trên danh thiếp.`);
+                              toast.success(on ? `Đã bật ${c.short}. Người dùng có thể liên hệ qua ${c.short}.` : `Đã tắt ${c.short}. Tin nhắn gửi tới sẽ nhận trả lời tạm ngưng.`);
                             }} />
                         )}
                         {b && (
@@ -208,7 +203,7 @@ export default function IdentityTab({ agentId, readOnly = false, published = fal
             </ul>
             <p className="mt-3 text-xs text-muted-foreground flex items-start gap-1.5">
               <HugeiconsIcon icon={InformationCircleIcon} size={14} strokeWidth={1.5} className="shrink-0 mt-px" />
-              Dùng tài khoản riêng cho Nhân sự số (vd hr.assistant@fpt.com), không dùng tài khoản cá nhân. Mỗi tài khoản chỉ là danh tính của một Nhân sự số.
+              Chỉ người trong phạm vi publish của Nhân sự số mới được trả lời qua các kênh này, người khác nhận thông báo chưa có quyền. Dùng tài khoản riêng cho Nhân sự số (vd hr.assistant@fpt.com), không dùng tài khoản cá nhân - Mỗi tài khoản chỉ là danh tính của một Nhân sự số.
             </p>
           </section>
         </div>
@@ -238,7 +233,7 @@ export default function IdentityTab({ agentId, readOnly = false, published = fal
           <AlertDialogHeader>
             <AlertDialogTitle>Ngắt kết nối {unlinking ? channelMeta(unlinking).short : ""}?</AlertDialogTitle>
             <AlertDialogDescription>
-              Người dùng sẽ không liên hệ được {idt.displayName || fallback} qua {unlinking ? identityStore.account(idt.channels[unlinking]?.accountId ?? "")?.address : ""} nữa. Lịch sử hội thoại vẫn được giữ và bạn có thể kết nối lại bất cứ lúc nào.
+              Người dùng sẽ không liên hệ được {fallback} qua {unlinking ? identityStore.account(idt.channels[unlinking]?.accountId ?? "")?.address : ""} nữa. Lịch sử hội thoại vẫn được giữ và bạn có thể kết nối lại bất cứ lúc nào.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

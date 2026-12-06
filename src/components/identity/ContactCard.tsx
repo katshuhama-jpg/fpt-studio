@@ -45,7 +45,7 @@ export default function ContactCard({ agentId, preview = false }: { agentId: str
         <div className={`w-11 h-11 rounded-full flex items-center justify-center text-lg shrink-0 ${agent?.bg ?? "bg-muted"}`}>{agent?.emoji ?? "🤖"}</div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 min-w-0">
-            <p className="text-sm font-semibold truncate">{idt.displayName || agent?.name}</p>
+            <p className="text-sm font-semibold truncate">{agent?.name}</p>
             <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground shrink-0">Nhân sự số</span>
           </div>
           {sub && <p className="text-sm text-muted-foreground truncate">{sub}</p>}

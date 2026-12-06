@@ -3,13 +3,14 @@ import { ContactBookIcon } from "@hugeicons/core-free-icons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import ContactCard, { IdentityChannelLogo } from "./ContactCard";
 import { identityStore, useIdentityVersion } from "./identityStore";
+import { agentPublishStore } from "@/components/configure/agentPublishStore";
 
-/** Header "Liên hệ" button on a Nhân sự số page. Only shown once at least one contact channel
- * is active - with nothing to contact, the button would be a dead end. */
+/** Header "Liên hệ" button on a Nhân sự số page. Only shown when the Nhân sự số is Live and at
+ * least one contact channel is active - a Bản nháp can't be contacted yet. */
 export default function ContactButton({ agentId }: { agentId: string }) {
   useIdentityVersion();
   const contacts = identityStore.activeContacts(agentId);
-  if (contacts.length === 0) return null;
+  if (contacts.length === 0 || !agentPublishStore.isPublished(agentId)) return null;
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -28,7 +29,7 @@ export default function ContactButton({ agentId }: { agentId: string }) {
 export function ContactChips({ agentId }: { agentId: string }) {
   useIdentityVersion();
   const contacts = identityStore.activeContacts(agentId);
-  if (contacts.length === 0) return null;
+  if (contacts.length === 0 || !agentPublishStore.isPublished(agentId)) return null;
   return (
     <div className="flex items-center gap-1.5 mt-3 text-xs text-muted-foreground" aria-label="Kênh liên hệ">
       <span>Liên hệ qua</span>

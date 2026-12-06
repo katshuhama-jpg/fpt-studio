@@ -85,7 +85,7 @@ function seed() {
   acc({ id: "ia-outlook-cskh", channel: "outlook", address: "cskh.bot@fpt.com", connectedBy: "Tran Nam", connectedAt: now - 40 * DAY });
   acc({ id: "ia-teams-spare", channel: "teams", address: "ai.assistant@fpt.com", connectedBy: "Tran Nam", connectedAt: now - 9 * DAY });
   identities.set("hr", {
-    displayName: "Trợ lý Nhân sự", title: "Chuyên viên Onboarding", unitId: "fsoft", managerId: "m-fsoft-coo",
+    displayName: "", title: "Chuyên viên Onboarding", unitId: "fsoft", managerId: "m-fsoft-coo",
     bio: "Hướng dẫn nhân viên mới 30/60/90 ngày đầu, trả lời chính sách nhân sự và đặt lịch onboarding.",
     channels: {
       teams: { accountId: "ia-teams-hr", status: "active", updatedAt: now - 20 * DAY },
@@ -93,7 +93,7 @@ function seed() {
     },
   });
   identities.set("cskh", {
-    displayName: "CSKH Banking ABC", title: "Chuyên viên chăm sóc khách hàng", unitId: "fsoft", managerId: "m-fsoft-ceo",
+    displayName: "", title: "Chuyên viên chăm sóc khách hàng", unitId: "fsoft", managerId: "m-fsoft-ceo",
     bio: "Hỗ trợ khách hàng 24/7 về thẻ, tài khoản và sản phẩm vay.",
     channels: { outlook: { accountId: "ia-outlook-cskh", status: "active", updatedAt: now - 40 * DAY } },
   });
