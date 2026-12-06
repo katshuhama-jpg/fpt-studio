@@ -123,7 +123,12 @@ export function ImportAgentDialog({ open, onOpenChange, onImported, kind = "agen
       return;
     }
     setFile(r.file);
-    setName(suggestName(r.file.agent.name, tenantId));
+    // Import luôn sang Space khác Space gốc của file (BR: không import ngược về Space gốc).
+    const others = spaces.filter(t => t.id !== r.file.sourceSpaceId);
+    if (others.length === 0) { setFile(null); setError("Bạn chưa là thành viên của Space nào khác Space gốc của file này."); return; }
+    const dest = r.file.sourceSpaceId === tenantId ? others[0].id : tenantId;
+    setTenantId(dest);
+    setName(suggestName(r.file.agent.name, dest));
   };
 
   const trimmed = name.trim();
@@ -203,9 +208,10 @@ export function ImportAgentDialog({ open, onOpenChange, onImported, kind = "agen
               <Select value={tenantId} onValueChange={v => { setTenantId(v); if (file && (!nameTouched || isNameTaken(trimmed, v))) setName(suggestName(file.agent.name, v)); }}>
                 <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {spaces.map(s => <SelectItem key={s.id} value={s.id}>{s.name}{s.id === getCurrentTenantId() ? " (đang mở)" : ""}</SelectItem>)}
+                  {spaces.map(s => <SelectItem key={s.id} value={s.id} disabled={s.id === file.sourceSpaceId}>{s.name}{s.id === file.sourceSpaceId ? " (Space gốc của file)" : s.id === getCurrentTenantId() ? " (đang mở)" : ""}</SelectItem>)}
                 </SelectContent>
               </Select>
+              <p className="text-sm text-muted-foreground">Chỉ import sang Space khác Space gốc của file.</p>
             </div>
 
             <div className="rounded-lg bg-muted p-3 text-sm space-y-1">
