@@ -2942,7 +2942,7 @@ class ProcessBuilderInner extends React.Component<any, any> {
   }
 }
 
-export { ProcessBuilderInner, pickKey, SUGGEST };
+export { ProcessBuilderInner, pickKey, SUGGEST, draftFlow };
 export function ProcessCanvas(props: any) { return <ProcessBuilderInner {...props} embedded />; }
 
 /** /process/:id now only resolves to the Nhân sự số page (/agents/:id), which hosts the canvas

@@ -38,6 +38,8 @@ export function ExportAgentDialog({ agentId, open, onOpenChange }: { agentId: st
   const { file, leftOut } = data;
   const own = file.skills.filter(s => !s.fromSpace).length;
   const linked = file.skills.length - own;
+  const gLinked = file.guardrails.filter(g => g.fromSpace).length;
+  const gOwn = file.guardrails.length - gLinked;
   const isProcess = file.kind === "process";
   const steps = file.process?.graph ? file.process.graph.nodes.filter((n: any) => n.type !== "note").length : undefined;
   const thing = isProcess ? "Co-Run" : "Nhân sự số";
@@ -62,7 +64,7 @@ export function ExportAgentDialog({ agentId, open, onOpenChange }: { agentId: st
               {!isProcess && <><Row ok title="Instructions" detail={file.agent.instructions.trim() ? "Toàn bộ nội dung hiện tại, kể cả phần chưa publish." : "Đang trống."} />
               <Row ok title={`Skills (${file.skills.length})`}
                 detail={file.skills.length === 0 ? "Chưa có skill nào." : `${own} skill riêng${linked ? `, ${linked} skill dùng chung của Space (chép thành skill riêng)` : ""}.`} />
-              <Row ok title="Guardrails và cài đặt hội thoại" detail={`${file.guardrails.length} guardrail riêng, câu hỏi gợi ý, tin chào, cách hiện nguồn tham khảo.`} /></>}
+              <Row ok title="Guardrails và cài đặt hội thoại" detail={`${gOwn} guardrail riêng${gLinked ? `, ${gLinked} guardrail dùng chung của Space (chép thành guardrail riêng)` : ""}; câu hỏi gợi ý, tin chào, cách hiện nguồn tham khảo.`} /></>}
             </ul>
           </div>
           <div>
@@ -74,6 +76,16 @@ export function ExportAgentDialog({ agentId, open, onOpenChange }: { agentId: st
               <Row ok={false} title="Kênh, quyền chia sẻ" detail="Kênh đã publish và người được chia sẻ. Thiết lập lại sau khi import." />
             </ul>
           </div>
+          {isProcess && leftOut.spaceBoundSteps.length > 0 && (
+            <div role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive space-y-1">
+              <div className="flex items-start gap-2 font-medium">
+                <HugeiconsIcon icon={Alert02Icon} size={16} strokeWidth={1.5} className="mt-0.5 shrink-0" />
+                Không export được connector, Nhân sự số và người duyệt
+              </div>
+              <div className="pl-6">{leftOut.spaceBoundSteps.length} bước dùng của Space gốc: {listNames(leftOut.spaceBoundSteps.map(x => x.title))}.</div>
+              <div className="pl-6">Sau khi import, chọn lại connector, Nhân sự số và người duyệt ở các bước này.</div>
+            </div>
+          )}
           {!isProcess && (leftOut.connectorNames.length > 0 || leftOut.knowledgeNames.length > 0) && (
             <div role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive space-y-1">
               <div className="flex items-start gap-2 font-medium">

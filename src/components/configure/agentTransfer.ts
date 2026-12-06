@@ -13,6 +13,9 @@ import { chatOptimizationStore } from "./chatOptimizationStore";
 import { triggerStore } from "./triggerStore";
 import { CATALOG } from "./ConnectionsTab";
 import { customConnectorStore } from "./customConnectorStore";
+import { guardrailConsoleStore } from "./guardrailConsoleStore";
+// @ts-ignore - ProcessBuilder là file JS-style, chỉ cần draftFlow để đọc các bước của Co-Run mẫu
+import { draftFlow } from "@/pages/ProcessBuilder";
 import { knowledgeStore } from "@/components/knowledge/knowledgeStore";
 import { knowledgeBaseStore } from "@/components/knowledge/knowledgeBaseStore";
 import { currentPersona } from "@/lib/demoPersona";
@@ -27,7 +30,7 @@ export const IMPORT_MAX_BYTES = 10 * 1024 * 1024;
 export const AGENT_NAME_MAX = 100;
 
 export interface ExportedSkill { sourceId: string; name: string; description: string; body: string; icon: string; iconBg: string; fromSpace: boolean }
-export interface ExportedGuardrail { name: string; desc: string; action: string; enabled: boolean }
+export interface ExportedGuardrail { name: string; desc: string; action: string; enabled: boolean; fromSpace?: boolean }
 export interface ExportedConnector { connectorId: string; name: string; scope: ConnectorScope; custom: boolean }
 
 export interface AgentExportFile {
@@ -50,7 +53,9 @@ export interface AgentExportFile {
 }
 
 /** Những gì KHÔNG đi theo file, hiển thị cho builder trước khi tải (BR-03). */
-export interface ExportLeftOut { knowledge: number; knowledgeNames: string[]; connectorNames: string[]; triggers: number; convs: number }
+/** Bước Co-Run dùng connector, Nhân sự số hoặc người duyệt của Space gốc: cần chọn lại sau khi import. */
+export interface SpaceBoundStep { title: string; kind: "tool" | "worker" | "human" }
+export interface ExportLeftOut { knowledge: number; knowledgeNames: string[]; connectorNames: string[]; spaceBoundSteps: SpaceBoundStep[]; triggers: number; convs: number }
 
 export function connectorName(connectorId: string): { name: string; custom: boolean } {
   if (connectorId.startsWith("custom:")) {
@@ -84,7 +89,14 @@ export function buildExport(agentId: string): { file: AgentExportFile; leftOut: 
       instructions: instructionDraftStore.get(agentId) ?? a.instructions ?? "",
     },
     skills: [...own, ...linked],
-    guardrails: agentGuardrailStore.list(agentId).map(g => ({ name: g.name, desc: g.desc, action: g.action, enabled: g.enabled })),
+    // Guardrail dùng chung của Space được chép thành guardrail riêng, giống skill dùng chung.
+    guardrails: [
+      ...agentGuardrailStore.list(agentId).map(g => ({ name: g.name, desc: g.desc, action: g.action, enabled: g.enabled, fromSpace: false })),
+      ...agentGuardrailStore.listAttachedConsoleGuardrailIds(agentId)
+        .map(id => guardrailConsoleStore.get(id))
+        .filter((g): g is NonNullable<typeof g> => !!g)
+        .map(g => ({ name: g.name, desc: g.desc, action: g.action, enabled: g.enabled, fromSpace: true })),
+    ],
     // Connector và Knowledge không export được: hộp thoại Export báo trước, builder gắn lại sau khi import.
     connectors: [],
     conversationSettings: chatOptimizationStore.get(agentId),
@@ -96,6 +108,7 @@ export function buildExport(agentId: string): { file: AgentExportFile; leftOut: 
       ...knowledgeStore.list(agentId).map(i => i.title || i.name),
     ],
     connectorNames: agentConnectorStore.list(agentId).map(c => connectorName(c.connectorId).name),
+    spaceBoundSteps: a.kind === "process" ? spaceBoundSteps(processStore.getGraph(agentId) ?? (a.processId ? safeDraft(a.processId) : null)) : [],
     triggers: triggerStore.list(agentId).length,
     convs: a.convs,
   };
@@ -238,3 +251,21 @@ export function missingConnectors(file: AgentExportFile, tenantId: string): Expo
   return file.connectors.filter(c => c.custom && (file.sourceSpaceId !== tenantId || !customConnectorStore.get(c.connectorId.slice("custom:".length))));
 }
 
+
+function safeDraft(key: string): { nodes: any[] } | null {
+  try { return draftFlow(key); } catch { return null; }
+}
+
+/** Bước tool (connector), worker (Nhân sự số), human có người duyệt cụ thể (khác @Initiator). */
+export function spaceBoundSteps(graph: { nodes?: any[] } | null): SpaceBoundStep[] {
+  if (!graph?.nodes) return [];
+  const out: SpaceBoundStep[] = [];
+  for (const n of graph.nodes) {
+    const c = n.cfg ?? n.data ?? {};
+    const title = n.title ?? n.data?.title ?? n.id;
+    if (n.type === "tool" && c.tool) out.push({ title, kind: "tool" });
+    else if (n.type === "worker" && c.worker) out.push({ title, kind: "worker" });
+    else if (n.type === "human" && Array.isArray(c.assignees) && c.assignees.some((x: string) => x && x !== "@Initiator")) out.push({ title, kind: "human" });
+  }
+  return out;
+}
