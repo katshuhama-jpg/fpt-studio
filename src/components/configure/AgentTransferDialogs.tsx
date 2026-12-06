@@ -229,6 +229,12 @@ export function ImportAgentDialog({ open, onOpenChange, onImported, kind = "agen
                       <span>Cần kết nối lại {reconnect.length} connector: {reconnect.map(c => c.name).join(", ")}.</span>
                     </div>
                   )}
+                  {(file.knowledgeNames?.length ?? 0) > 0 && (
+                    <div className="flex items-start gap-2 pt-1 text-destructive">
+                      <HugeiconsIcon icon={Alert02Icon} size={16} strokeWidth={1.5} className="mt-0.5 shrink-0" />
+                      <span>Không import được {file.knowledgeNames!.length} nguồn Knowledge: {file.knowledgeNames!.slice(0, 3).join(", ")}{file.knowledgeNames!.length > 3 ? ` và ${file.knowledgeNames!.length - 3} nguồn khác` : ""}. Gắn lại Knowledge sau khi import.</span>
+                    </div>
+                  )}
                   {missing.length > 0 && (
                     <div className="flex items-start gap-2 pt-1 text-destructive">
                       <HugeiconsIcon icon={Alert02Icon} size={16} strokeWidth={1.5} className="mt-0.5 shrink-0" />

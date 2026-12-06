@@ -14,6 +14,7 @@ import { triggerStore } from "./triggerStore";
 import { CATALOG } from "./ConnectionsTab";
 import { customConnectorStore } from "./customConnectorStore";
 import { knowledgeStore } from "@/components/knowledge/knowledgeStore";
+import { knowledgeBaseStore } from "@/components/knowledge/knowledgeBaseStore";
 import { currentPersona } from "@/lib/demoPersona";
 import { getAllTenants, getCurrentTenantId } from "@/lib/spaceStore";
 import { processStore, type ProcessGraph } from "@/components/process/processStore";
@@ -45,6 +46,8 @@ export interface AgentExportFile {
   guardrails: ExportedGuardrail[];
   connectors: ExportedConnector[];
   conversationSettings: unknown;
+  /** Chỉ tên nguồn Knowledge, để báo người import gắn lại; không mang nội dung (BR-03). */
+  knowledgeNames?: string[];
 }
 
 /** Những gì KHÔNG đi theo file, hiển thị cho builder trước khi tải (BR-03). */
@@ -85,6 +88,10 @@ export function buildExport(agentId: string): { file: AgentExportFile; leftOut: 
     guardrails: agentGuardrailStore.list(agentId).map(g => ({ name: g.name, desc: g.desc, action: g.action, enabled: g.enabled })),
     connectors: agentConnectorStore.list(agentId).map(c => ({ connectorId: c.connectorId, scope: c.scope, ...connectorName(c.connectorId) })),
     conversationSettings: chatOptimizationStore.get(agentId),
+    knowledgeNames: [
+      ...knowledgeStore.listAttachedConsoleKbIds(agentId).map(id => knowledgeBaseStore.get(id)?.name).filter((n): n is string => !!n),
+      ...knowledgeStore.list(agentId).map(i => i.title || i.name),
+    ],
   };
   const leftOut: ExportLeftOut = {
     knowledge: knowledgeStore.list(agentId).length + knowledgeStore.listAttachedConsoleKbIds(agentId).length,
