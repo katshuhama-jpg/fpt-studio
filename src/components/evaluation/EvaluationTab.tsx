@@ -16,7 +16,7 @@ export default function EvaluationTab({ agentId, section, readOnly }: {
   // Seed synchronously so deep links (?item=run-…) resolve on first render.
   evaluationStore.ensure(agentId);
   // Test Suites / Lịch sử chạy: the Generate Testcase flow (Màn 1–6).
-  if (section === "runs" || section === "test-sets") return <TestTab agentId={agentId} section={section} readOnly={readOnly} />;
+  if (section === "runs" || section === "test-sets" || section === "templates") return <TestTab agentId={agentId} section={section} readOnly={readOnly} />;
   if (section === "metrics") return <MetricsSection agentId={agentId} />;
   if (section === "publish") return <PublishGateSection agentId={agentId} />;
   return <TestTab agentId={agentId} section="test-sets" readOnly={readOnly} />;

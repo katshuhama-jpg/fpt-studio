@@ -6,7 +6,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { RolesProvider } from "@/pages/organization/rolesStore";
 import { OrgProvider } from "@/pages/organization/orgStore";
 import TestTab from "./TestTab";
-import { caseVerdict, runStats, testStore, toneOf } from "./testSuiteStore";
+import { canComplete, caseVerdict, conclusion, fmtPct, runStats, testStore, toneOf } from "./testSuiteStore";
+import { DEFAULT_ID, draftErrors, emptyDraft, templateStore } from "./evalTemplateStore";
 import { validateRows } from "./AddCaseDialogs";
 
 beforeAll(() => {
@@ -14,9 +15,9 @@ beforeAll(() => {
   Element.prototype.hasPointerCapture ??= () => false;
   Element.prototype.scrollIntoView ??= () => {};
 });
-beforeEach(() => testStore._reset());
+beforeEach(() => { testStore._reset(); templateStore._reset(); });
 const A = "agent-t";
-const wrap = (section: "test-sets" | "runs", qs = "") => render(
+const wrap = (section: "test-sets" | "runs" | "templates", qs = "") => render(
   <TooltipProvider><RolesProvider><OrgProvider><MemoryRouter initialEntries={[`/agents/${A}?tab=evaluate&section=${section}${qs}`]}>
     <TestTab agentId={A} section={section} /><Toaster />
   </MemoryRouter></OrgProvider></RolesProvider></TooltipProvider>);
@@ -29,35 +30,79 @@ describe("testSuiteStore", () => {
     expect(toneOf(80)).toBe("good"); expect(toneOf(79)).toBe("mid"); expect(toneOf(49)).toBe("bad");
     expect(testStore.lastRun(suites.find(s => s.name === "Ngoài phạm vi")!.id)).toBeUndefined();
   });
-  it("runs a suite with live progress, stops keeping finished results", () => {
+  it("runs only the chosen testcases with a frozen snapshot, then waits for confirmation (BR-01, BR-04, BR-12)", () => {
     const s = testStore.suites(A).find(x => x.name === "Đăng ký tài khoản")!;
-    const run = testStore.startRun(s.id, "Tester")!;
-    expect(run.status).toBe("running");
-    for (let i = 0; i < 4; i++) testStore._tick();
-    const mid = testStore.run(run.id)!;
-    expect(runStats(mid).done).toBeGreaterThan(0);
-    testStore.stopRun(run.id);
-    const stopped = testStore.run(run.id)!;
-    expect(stopped.status).toBe("stopped");
-    expect(stopped.cases.length).toBe(runStats(stopped).done);
-  });
-  it("finishes as Chờ xác nhận, becomes Hoàn tất once every result is confirmed", () => {
-    const s = testStore.suites(A).find(x => x.name === "CSKH – Câu hỏi thường gặp")!;
-    const run = testStore.startRun(s.id, "Tester")!;
-    for (let i = 0; i < 60; i++) testStore._tick();
+    const ids = s.cases.slice(0, 3).map(c => c.id);
+    const run = testStore.startRun(s.id, "Tester", { caseIds: ids, agentVersion: "v2", templateId: "tpl-strict" })!;
+    expect(run.cases).toHaveLength(3);
+    expect(run).toMatchObject({ status: "running", agentVersion: "v2", suiteVersion: s.version, template: { id: "tpl-strict", threshold: 95 } });
+    testStore.updateCase(s.id, { ...s.cases[0], topic: "Đổi" } as typeof s.cases[0]);
+    expect(testStore.suite(s.id)!.version).toBe(s.version + 1);
+    for (let i = 0; i < 40; i++) testStore._tick();
     expect(testStore.run(run.id)!.status).toBe("pending");
-    testStore.confirmAll(run.id);
-    expect(testStore.run(run.id)!.status).toBe("done");
-    const sc = s.cases.find(c => c.kind === "scenario" && testStore.run(run.id)!.results[c.id].state === "done")!;
-    testStore.patchResult(run.id, sc.id, r => ({ ...r, turns: r.turns?.map((t, i) => (i === 0 ? { ...t, verdict: "fail" } : t)) }));
-    expect(caseVerdict(testStore.run(run.id)!.results[sc.id])).toBe("fail");
+    expect(testStore.run(run.id)!.suiteVersion).toBe(s.version);
+    expect(testStore.templateFor(s.id)).toBe("tpl-strict");
   });
-  it("re-runs only Fail/Error cases when asked", () => {
-    const s = testStore.suites(A).find(x => x.name === "Đăng ký tài khoản")!;
-    const last = testStore.lastRun(s.id)!;
-    const bad = s.cases.filter(c => ["fail", "error"].includes(String(caseVerdict(last.results[c.id])))).length;
-    const run = testStore.startRun(s.id, "T", true);
-    if (bad) expect(run!.cases).toHaveLength(bad); else expect(run).toBeUndefined();
+  it("Pass % leaves errors out of the denominator and shows -- when nothing to count (BR-18)", () => {
+    const s = testStore.suites(A).find(x => x.name === "CSKH – Câu hỏi thường gặp")!;
+    const run = testStore.startRun(s.id, "T")!;
+    const r = (state: "done" | "error", ai?: "pass" | "fail") => ({ state, turnsDone: 1, confirmed: false, note: "", ai });
+    const cases = run.cases.slice(0, 10);
+    const results = Object.fromEntries(cases.map((c, i) => [c.id, i < 7 ? r("done", "pass") : i < 9 ? r("done", "fail") : r("error")]));
+    const fake = { ...run, cases, results, status: "pending" as const, template: { ...run.template, threshold: 80 } };
+    expect(runStats(fake).pct).toBe(77.8);
+    expect(fmtPct(runStats(fake).pct)).toBe("77,8%");
+    expect(conclusion(fake)).toMatchObject({ result: "fail", provisional: true });
+    const flipped = { ...fake, results: { ...results, [cases[7].id]: { ...results[cases[7].id], confirmed: true, verdict: "pass" as const } } };
+    expect(conclusion(flipped)).toMatchObject({ pct: 88.9, result: "pass" });
+    expect(runStats({ ...fake, results: Object.fromEntries(cases.map(c => [c.id, r("error")])) }).pct).toBeNull();
+  });
+  it("interrupted run resumes only missing testcases; errors re-run; Hoàn tất needs every Final Verdict (BR-15, BR-16, BR-21)", () => {
+    const s = testStore.suites(A).find(x => x.name === "CSKH – Câu hỏi thường gặp")!;
+    const run = testStore.startRun(s.id, "T")!;
+    for (let i = 0; i < 4; i++) testStore._tick();
+    testStore.interruptRun(run.id);
+    const kept = runStats(testStore.run(run.id)!).done;
+    expect(testStore.run(run.id)!.status).toBe("interrupted");
+    testStore.resumeRun(run.id);
+    for (let i = 0; i < 80; i++) testStore._tick();
+    const done = testStore.run(run.id)!;
+    expect(done.status).toBe("pending");
+    expect(runStats(done).done).toBe(done.cases.length);
+    expect(kept).toBeGreaterThan(0);
+    expect(canComplete(done)).toBe(false);
+    testStore.confirmAll(run.id);
+    for (const c of done.cases) if (!testStore.run(run.id)!.results[c.id].confirmed && testStore.run(run.id)!.results[c.id].state === "done") testStore.patchResult(run.id, c.id, x => ({ ...x, confirmed: true, verdict: "fail" }));
+    const errs = done.cases.filter(c => done.results[c.id].state === "error").map(c => c.id);
+    if (errs.length) {
+      testStore.rerunCases(run.id, errs);
+      expect(testStore.run(run.id)!.status).toBe("running");
+      for (let i = 0; i < 40; i++) testStore._tick();
+      for (const id of errs) testStore.patchResult(run.id, id, x => ({ ...x, confirmed: true }));
+    }
+    expect(testStore.completeRun(run.id)).toBe(true);
+    expect(testStore.run(run.id)!.status).toBe("done");
+    testStore.patchResult(run.id, done.cases[0].id, x => ({ ...x, note: "sau khi xong" }));
+    expect(testStore.run(run.id)!.results[done.cases[0].id].note).toBe("");
+  });
+  it("per-turn override is recorded only, scenario verdict unchanged (BR-23)", () => {
+    const run = testStore.runs(A).find(r => r.status === "pending" && r.cases.some(c => c.kind === "scenario" && r.results[c.id].state === "done" && r.results[c.id].turns?.some(t => t.judged)))!;
+    const sc = run.cases.find(c => c.kind === "scenario" && run.results[c.id].state === "done" && run.results[c.id].turns?.some(t => t.judged))!;
+    const before = caseVerdict(run.results[sc.id]);
+    const i = run.results[sc.id].turns!.findIndex(t => t.judged);
+    testStore.patchResult(run.id, sc.id, r => ({ ...r, turns: r.turns?.map((t, j) => (j === i ? { ...t, verdict: t.judged!.ai === "pass" ? "fail" : "pass" } : t)) }));
+    expect(caseVerdict(testStore.run(run.id)!.results[sc.id])).toBe(before);
+  });
+  it("Bộ đánh giá: default cannot be removed; deleting one moves suites back to Mặc định (BR-02, BR-10)", () => {
+    const s = testStore.suites(A).find(x => x.name === "CSKH – Câu hỏi thường gặp")!;
+    expect(testStore.templateFor(s.id)).toBe("tpl-cskh");
+    templateStore.remove(DEFAULT_ID);
+    expect(templateStore.get(DEFAULT_ID)).toBeTruthy();
+    testStore.releaseTemplate("tpl-cskh"); templateStore.remove("tpl-cskh");
+    expect(testStore.templateFor(s.id)).toBe(DEFAULT_ID);
+    expect(testStore.runs(A, s.id).some(r => r.template.name === "CSKH chuẩn")).toBe(true);
+    expect(draftErrors({ ...emptyDraft(), name: "mặc định" }).name).toBe("Tên bộ đánh giá đã tồn tại");
+    expect(draftErrors({ ...emptyDraft(), name: "X", turnMethod: "rubric" }).rubric).toBe("Vui lòng nhập thông tin này");
   });
 });
 
@@ -165,6 +210,7 @@ describe("TestTab UI", () => {
     wrap("test-sets", `&item=${s.id}`);
     for (const h of ["Câu hỏi", "Câu trả lời mong muốn", "Topic", "Nguồn tài liệu", "Run"]) expect(screen.getByRole("columnheader", { name: h })).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Run testcase" })[0]);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Chạy 1 testcase" }));
     expect(testStore.runs(A, s.id)[0].cases).toHaveLength(1);
     testStore.duplicateCase(s.id, s.cases[0].id);
     expect(testStore.suite(s.id)!.cases).toHaveLength(3);
@@ -177,13 +223,26 @@ describe("TestTab UI", () => {
   it("Màn 6: history select max 2, compare", () => {
     wrap("runs");
     const boxes = screen.getAllByRole("checkbox", { name: /Chọn lần chạy/ });
-    expect(boxes).toHaveLength(3);
+    expect(boxes).toHaveLength(5);
     expect(screen.getAllByText("Chờ xác nhận").length).toBe(2);
+    expect(screen.getByText("Bị gián đoạn")).toBeTruthy();
   });
-  it("Màn 5: confirm all moves the run to Hoàn tất", () => {
+  it("Màn 5: shows Kết luận, confirm all keeps Chờ xác nhận until Hoàn tất", () => {
     const run = testStore.runs(A).find(r => r.status === "pending")!;
     wrap("runs", `&item=${run.id}`);
+    expect(screen.getByText("Kết luận")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Xác nhận tất cả theo AI/ }));
-    expect(testStore.run(run.id)!.status).toBe("done");
+    expect(testStore.run(run.id)!.status).toBe("pending");
+  });
+  it("Bộ đánh giá page: validation then create", () => {
+    wrap("templates");
+    expect(screen.getByText("Mặc định")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Tạo bộ đánh giá/ }));
+    const sheet = screen.getByRole("dialog");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Tạo bộ đánh giá" }));
+    expect(within(sheet).getByText("Vui lòng nhập thông tin này")).toBeTruthy();
+    fireEvent.change(within(sheet).getByLabelText(/Tên/), { target: { value: "Bán lẻ" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Tạo bộ đánh giá" }));
+    expect(templateStore.list().some(t => t.name === "Bán lẻ")).toBe(true);
   });
 });

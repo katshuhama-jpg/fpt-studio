@@ -4,14 +4,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { countKinds, fmtAgo, fmtTime, runStats, testStore, useTestStore, type Suite } from "./testSuiteStore";
+import { conclusion, countKinds, fmtAgo, fmtPct, fmtTime, runStats, testStore, useTestStore, type Suite } from "./testSuiteStore";
 import { DeleteSuiteDialog, RunConfirmDialog, SuiteFormDialog } from "./dialogs";
 import { EmptyBox, Icon, ProgressRing, useTestNav } from "./parts";
 import { CreateHero } from "./CreateLanding";
 import { RunStatusBadge } from "./RunView";
 
 type Filter = "all" | "pending" | "low" | "never";
-const FILTERS: [Filter, string][] = [["all", "Tất cả"], ["pending", "Chờ xác nhận"], ["low", "Pass < 80%"], ["never", "Chưa chạy"]];
+const FILTERS: [Filter, string][] = [["all", "Tất cả"], ["pending", "Chờ xác nhận"], ["low", "Không đạt"], ["never", "Chưa chạy"]];
 
 /** Everything the list needs about one suite, computed once. */
 function info(s: Suite) {
@@ -19,10 +19,13 @@ function info(s: Suite) {
   const prev = testStore.previousRun(s.id);
   const active = testStore.activeRun(s.id);
   const stats = last ? runStats(last) : undefined;
-  const delta = stats && prev ? stats.pct - runStats(prev).pct : 0;
+  const prevPct = prev ? runStats(prev).pct : null;
+  const delta = stats?.pct != null && prevPct != null ? Math.round((stats.pct - prevPct) * 10) / 10 : 0;
+  // Không đạt = Kết luận theo ngưỡng của Bộ đánh giá đã dùng (BR-09 trang Bộ đánh giá).
+  const low = !!last && conclusion(last).result === "fail";
   // Sort: Chờ xác nhận → Đang chạy → Pass thấp → Chưa chạy → còn lại.
-  const rank = last?.status === "pending" ? 0 : active ? 1 : stats && stats.pct < 80 ? 2 : !last ? 3 : 4;
-  return { s, last, active, stats, delta, rank };
+  const rank = last?.status === "pending" ? 0 : active ? 1 : low ? 2 : !last ? 3 : 4;
+  return { s, last, active, stats, delta, rank, low };
 }
 type Info = ReturnType<typeof info>;
 
@@ -34,10 +37,10 @@ function LastRunCell({ i }: { i: Info }) {
   if (!i.last || !i.stats) return <span className="text-xs text-muted-foreground">Chưa chạy lần nào</span>;
   return (
     <span className="flex items-center gap-2.5" title={fmtTime(i.last.startedAt)}>
-      <ProgressRing pct={i.stats.pct} size={30} />
+      <ProgressRing pct={i.stats.pct ?? 0} size={30} />
       <span className="text-xs leading-tight">
         <span className="flex items-center gap-1.5 font-medium tabular-nums">
-          {i.stats.pct}% · {i.stats.pass}/{i.stats.total}
+          {fmtPct(i.stats.pct)} · {i.stats.pass}/{i.stats.total}
           {i.delta !== 0 && (
             <span className={`inline-flex items-center ${i.delta > 0 ? "text-success" : "text-destructive"}`} aria-label={`${i.delta > 0 ? "Tăng" : "Giảm"} ${Math.abs(i.delta)}% so với lần trước`}>
               <Icon icon={i.delta > 0 ? ArrowUp01Icon : ArrowDown01Icon} size={12} />{Math.abs(i.delta)}%
@@ -75,16 +78,17 @@ export default function SuiteList({ agentId, readOnly }: { agentId: string; read
   const counts: Record<Filter, number> = {
     all: rows.length,
     pending: rows.filter(r => r.last?.status === "pending").length,
-    low: rows.filter(r => r.stats && r.stats.pct < 80).length,
+    low: rows.filter(r => r.low).length,
     never: rows.filter(r => !r.last && !r.active).length,
   };
   const ran = rows.filter(r => r.stats);
-  const avgPass = ran.length ? Math.round(ran.reduce((n, r) => n + r.stats!.pct, 0) / ran.length) : null;
+  const pcts = ran.map(r => r.stats!.pct).filter((p): p is number => p !== null);
+  const avgPass = pcts.length ? Math.round(pcts.reduce((n, p) => n + p, 0) / pcts.length) : null;
   const pendingRuns = testStore.pendingCount(agentId);
   const totalCases = suites.reduce((n, s) => n + s.cases.length, 0);
   const shown = rows
     .filter(r => r.s.name.toLowerCase().includes(q.trim().toLowerCase()))
-    .filter(r => filter === "all" || (filter === "pending" ? r.last?.status === "pending" : filter === "low" ? !!r.stats && r.stats.pct < 80 : !r.last && !r.active))
+    .filter(r => filter === "all" || (filter === "pending" ? r.last?.status === "pending" : filter === "low" ? r.low : !r.last && !r.active))
     .sort((a, b) => a.rank - b.rank || b.s.createdAt - a.s.createdAt);
   const open = (s: Suite) => go("test-sets", { item: s.id });
   const createNew = () => go("test-sets", { view: "new" });

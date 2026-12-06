@@ -8,13 +8,15 @@ import { ManualPage, UploadPage } from "./AddCaseDialogs";
 import CreateLanding, { CreateSuitePage } from "./CreateLanding";
 import RunView from "./RunView";
 import RunHistory, { RunCompare } from "./RunHistory";
+import TemplatesPage from "./TemplatesPage";
 
 /** Evaluate › Test Suites (section "test-sets") and Lịch sử chạy (section "runs"). */
-export default function TestTab({ agentId, section, readOnly }: { agentId: string; section: "test-sets" | "runs"; readOnly?: boolean }) {
+export default function TestTab({ agentId, section, readOnly }: { agentId: string; section: "test-sets" | "runs" | "templates"; readOnly?: boolean }) {
   useTestStore();
   const { get } = useTestNav();
   testStore.ensure(agentId);
   const item = get("item");
+  if (section === "templates") return <TemplatesPage readOnly={readOnly} />;
   if (section === "runs") {
     const cmp = get("compare")?.split(",").map(id => testStore.run(id));
     if (cmp?.length === 2 && cmp[0] && cmp[1]) return <RunCompare a={cmp[0]} b={cmp[1]} />;

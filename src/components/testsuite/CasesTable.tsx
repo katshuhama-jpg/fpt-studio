@@ -50,7 +50,7 @@ function MoveDialog({ suite, ids, onClose, onMoved }: { suite: Suite; ids: strin
 }
 
 /** Màn 2 table: check · Câu hỏi · Câu trả lời mong muốn · Topic · Nguồn tài liệu · Run · Action. */
-export default function CasesTable({ suite, readOnly, onOpen }: { suite: Suite; readOnly?: boolean; onOpen: (id: string) => void }) {
+export default function CasesTable({ suite, readOnly, onOpen, onRun }: { suite: Suite; readOnly?: boolean; onOpen: (id: string) => void; onRun?: (ids: string[]) => void }) {
   const actor = useSpaceActor();
   const { go } = useTestNav();
   const [selected, setSelected] = useState<string[]>([]);
@@ -60,8 +60,10 @@ export default function CasesTable({ suite, readOnly, onOpen }: { suite: Suite; 
   const all = sel.length === suite.cases.length && sel.length > 0;
   const toggle = (id: string, on: boolean) => setSelected(s => (on ? [...s, id] : s.filter(x => x !== id)));
 
+  // Chạy một phần testcase: mở hộp thoại Chạy test với các testcase đã chọn (BR-01).
   const run = (ids: string[]) => {
-    const r = testStore.startRun(suite.id, actor.name, false, ids);
+    if (onRun) { onRun(ids); return; }
+    const r = testStore.startRun(suite.id, actor.name, { caseIds: ids });
     if (!r) return;
     toast.success(ids.length === 1 ? "Đang chạy testcase…" : `Đang chạy ${ids.length} testcase…`, { action: { label: "Xem tiến trình", onClick: () => go("runs", { item: r.id }) } });
   };

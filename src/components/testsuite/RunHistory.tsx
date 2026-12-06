@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Cancel01Icon, Clock01Icon, GitCompareIcon, ArrowUp01Icon, ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, Clock01Icon, GitCompareIcon, ArrowUp01Icon, ArrowDown01Icon, Alert02Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { caseSummary, caseVerdict, fmtTime, runStats, testStore, useTestStore, type Run, type TestCase } from "./testSuiteStore";
+import { caseSummary, caseVerdict, conclusion, fmtPct, fmtTime, runStats, testStore, useTestStore, type Run, type TestCase } from "./testSuiteStore";
 import { Crumbs, EmptyBox, Icon, KindChip, ProgressRing, VerdictBadge, useTestNav } from "./parts";
-import { RunStatusBadge } from "./RunView";
+import { ConclusionBadge, RunStatusBadge } from "./RunView";
 
 /** Màn 6 — Lịch sử chạy (agent-wide, filterable by suite). */
 export default function RunHistory({ agentId }: { agentId: string }) {
@@ -21,7 +21,7 @@ export default function RunHistory({ agentId }: { agentId: string }) {
   const toggle = (id: string, on: boolean) => setPicked(p => (on ? [...p, id].slice(-2) : p.filter(x => x !== id)));
 
   return (
-    <div data-viewonly-allow className="mx-auto max-w-[960px] px-8 py-8">
+    <div data-viewonly-allow className="mx-auto max-w-[1200px] px-8 py-8">
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold">Lịch sử chạy</h1>
@@ -46,37 +46,46 @@ export default function RunHistory({ agentId }: { agentId: string }) {
         </EmptyBox>
       ) : (
         <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[1080px] text-sm">
             <thead className="bg-muted/50 text-xs text-muted-foreground">
               <tr>
-                <th scope="col" className="w-10 px-4 py-2.5"><span className="sr-only">Chọn để so sánh</span></th>
-                <th scope="col" className="px-4 py-2.5 text-left font-medium">Lần chạy</th>
-                <th scope="col" className="px-4 py-2.5 text-left font-medium">Thời điểm</th>
-                <th scope="col" className="px-4 py-2.5 text-left font-medium">Người chạy</th>
-                <th scope="col" className="px-4 py-2.5 text-left font-medium">Kết quả</th>
-                <th scope="col" className="px-4 py-2.5 text-left font-medium">Trạng thái</th>
+                <th scope="col" className="w-10 px-3 py-2.5"><span className="sr-only">Chọn để so sánh</span></th>
+                <th scope="col" className="px-3 py-2.5 text-left font-medium">Lần chạy</th>
+                <th scope="col" className="px-3 py-2.5 text-left font-medium">Thời điểm</th>
+                <th scope="col" className="px-3 py-2.5 text-left font-medium">Người chạy</th>
+                <th scope="col" className="px-3 py-2.5 text-left font-medium">Agent</th>
+                <th scope="col" className="px-3 py-2.5 text-left font-medium">Bộ đánh giá</th>
+                <th scope="col" className="px-3 py-2.5 text-right font-medium">Pass %</th>
+                <th scope="col" className="px-3 py-2.5 text-left font-medium">Kết luận</th>
+                <th scope="col" className="px-3 py-2.5 text-right font-medium">Pass / Fail / Lỗi</th>
+                <th scope="col" className="px-3 py-2.5 text-left font-medium">Trạng thái</th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {runs.map(r => {
                 const s = runStats(r);
                 const on = picked.includes(r.id);
-                const blocked = !on && (picked.length >= 2 || (!!pickedSuite && pickedSuite !== r.suiteId) || r.status === "running");
+                const blocked = !on && (picked.length >= 2 || (!!pickedSuite && pickedSuite !== r.suiteId) || r.status === "running" || r.status === "interrupted");
+                const live = r.status === "running" || r.status === "interrupted";
                 return (
                   <tr key={r.id} data-viewonly-allow className={`cursor-pointer hover:bg-muted/30 ${on ? "bg-primary/5" : ""}`} onClick={e => { if (!(e.target as HTMLElement).closest("button,[role=checkbox]")) go("runs", { item: r.id }); }}>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">
                       <Checkbox checked={on} disabled={blocked} onCheckedChange={v => toggle(r.id, !!v)} aria-label={`Chọn lần chạy #${r.number} để so sánh`}
                         title={blocked && pickedSuite && pickedSuite !== r.suiteId ? "Chỉ so sánh 2 lần chạy cùng Test Suite." : undefined} />
                     </td>
-                    <td className="px-4 py-3"><span className="font-medium">#{r.number}</span> <span className="text-muted-foreground">· {testStore.suite(r.suiteId)?.name}</span></td>
-                    <td className="px-4 py-3 text-muted-foreground tabular-nums">{fmtTime(r.startedAt)}</td>
-                    <td className="px-4 py-3">{r.by}</td>
-                    <td className="px-4 py-3">
-                      {r.status === "running" ? <span className="text-xs text-muted-foreground tabular-nums">{s.done}/{s.total} đã chạy</span> : (
-                        <span className="flex items-center gap-2"><ProgressRing pct={s.pct} size={24} /><span className="text-xs tabular-nums">Pass {s.pass}/{s.total} · {s.pct}%</span></span>
+                    <td className="px-3 py-3"><span className="font-medium">#{r.number}</span> <span className="text-muted-foreground">· {testStore.suite(r.suiteId)?.name}</span><span className="block text-xs text-muted-foreground tabular-nums">Test Suite v{r.suiteVersion}</span></td>
+                    <td className="px-3 py-3 whitespace-nowrap text-muted-foreground tabular-nums">{fmtTime(r.startedAt)}</td>
+                    <td className="px-3 py-3 whitespace-nowrap">{r.by}</td>
+                    <td className="px-3 py-3 whitespace-nowrap tabular-nums">{r.agentVersion}</td>
+                    <td className="px-3 py-3">{r.template.name} <span className="text-xs text-muted-foreground tabular-nums">v{r.template.version}</span></td>
+                    <td className="px-3 py-3 text-right">
+                      {live ? <span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">{s.done}/{s.total} đã chạy</span> : (
+                        <span className="inline-flex items-center justify-end gap-2"><ProgressRing pct={s.pct ?? 0} size={20} /><span className="tabular-nums">{fmtPct(conclusion(r).pct)}</span></span>
                       )}
                     </td>
-                    <td className="px-4 py-3"><RunStatusBadge status={r.status} /></td>
+                    <td className="px-3 py-3">{live ? <span className="text-xs text-muted-foreground">--</span> : <ConclusionBadge run={r} />}</td>
+                    <td className="px-3 py-3 text-right text-xs tabular-nums"><span className="text-success">{s.pass}</span> / <span className="text-destructive">{s.fail}</span> / <span className="text-muted-foreground">{s.error}</span></td>
+                    <td className="px-3 py-3"><RunStatusBadge status={r.status} /></td>
                   </tr>
                 );
               })}
@@ -102,6 +111,24 @@ export function RunCompare({ a, b }: { a: Run; b: Run }) {
   });
   const up = rows.filter(r => r.change === "up").length, down = rows.filter(r => r.change === "down").length;
   const so = runStats(oldR), sn = runStats(newR);
+  // BR-26: cảnh báo khi khác version Test Suite hoặc khác Bộ đánh giá / version Bộ đánh giá.
+  const differs = oldR.suiteVersion !== newR.suiteVersion || oldR.template.id !== newR.template.id || oldR.template.version !== newR.template.version;
+  const side = (r: Run, label: string) => {
+    const st = runStats(r);
+    return (
+      <div className="rounded-lg border p-4">
+        <p className="text-xs text-muted-foreground">{label} · #{r.number} · {fmtTime(r.startedAt)}</p>
+        <p className="mt-1 flex items-center gap-2 text-2xl font-semibold tabular-nums">{fmtPct(conclusion(r).pct)} <ConclusionBadge run={r} /></p>
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
+          <dt className="text-muted-foreground">Agent</dt><dd className="tabular-nums">{r.agentVersion}</dd>
+          <dt className="text-muted-foreground">Test Suite</dt><dd className="tabular-nums">Version {r.suiteVersion}</dd>
+          <dt className="text-muted-foreground">Bộ đánh giá</dt><dd>{r.template.name} <span className="text-muted-foreground tabular-nums">v{r.template.version}</span></dd>
+          <dt className="text-muted-foreground">Ngưỡng đạt</dt><dd className="tabular-nums">{r.template.threshold}%</dd>
+          <dt className="text-muted-foreground">Pass / Fail / Lỗi</dt><dd className="tabular-nums">{st.pass} / {st.fail} / {st.error}</dd>
+        </dl>
+      </div>
+    );
+  };
   return (
     <div data-viewonly-allow className="mx-auto max-w-[960px] px-8 py-6">
       <Crumbs onBack={() => go("runs")} items={[{ label: "Lịch sử chạy", onClick: () => go("runs") }, { label: `So sánh #${oldR.number} và #${newR.number}` }]} />
@@ -109,13 +136,20 @@ export function RunCompare({ a, b }: { a: Run; b: Run }) {
         <h1 className="text-xl font-semibold">So sánh 2 lần chạy</h1>
         <p className="text-sm text-muted-foreground">{testStore.suite(newR.suiteId)?.name} · <span className="text-success">{up} cải thiện</span> · <span className="text-destructive">{down} giảm</span></p>
       </div>
+      {differs && (
+        <p role="alert" className="mb-4 flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2.5 text-sm">
+          <Icon icon={Alert02Icon} className="mt-0.5 shrink-0 text-warning" />
+          Hai Test Run dùng dữ liệu hoặc cách chấm khác nhau. Hãy cân nhắc khi so sánh kết quả.
+        </p>
+      )}
+      <div className="mb-4 grid gap-3 sm:grid-cols-2">{side(oldR, "Run cũ")}{side(newR, "Run mới")}</div>
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-xs text-muted-foreground">
             <tr>
               <th scope="col" className="px-4 py-2.5 text-left font-medium">Testcase</th>
-              <th scope="col" className="w-48 px-4 py-2.5 text-left font-medium">Run cũ · #{oldR.number}<span className="block font-normal tabular-nums">{fmtTime(oldR.startedAt)} · {so.pct}%</span></th>
-              <th scope="col" className="w-48 px-4 py-2.5 text-left font-medium">Run mới · #{newR.number}<span className="block font-normal tabular-nums">{fmtTime(newR.startedAt)} · {sn.pct}%</span></th>
+              <th scope="col" className="w-48 px-4 py-2.5 text-left font-medium">Run cũ · #{oldR.number}<span className="block font-normal tabular-nums">{fmtTime(oldR.startedAt)} · {fmtPct(so.pct)}</span></th>
+              <th scope="col" className="w-48 px-4 py-2.5 text-left font-medium">Run mới · #{newR.number}<span className="block font-normal tabular-nums">{fmtTime(newR.startedAt)} · {fmtPct(sn.pct)}</span></th>
             </tr>
           </thead>
           <tbody className="divide-y">

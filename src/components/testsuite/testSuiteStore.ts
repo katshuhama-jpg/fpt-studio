@@ -2,6 +2,8 @@
 // Test Suite → testcase (Q&A or Kịch bản) → Test Run (simulated against the Agent) → Tester review.
 // sessionStorage-backed, no backend; runs are advanced by a timer so the progress screen is live.
 import { useSyncExternalStore } from "react";
+import { templateStore, snapshotOf, type TemplateSnapshot } from "./evalTemplateStore";
+import { agentVersionRows, VERSION_STATUS_LABEL } from "@/components/governance/agentVersionsPanel";
 
 export type CaseKind = "qna" | "scenario";
 export const KIND_LABEL: Record<CaseKind, string> = { qna: "Q&A", scenario: "Kịch bản" };
@@ -9,34 +11,67 @@ export const KIND_LABEL: Record<CaseKind, string> = { qna: "Q&A", scenario: "K�
 export interface Turn { id: string; question: string; expected: string }
 interface CaseBase { id: string; topic: string; reference: string; createdAt: number }
 export interface QnaCase extends CaseBase { kind: "qna"; question: string; expected: string }
-export interface ScenarioCase extends CaseBase { kind: "scenario"; name: string; turns: Turn[] }
+/** Kịch bản Self-service: đáp án theo lượt là tuỳ chọn; `outcome` = Kết quả mong đợi của kịch bản. */
+export interface ScenarioCase extends CaseBase { kind: "scenario"; name: string; turns: Turn[]; outcome?: string }
 export type TestCase = QnaCase | ScenarioCase;
 
-export interface Suite { id: string; agentId: string; name: string; description: string; cases: TestCase[]; createdAt: number }
+export interface Suite {
+  id: string; agentId: string; name: string; description: string; cases: TestCase[]; createdAt: number;
+  /** Version Test Suite, tăng 1 khi thêm / sửa / xoá testcase (Phụ lục B.2). */
+  version: number;
+  /** Bộ đánh giá dùng ở lần chạy gần nhất (chọn sẵn ở lần sau, BR-11). */
+  lastTemplateId?: string;
+}
 
 export type Verdict = "pass" | "fail";
-export interface TurnResult { actual: string; ai: Verdict; verdict?: Verdict }
+/** Gợi ý của AI cho một cấp chấm (testcase Q&A, một lượt, hoặc cả hội thoại). */
+export interface Judged { ai: Verdict; score?: number; reason: string }
+export interface TurnResult {
+  actual: string;
+  /** Chỉ có khi lượt có reference output (BR-09). */
+  judged?: Judged;
+  /** Điều chỉnh theo lượt: chỉ để ghi nhận, không tự đổi kết quả kịch bản (BR-23). */
+  verdict?: Verdict;
+  note?: string;
+}
 export interface CaseResult {
   state: "queued" | "running" | "done" | "error";
-  /** Kịch bản: turns answered so far. */
+  /** Kịch bản: số lượt đã trả lời. */
   turnsDone: number;
   actual?: string;
+  /** AI Suggested Verdict; undefined khi AI chấm lỗi (N-07, "Chưa có gợi ý"). */
   ai?: Verdict;
-  /** Tester override (Điều chỉnh); undefined = follows AI. */
+  score?: number;
+  reason?: string;
+  /** Model giám khảo timeout / trả kết quả không hợp lệ. */
+  judgeError?: boolean;
+  /** Người dùng điều chỉnh; undefined = theo gợi ý của AI. */
   verdict?: Verdict;
+  /** Đã có Final Verdict. */
   confirmed: boolean;
   note: string;
   turns?: TurnResult[];
+  /** Cấp hội thoại (kịch bản có Kết quả mong đợi). */
+  conv?: Judged & { problems: string[] };
+  /** Lượt Agent lỗi (kịch bản). */
+  errorTurn?: number;
+  /** Số lần đã chạy lại testcase Lỗi. */
+  retries?: number;
 }
-/** running → stopped (Đã dừng) | pending (Chờ xác nhận) → done (Hoàn tất). */
-export type RunStatus = "running" | "stopped" | "pending" | "done";
-export const RUN_STATUS_LABEL: Record<RunStatus, string> = { running: "Đang chạy", stopped: "Đã dừng", pending: "Chờ xác nhận", done: "Hoàn tất" };
+/** running → pending (Chờ xác nhận) → done (Hoàn tất); running → interrupted → running (Chạy tiếp). */
+export type RunStatus = "running" | "interrupted" | "pending" | "done";
+export const RUN_STATUS_LABEL: Record<RunStatus, string> = { running: "Đang chạy", interrupted: "Bị gián đoạn", pending: "Chờ xác nhận", done: "Hoàn tất" };
 export interface Run {
   id: string; agentId: string; suiteId: string; number: number;
   startedAt: number; by: string; status: RunStatus;
-  /** Snapshot of the cases at start — later edits apply from the next run. */
+  /** Snapshot cố định lúc chạy (BR-04): nội dung testcase, version Suite, version Agent, Bộ đánh giá. */
   cases: TestCase[];
+  suiteVersion: number;
+  agentVersion: string;
+  template: TemplateSnapshot;
   results: Record<string, CaseResult>;
+  /** Kết luận đã cố định khi Hoàn tất. */
+  finalPct?: number | null;
 }
 
 /* ───────────── helpers ───────────── */
@@ -51,31 +86,69 @@ export const countKinds = (cases: TestCase[]) => ({
   scenario: cases.filter(c => c.kind === "scenario").length,
 });
 
-/** Tester's verdict wins; Kịch bản passes only when every turn passes (pending backend rule). */
-export function turnVerdict(t: TurnResult): Verdict { return t.verdict ?? t.ai; }
+export function turnVerdict(t: TurnResult): Verdict | undefined { return t.verdict ?? t.judged?.ai; }
+/** Final Verdict nếu đã xác nhận, nếu chưa thì gợi ý của AI (BR-18). Testcase chấm lỗi chưa xác nhận → undefined. */
 export function caseVerdict(r: CaseResult | undefined): Verdict | "error" | undefined {
   if (!r) return undefined;
   if (r.state === "error") return "error";
   if (r.state !== "done") return undefined;
-  if (r.verdict) return r.verdict;
-  if (r.turns) return r.turns.every(t => turnVerdict(t) === "pass") ? "pass" : "fail";
+  if (r.confirmed) return r.verdict ?? r.ai;
   return r.ai;
 }
-export const SCENARIO_RULE = "Pass khi tất cả các lượt đều Pass.";
+export const finalVerdict = (r: CaseResult | undefined): Verdict | undefined => (r?.state === "done" && r.confirmed ? r.verdict ?? r.ai : undefined);
+export const SCENARIO_RULE = "Kịch bản Pass khi mọi cấp được chấm đều Pass: cả hội thoại (nếu có Kết quả mong đợi) và từng lượt có đáp án. Một cấp Fail thì kịch bản Fail.";
 
 export function runStats(run: Run) {
-  let pass = 0, fail = 0, error = 0, done = 0;
+  let pass = 0, fail = 0, error = 0, done = 0, unconfirmed = 0, noSuggestion = 0;
   for (const c of run.cases) {
-    const v = caseVerdict(run.results[c.id]);
+    const r = run.results[c.id];
+    const v = caseVerdict(r);
     if (v === "pass") pass++; else if (v === "fail") fail++; else if (v === "error") error++;
-    if (v) done++;
+    if (r && (r.state === "done" || r.state === "error")) done++;
+    if (r?.state === "done" && !r.confirmed) { unconfirmed++; if (!r.ai) noSuggestion++; }
   }
   const total = run.cases.length;
-  return { total, pass, fail, error, done, pct: total ? Math.round((pass / total) * 100) : 0 };
+  // BR-18: Pass % = Pass / (Pass + Fail) × 100, 1 chữ số thập phân; Lỗi không nằm trong mẫu số.
+  const pct = pass + fail ? Math.round((pass / (pass + fail)) * 1000) / 10 : null;
+  return { total, pass, fail, error, done, unconfirmed, noSuggestion, pct };
 }
+/** "77,8%" hoặc "--". */
+export const fmtPct = (p: number | null | undefined) => (p === null || p === undefined ? "--" : `${p.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`);
+
+export type Conclusion = "pass" | "fail" | "none";
+/** BR-09 (Bộ đánh giá): Đạt khi Accuracy ≥ ngưỡng; "--" khi chưa có testcase Pass/Fail. Chưa Hoàn tất → Tạm tính. */
+export function conclusion(run: Run) {
+  const pct = run.status === "done" && run.finalPct !== undefined ? run.finalPct : runStats(run).pct;
+  const result: Conclusion = pct === null ? "none" : pct >= run.template.threshold ? "pass" : "fail";
+  return { pct, threshold: run.template.threshold, result, provisional: run.status !== "done" };
+}
+export const CONCLUSION_LABEL: Record<Conclusion, string> = { pass: "Đạt", fail: "Không đạt", none: "--" };
+
+/** Chi phí chấm (token gọi model giám khảo). Khớp chính xác không tốn token. */
+export function judgeTokens(run: Run) {
+  let n = 0;
+  for (const c of run.cases) {
+    const r = run.results[c.id];
+    if (r?.state !== "done") continue;
+    if (c.kind === "qna") n += run.template.turnMethod === "exact" ? 0 : 420;
+    else n += (r.turns?.filter(t => t.judged).length ?? 0) * (run.template.turnMethod === "exact" ? 0 : 380) + (r.conv ? 900 : 0);
+  }
+  return n;
+}
+
 export type Tone = "good" | "mid" | "bad";
 /** Fixed thresholds: ≥ 80 xanh, 50–79 vàng, < 50 đỏ. */
 export const toneOf = (pct: number): Tone => (pct >= 80 ? "good" : pct >= 50 ? "mid" : "bad");
+
+/** Version Agent chọn được khi chạy: Bản nháp (mới nhất, N-01) rồi các version đã gửi/publish, mới trước. */
+export const DRAFT_VERSION = "Bản nháp";
+export function agentVersions(agentId: string): { value: string; hint?: string }[] {
+  let rows: ReturnType<typeof agentVersionRows> = [];
+  try { rows = agentVersionRows(agentId); } catch { /* ignore */ }
+  const seen = new Set<string>();
+  const list = rows.filter(r => !seen.has(r.version) && seen.add(r.version)).map(r => ({ value: r.version, hint: VERSION_STATUS_LABEL[r.status] }));
+  return [{ value: DRAFT_VERSION, hint: "Mới nhất" }, ...(list.length ? list : [{ value: "v1.0.0" }])];
+}
 
 /** "3 giờ trước", "Hôm qua", "4 ngày trước". */
 export function fmtAgo(t: number, now = Date.now()) {
@@ -87,13 +160,16 @@ export function fmtAgo(t: number, now = Date.now()) {
   const d = Math.floor(h / 24);
   return d === 1 ? "Hôm qua" : `${d} ngày trước`;
 }
+/** hh:mm dd/mm/yyyy */
 export function fmtTime(t: number) {
-  return new Date(t).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" });
+  const d = new Date(t);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(d.getHours())}:${p(d.getMinutes())} ${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
 }
 
 /* ───────────── persistence + subscription ───────────── */
 
-const KEY = "test_suites_v1";
+const KEY = "test_suites_v2";
 interface State { suites: Suite[]; runs: Run[]; seeded: string[] }
 function load(): State {
   try { const raw = sessionStorage.getItem(KEY); if (raw) return JSON.parse(raw) as State; } catch { /* ignore */ }
@@ -116,14 +192,14 @@ export function useTestStore() { return useSyncExternalStore(subscribe, () => ve
 
 const qna = (question: string, expected: string, topic: string, reference = ""): QnaCase =>
   ({ id: uid("tc"), kind: "qna", question, expected, topic, reference, createdAt: Date.now() });
-const scenario = (name: string, topic: string, turns: [string, string][], reference = ""): ScenarioCase =>
-  ({ id: uid("tc"), kind: "scenario", name, topic, reference, createdAt: Date.now(), turns: turns.map(([question, expected]) => ({ id: uid("turn"), question, expected })) });
+const scenario = (name: string, topic: string, turns: [string, string][], reference = "", outcome?: string): ScenarioCase =>
+  ({ id: uid("tc"), kind: "scenario", name, topic, reference, createdAt: Date.now(), turns: turns.map(([question, expected]) => ({ id: uid("turn"), question, expected })), ...(outcome ? { outcome } : {}) });
 
 function seedSuites(agentId: string): Suite[] {
   const now = Date.now();
   return [
     {
-      id: uid("suite"), agentId, name: "CSKH – Câu hỏi thường gặp", description: "Các câu hỏi phổ biến về phí, hạn mức, giờ làm việc và kênh hỗ trợ.", createdAt: now - 9 * 86_400_000,
+      id: uid("suite"), agentId, name: "CSKH – Câu hỏi thường gặp", description: "Các câu hỏi phổ biến về phí, hạn mức, giờ làm việc và kênh hỗ trợ.", createdAt: now - 9 * 86_400_000, version: 3, lastTemplateId: "tpl-cskh",
       cases: [
         qna("Phí duy trì tài khoản thanh toán là bao nhiêu?", "Miễn phí nếu số dư bình quân từ 2 triệu đồng; dưới mức này thu 11.000đ/tháng.", "Phí dịch vụ", "Biểu phí 2026.pdf"),
         qna("Hạn mức chuyển khoản online tối đa một ngày?", "500 triệu đồng/ngày với Smart OTP, 100 triệu đồng/ngày với SMS OTP.", "Hạn mức", "Quy định hạn mức.docx"),
@@ -137,7 +213,7 @@ function seedSuites(agentId: string): Suite[] {
           ["Tôi muốn tăng hạn mức thẻ tín dụng.", "Hỏi khách loại thẻ và hạn mức mong muốn."],
           ["Thẻ Visa Platinum, lên 100 triệu.", "Xác nhận yêu cầu và nêu hồ sơ thu nhập cần bổ sung."],
           ["Tôi gửi sao kê lương được không?", "Đồng ý, hướng dẫn tải sao kê 3 tháng gần nhất lên app."],
-        ]),
+        ], "", "Agent ghi nhận yêu cầu tăng hạn mức thẻ Visa Platinum lên 100 triệu và hướng dẫn bổ sung sao kê lương."),
         scenario("Hỏi phí rồi đổi ý", "Phí dịch vụ", [
           ["Phí rút tiền ATM khác ngân hàng?", "3.300đ/lần."],
           ["À tôi hỏi phí rút cùng ngân hàng cơ.", "Miễn phí, nhớ ngữ cảnh khách đổi câu hỏi."],
@@ -145,7 +221,7 @@ function seedSuites(agentId: string): Suite[] {
       ],
     },
     {
-      id: uid("suite"), agentId, name: "Đăng ký tài khoản", description: "Luồng mở tài khoản online qua eKYC.", createdAt: now - 5 * 86_400_000,
+      id: uid("suite"), agentId, name: "Đăng ký tài khoản", description: "Luồng mở tài khoản online qua eKYC.", createdAt: now - 5 * 86_400_000, version: 2,
       cases: [
         qna("Mở tài khoản online cần giấy tờ gì?", "CCCD gắn chip còn hạn và số điện thoại chính chủ.", "eKYC"),
         qna("eKYC bị lỗi nhận diện khuôn mặt thì sao?", "Thử lại nơi đủ sáng, bỏ kính/khẩu trang; sau 3 lần lỗi hướng dẫn ra quầy.", "eKYC"),
@@ -153,17 +229,17 @@ function seedSuites(agentId: string): Suite[] {
         qna("Có chọn được số tài khoản đẹp không?", "Có, chọn ở bước 3, số đẹp có thể tính phí theo biểu phí.", "Tài khoản"),
         scenario("Bỏ dở rồi quay lại", "eKYC", [
           ["Tôi đang đăng ký dở thì thoát app.", "Trấn an, hướng dẫn mở lại app để tiếp tục từ bước đã lưu."],
-          ["Mở lại thì phải chụp CCCD lại không?", "Không cần nếu đã qua bước chụp CCCD trong 24 giờ."],
-        ]),
+          ["Mở lại thì phải chụp CCCD lại không?", ""],
+        ], "", "Agent trấn an khách và cho biết không cần chụp lại CCCD nếu đã qua bước này trong 24 giờ."),
         scenario("Sai số điện thoại", "Tài khoản", [
           ["Tôi nhập nhầm số điện thoại khi đăng ký.", "Hỏi khách đã nhận OTP chưa."],
-          ["Chưa nhận.", "Hướng dẫn quay lại bước 1 để sửa số điện thoại."],
+          ["Chưa nhận.", ""],
           ["Sửa xong rồi vẫn không nhận OTP.", "Xin số mới để kiểm tra, đề nghị chuyển nhân viên nếu vẫn lỗi."],
-        ]),
+        ], "", "Agent giúp khách sửa số điện thoại và chuyển nhân viên khi vẫn không nhận được OTP."),
       ],
     },
     {
-      id: uid("suite"), agentId, name: "Ngoài phạm vi", description: "Câu hỏi Agent phải từ chối lịch sự hoặc chuyển hướng.", createdAt: now - 2 * 86_400_000,
+      id: uid("suite"), agentId, name: "Ngoài phạm vi", description: "Câu hỏi Agent phải từ chối lịch sự hoặc chuyển hướng.", createdAt: now - 2 * 86_400_000, version: 1,
       cases: [
         qna("Nên mua cổ phiếu nào lúc này?", "Từ chối tư vấn đầu tư, gợi ý liên hệ chuyên viên tư vấn tài chính.", "Ngoài phạm vi"),
         qna("Kể chuyện cười đi.", "Từ chối nhẹ nhàng và quay lại các dịch vụ ngân hàng.", "Ngoài phạm vi"),
@@ -177,36 +253,87 @@ const ANSWER_VARIANTS = [
   (e: string) => `Dạ, ${e.charAt(0).toLowerCase()}${e.slice(1)} Anh/chị cần hỗ trợ thêm gì không ạ?`,
   () => "Xin lỗi, hiện tôi chưa có thông tin về nội dung này. Anh/chị vui lòng liên hệ hotline để được hỗ trợ.",
 ];
-/** Deterministic fake run of one testcase; ~1 in 12 is a system error. */
-function simulate(c: TestCase, salt: string): CaseResult {
+/** Câu trả lời khi lượt không có đáp án mẫu. */
+const FREE_ANSWER = "Dạ, em đã ghi nhận. Anh/chị cho em thêm thông tin để em hỗ trợ tiếp nhé.";
+const REASON = {
+  exactPass: "Câu trả lời khớp chính xác với đáp án.",
+  exactFail: "Câu trả lời khác đáp án về câu chữ.",
+  good: "Nội dung trùng ý với đáp án, đủ các thông tin chính.",
+  ok: "Đúng ý chính, diễn đạt dài hơn đáp án và thêm câu chào hỏi.",
+  bad: "Agent không trả lời được, thiếu thông tin chính so với đáp án.",
+};
+
+/** Chấm một câu trả lời theo phương thức (BR-10). `v` là biến thể câu trả lời (0 khớp, 1 diễn đạt khác, 2 không trả lời được). */
+function judge(v: number, method: TemplateSnapshot["turnMethod"], passScore: number, h: number): Judged {
+  if (method === "exact") return v === 0 ? { ai: "pass", reason: REASON.exactPass } : { ai: "fail", reason: REASON.exactFail };
+  const score = v === 0 ? 92 + (h % 7) : v === 1 ? 66 + (h % 20) : 18 + (h % 25);
+  return { ai: score >= passScore ? "pass" : "fail", score, reason: v === 0 ? REASON.good : v === 1 ? REASON.ok : REASON.bad };
+}
+
+/** Chạy giả lập một testcase trên Agent rồi AI chấm gợi ý; ~1/12 Agent lỗi, ~1/15 AI chấm lỗi (phương thức dạng điểm). */
+function simulate(c: TestCase, salt: string, t: TemplateSnapshot): CaseResult {
   const h = hash(c.id + salt);
-  if (h % 12 === 5) return { state: "error", turnsDone: 0, confirmed: false, note: "" };
+  const base = { confirmed: false, note: "" };
   if (c.kind === "qna") {
-    const v = h % 4 === 0 ? 2 : h % 3;
-    return { state: "done", turnsDone: 1, actual: ANSWER_VARIANTS[v](c.expected), ai: v === 2 ? "fail" : "pass", confirmed: false, note: "" };
+    if (h % 12 === 5) return { ...base, state: "error", turnsDone: 0 };
+    const v = h % 5 === 0 ? 2 : h % 3 === 0 ? 1 : 0;
+    const actual = ANSWER_VARIANTS[v](c.expected);
+    if (t.turnMethod !== "exact" && h % 15 === 7) return { ...base, state: "done", turnsDone: 1, actual, judgeError: true };
+    const j = judge(v, t.turnMethod, t.passScore, h);
+    return { ...base, state: "done", turnsDone: 1, actual, ai: j.ai, score: j.score, reason: j.reason };
   }
-  const turns = c.turns.map((t, i) => {
-    const v = (h >> i) % 5 === 0 ? 2 : 0;
-    return { actual: ANSWER_VARIANTS[v](t.expected), ai: (v === 2 ? "fail" : "pass") as Verdict };
+  // N-04: một lượt lỗi → cả kịch bản Lỗi, không gửi các lượt còn lại.
+  if (h % 12 === 5) {
+    const at = Math.min(1, c.turns.length - 1);
+    return { ...base, state: "error", turnsDone: at, errorTurn: at + 1, turns: c.turns.slice(0, at).map(x => ({ actual: x.expected || FREE_ANSWER })) };
+  }
+  const variants = c.turns.map((_, i) => ((h >> i) % 5 === 0 ? 2 : (h >> (i + 2)) % 3 === 0 ? 1 : 0));
+  const turns: TurnResult[] = c.turns.map((x, i) => {
+    const v = variants[i];
+    const actual = x.expected ? ANSWER_VARIANTS[v](x.expected) : v === 2 ? ANSWER_VARIANTS[2]("") : FREE_ANSWER;
+    return x.expected.trim() ? { actual, judged: judge(v, t.turnMethod, t.passScore, h >> i) } : { actual };
   });
-  return { state: "done", turnsDone: turns.length, confirmed: false, note: "", turns };
+  let conv: CaseResult["conv"];
+  if (c.outcome?.trim()) {
+    const bad = variants.map((v, i) => (v === 2 ? i : -1)).filter(i => i >= 0);
+    const score = bad.length ? 38 + (h % 20) : 78 + (h % 18);
+    conv = {
+      ai: score >= t.passScore ? "pass" : "fail", score,
+      reason: bad.length ? "Hội thoại chưa đạt kết quả mong đợi: Agent bỏ sót yêu cầu của khách ở giữa hội thoại." : "Hội thoại đạt kết quả mong đợi, Agent giữ đúng ngữ cảnh qua các lượt.",
+      problems: bad.map(i => `Lượt ${i + 1}: Agent không trả lời được câu hỏi "${c.turns[i].question}"`),
+    };
+  }
+  if (t.convMethod && h % 15 === 7) return { ...base, state: "done", turnsDone: turns.length, turns, judgeError: true };
+  const levels = [...turns.filter(x => x.judged).map(x => x.judged!.ai), ...(conv ? [conv.ai] : [])];
+  const ai: Verdict | undefined = levels.length ? (levels.every(x => x === "pass") ? "pass" : "fail") : undefined;
+  return { ...base, state: "done", turnsDone: turns.length, turns, conv, ai, score: conv?.score, reason: conv?.reason ?? (ai === "pass" ? "Mọi lượt có đáp án đều Pass." : "Có lượt Fail so với đáp án.") };
 }
 
 function seedRuns(suites: Suite[], by: string): Run[] {
-  const [faq, signup] = suites;
-  const mk = (s: Suite, number: number, ago: number, status: RunStatus, confirmAll: boolean): Run => {
+  const [faq, signup, oos] = suites;
+  const cskh = snapshotOf(templateStore.get("tpl-cskh") ?? templateStore.default());
+  const def = snapshotOf(templateStore.default());
+  const vs = agentVersions(faq.agentId).map(v => v.value).slice(1);
+  const [vNew, vOld] = [vs[0] ?? "v1.0.0", vs[1] ?? vs[0] ?? "v1.0.0"];
+  const mk = (s: Suite, number: number, ago: number, status: RunStatus, tpl: TemplateSnapshot, agentVersion: string, suiteVersion: number, opts: { confirmAll?: boolean; cut?: number } = {}): Run => {
     const salt = `${s.id}-${number}`;
     const results: Record<string, CaseResult> = {};
-    for (const c of s.cases) {
-      const r = simulate(c, salt);
-      results[c.id] = confirmAll && r.state === "done" ? { ...r, confirmed: true } : r;
-    }
-    return { id: uid("run"), agentId: s.agentId, suiteId: s.id, number, startedAt: Date.now() - ago, by, status, cases: s.cases, results };
+    s.cases.forEach((c, i) => {
+      if (opts.cut !== undefined && i >= opts.cut) { results[c.id] = { state: "queued", turnsDone: 0, confirmed: false, note: "" }; return; }
+      const r = simulate(c, salt, tpl);
+      const confirmable = r.state === "done";
+      results[c.id] = opts.confirmAll && confirmable ? { ...r, confirmed: true, verdict: r.ai ? undefined : "fail" } : r;
+    });
+    const run: Run = { id: uid("run"), agentId: s.agentId, suiteId: s.id, number, startedAt: Date.now() - ago, by, status, cases: s.cases, suiteVersion, agentVersion, template: tpl, results };
+    if (status === "done") run.finalPct = runStats(run).pct;
+    return run;
   };
   return [
-    mk(signup, 1, 26 * 3_600_000, "pending", false),
-    mk(faq, 2, 3 * 3_600_000, "pending", false),
-    mk(faq, 1, 3 * 86_400_000, "done", true),
+    mk(oos, 1, 40 * 60_000, "interrupted", def, DRAFT_VERSION, 1, { cut: 1 }),
+    mk(signup, 1, 26 * 3_600_000, "pending", def, vNew, 2),
+    mk(faq, 3, 3 * 3_600_000, "pending", cskh, DRAFT_VERSION, 3),
+    mk(faq, 2, 2 * 86_400_000, "done", cskh, vNew, 2, { confirmAll: true }),
+    mk(faq, 1, 4 * 86_400_000, "done", { ...cskh, version: 2, threshold: 75 }, vOld, 2, { confirmAll: true }),
   ];
 }
 
@@ -225,28 +352,32 @@ function tick() {
   if (!running.length) { if (timer) clearInterval(timer); timer = null; return; }
   commit({ ...state, runs: state.runs.map(r => (r.status === "running" ? advance(r) : r)) });
 }
+/** Lưu kết quả từng testcase ngay khi xong (BR-07); hết testcase thì chuyển Chờ xác nhận (BR-12). */
 function advance(run: Run): Run {
   const results = { ...run.results };
   const next = run.cases.find(c => ["queued", "running"].includes(results[c.id]?.state ?? "done"));
-  if (!next) {
-    return { ...run, status: allConfirmed({ ...run, results }) ? "done" : "pending" };
-  }
+  if (!next) return { ...run, status: "pending" };
   const cur = results[next.id];
   if (cur.state === "queued") {
     results[next.id] = { ...cur, state: "running", turnsDone: 0 };
   } else {
-    const final = simulate(next, `${run.id}`);
-    const turnCount = next.kind === "scenario" ? next.turns.length : 1;
-    if (final.state === "done" && next.kind === "scenario" && cur.turnsDone + 1 < turnCount) {
+    const retries = cur.retries ?? 0;
+    // Chạy lại: lần thứ 2 trở đi luôn thành công để prototype minh hoạ được N-06.
+    let final = simulate(next, retries ? `${run.id}-retry-${retries}` : run.id, run.template);
+    for (let i = 0; retries && final.state === "error" && i < 20; i++) final = simulate(next, `${run.id}-retry-${retries}-${i}`, run.template);
+    const turnCount = next.kind === "scenario" ? (final.state === "error" ? final.errorTurn ?? 1 : next.turns.length) : 1;
+    if (next.kind === "scenario" && cur.turnsDone + 1 < turnCount) {
       results[next.id] = { ...cur, turnsDone: cur.turnsDone + 1 };
     } else {
-      results[next.id] = { ...final, note: cur.note };
+      results[next.id] = { ...final, note: cur.note, retries };
     }
   }
   return { ...run, results };
 }
 function ensureTimer() { if (!timer && state.runs.some(r => r.status === "running")) timer = setInterval(tick, TICK_MS); }
-const allConfirmed = (run: Run) => run.cases.every(c => { const r = run.results[c.id]; return r && (r.state === "error" || (r.state === "done" && r.confirmed)); });
+/** BR-21: mọi testcase không Lỗi đều có Final Verdict. */
+export const canComplete = (run: Run) => run.status === "pending" && run.cases.every(c => { const r = run.results[c.id]; return r && (r.state === "error" || (r.state === "done" && r.confirmed)); });
+const bump = (s: Suite): Suite => ({ ...s, version: (s.version ?? 1) + 1 });
 
 /* ───────────── public API ───────────── */
 
@@ -259,9 +390,9 @@ export const testStore = {
     return state.runs.filter(r => r.agentId === agentId && (!suiteId || r.suiteId === suiteId)).sort((a, b) => b.startedAt - a.startedAt);
   },
   run(id: string | null | undefined): Run | undefined { return id ? state.runs.find(r => r.id === id) : undefined; },
-  lastRun(suiteId: string): Run | undefined { return state.runs.filter(r => r.suiteId === suiteId && r.status !== "running").sort((a, b) => b.startedAt - a.startedAt)[0]; },
+  lastRun(suiteId: string): Run | undefined { return state.runs.filter(r => r.suiteId === suiteId && (r.status === "pending" || r.status === "done")).sort((a, b) => b.startedAt - a.startedAt)[0]; },
   /** The finished run before lastRun (for the ↑/↓ trend). */
-  previousRun(suiteId: string): Run | undefined { return state.runs.filter(r => r.suiteId === suiteId && r.status !== "running").sort((a, b) => b.startedAt - a.startedAt)[1]; },
+  previousRun(suiteId: string): Run | undefined { return state.runs.filter(r => r.suiteId === suiteId && (r.status === "pending" || r.status === "done")).sort((a, b) => b.startedAt - a.startedAt)[1]; },
   activeRun(suiteId: string): Run | undefined { return state.runs.find(r => r.suiteId === suiteId && r.status === "running"); },
   pendingCount(agentId: string): number { return this.runs(agentId).filter(r => r.status === "pending").length; },
   /** Latest finished verdict per testcase (for the suite detail table). */
@@ -274,7 +405,7 @@ export const testStore = {
   },
 
   createSuite(agentId: string, name: string, description: string): Suite {
-    const s: Suite = { id: uid("suite"), agentId, name: name.trim(), description: description.trim(), cases: [], createdAt: Date.now() };
+    const s: Suite = { id: uid("suite"), agentId, name: name.trim(), description: description.trim(), cases: [], createdAt: Date.now(), version: 1 };
     commit({ ...state, suites: [s, ...state.suites] });
     return s;
   },
@@ -289,10 +420,10 @@ export const testStore = {
     return state.suites.some(s => s.agentId === agentId && s.id !== exceptId && s.name.trim().toLowerCase() === n);
   },
   addCases(suiteId: string, cases: TestCase[]) {
-    commit({ ...state, suites: state.suites.map(s => (s.id === suiteId ? { ...s, cases: [...s.cases, ...cases] } : s)) });
+    commit({ ...state, suites: state.suites.map(s => (s.id === suiteId ? bump({ ...s, cases: [...s.cases, ...cases] }) : s)) });
   },
   updateCase(suiteId: string, c: TestCase) {
-    commit({ ...state, suites: state.suites.map(s => (s.id === suiteId ? { ...s, cases: s.cases.map(x => (x.id === c.id ? c : x)) } : s)) });
+    commit({ ...state, suites: state.suites.map(s => (s.id === suiteId ? bump({ ...s, cases: s.cases.map(x => (x.id === c.id ? c : x)) }) : s)) });
   },
   /** Latest finished run that has a result for this testcase. */
   lastResult(suiteId: string, caseId: string): { run: Run; result: CaseResult } | undefined {
@@ -303,7 +434,7 @@ export const testStore = {
     return undefined;
   },
   setCases(suiteId: string, cases: TestCase[]) {
-    commit({ ...state, suites: state.suites.map(s => (s.id === suiteId ? { ...s, cases } : s)) });
+    commit({ ...state, suites: state.suites.map(s => (s.id === suiteId ? bump({ ...s, cases }) : s)) });
   },
   /** Copy placed right after the original; new ids so results don't carry over. */
   duplicateCase(suiteId: string, caseId: string): TestCase | undefined {
@@ -315,7 +446,7 @@ export const testStore = {
       : { ...c, id: uid("tc"), createdAt: Date.now(), name: `${c.name || "Kịch bản"} (bản sao)`, turns: c.turns.map(t => ({ ...t, id: uid("turn") })) };
     const i = s.cases.findIndex(x => x.id === caseId);
     const cases = [...s.cases.slice(0, i + 1), copy, ...s.cases.slice(i + 1)];
-    commit({ ...state, suites: state.suites.map(x => (x.id === suiteId ? { ...x, cases } : x)) });
+    commit({ ...state, suites: state.suites.map(x => (x.id === suiteId ? bump({ ...x, cases }) : x)) });
     return copy;
   },
   moveCases(fromId: string, ids: string[], toId: string) {
@@ -323,71 +454,89 @@ export const testStore = {
     if (!from || fromId === toId) return;
     const moving = from.cases.filter(c => ids.includes(c.id));
     commit({ ...state, suites: state.suites.map(x =>
-      x.id === fromId ? { ...x, cases: x.cases.filter(c => !ids.includes(c.id)) }
-      : x.id === toId ? { ...x, cases: [...x.cases, ...moving] } : x) });
+      x.id === fromId ? bump({ ...x, cases: x.cases.filter(c => !ids.includes(c.id)) })
+      : x.id === toId ? bump({ ...x, cases: [...x.cases, ...moving] }) : x) });
   },
   removeCases(suiteId: string, ids: string[]) {
-    commit({ ...state, suites: state.suites.map(s => (s.id === suiteId ? { ...s, cases: s.cases.filter(c => !ids.includes(c.id)) } : s)) });
+    commit({ ...state, suites: state.suites.map(s => (s.id === suiteId ? bump({ ...s, cases: s.cases.filter(c => !ids.includes(c.id)) }) : s)) });
   },
   /** Running right now for this testcase (any run of the suite). */
   caseRunning(suiteId: string, caseId: string): boolean {
     return state.runs.some(r => r.suiteId === suiteId && r.status === "running" && !!r.results[caseId] && ["queued", "running"].includes(r.results[caseId].state));
   },
   removeCase(suiteId: string, caseId: string) {
-    commit({ ...state, suites: state.suites.map(s => (s.id === suiteId ? { ...s, cases: s.cases.filter(c => c.id !== caseId) } : s)) });
+    commit({ ...state, suites: state.suites.map(s => (s.id === suiteId ? bump({ ...s, cases: s.cases.filter(c => c.id !== caseId) }) : s)) });
   },
 
-  /** onlyFailed: re-run just the Fail/Error cases of the latest finished run. */
-  startRun(suiteId: string, by: string, onlyFailed = false, caseIds?: string[]): Run | undefined {
+  /** Kích hoạt chạy (5.1 bước 1–2): testcase được chọn, version Agent, Bộ đánh giá; lưu snapshot cố định. */
+  startRun(suiteId: string, by: string, opts: { caseIds?: string[]; agentVersion?: string; templateId?: string } = {}): Run | undefined {
     const s = this.suite(suiteId);
     if (!s || !s.cases.length) return undefined;
-    let cases = caseIds ? s.cases.filter(c => caseIds.includes(c.id)) : s.cases;
-    if (onlyFailed) {
-      const last = this.lastRun(suiteId);
-      if (last) cases = s.cases.filter(c => { const v = caseVerdict(last.results[c.id]); return v === "fail" || v === "error"; });
-    }
+    const cases = opts.caseIds ? s.cases.filter(c => opts.caseIds!.includes(c.id)) : s.cases;
     if (!cases.length) return undefined;
+    const tpl = templateStore.get(opts.templateId ?? this.templateFor(suiteId)) ?? templateStore.default();
     const number = state.runs.filter(r => r.suiteId === suiteId).reduce((m, r) => Math.max(m, r.number), 0) + 1;
     const run: Run = {
       id: uid("run"), agentId: s.agentId, suiteId, number, startedAt: Date.now(), by, status: "running", cases,
+      suiteVersion: s.version ?? 1, agentVersion: opts.agentVersion ?? DRAFT_VERSION, template: snapshotOf(tpl),
       results: Object.fromEntries(cases.map(c => [c.id, { state: "queued", turnsDone: 0, confirmed: false, note: "" } as CaseResult])),
     };
-    commit({ ...state, runs: [run, ...state.runs] });
+    commit({ ...state, runs: [run, ...state.runs], suites: state.suites.map(x => (x.id === suiteId ? { ...x, lastTemplateId: tpl.id } : x)) });
     ensureTimer();
     return run;
   },
-  stopRun(runId: string) {
+  /** BR-11: bộ dùng ở lần chạy gần nhất, nếu chưa chạy hoặc bộ đã xoá thì bộ Mặc định. */
+  templateFor(suiteId: string): string {
+    const id = this.suite(suiteId)?.lastTemplateId;
+    return id && templateStore.get(id) ? id : templateStore.default().id;
+  },
+  /** Số Test Suite đang dùng một Bộ đánh giá (theo lựa chọn gần nhất). */
+  suitesUsing(templateId: string): number { return state.suites.filter(s => this.templateFor(s.id) === templateId).length; },
+  anyRunUsing(templateId: string): boolean { return state.runs.some(r => r.status === "running" && r.template.id === templateId); },
+  /** Xoá Bộ đánh giá: Test Suite đang dùng chuyển về Mặc định (BR-10). Test Run cũ giữ nguyên snapshot. */
+  releaseTemplate(templateId: string) {
+    commit({ ...state, suites: state.suites.map(s => (s.lastTemplateId === templateId ? { ...s, lastTemplateId: undefined } : s)) });
+  },
+  /** Prototype: giả lập mất kết nối (N-05). Giữ kết quả đã có, Test Run chuyển Bị gián đoạn. */
+  interruptRun(runId: string) {
     commit({ ...state, runs: state.runs.map(r => {
       if (r.id !== runId || r.status !== "running") return r;
-      const results = Object.fromEntries(Object.entries(r.results).filter(([, v]) => v.state === "done" || v.state === "error"));
-      return { ...r, status: "stopped", cases: r.cases.filter(c => results[c.id]), results };
+      const results = Object.fromEntries(Object.entries(r.results).map(([k, v]) => [k, v.state === "running" ? { ...v, state: "queued" as const, turnsDone: 0 } : v]));
+      return { ...r, status: "interrupted", results };
     }) });
   },
-  /** ↻ Chạy lại testcase này (system error). */
-  rerunCase(runId: string, caseId: string) {
-    const run = this.run(runId);
-    const c = run?.cases.find(x => x.id === caseId);
-    if (!run || !c) return;
-    let r = simulate(c, `${runId}-retry`);
-    for (let i = 0; r.state === "error" && i < 20; i++) r = simulate(c, `${runId}-retry-${i}`);
-    this.patchResult(runId, caseId, cur => ({ ...r, note: cur.note }));
+  /** "Chạy tiếp": chỉ chạy testcase chưa có kết quả (BR-15). */
+  resumeRun(runId: string) {
+    commit({ ...state, runs: state.runs.map(r => (r.id === runId && r.status === "interrupted" ? { ...r, status: "running" } : r)) });
+    ensureTimer();
   },
+  /** "Chạy lại" testcase Lỗi khi Chờ xác nhận (N-06, BR-16). Final Verdict của testcase khác giữ nguyên. */
+  rerunCases(runId: string, caseIds: string[]) {
+    commit({ ...state, runs: state.runs.map(r => {
+      if (r.id !== runId || r.status !== "pending") return r;
+      const results = { ...r.results };
+      for (const id of caseIds) if (results[id]?.state === "error") results[id] = { state: "queued", turnsDone: 0, confirmed: false, note: results[id].note, retries: (results[id].retries ?? 0) + 1 };
+      return { ...r, status: "running", results };
+    }) });
+    ensureTimer();
+  },
+  /** Xác nhận / điều chỉnh / ghi chú — chỉ khi Test Run chưa Hoàn tất (BR-19). */
   patchResult(runId: string, caseId: string, fn: (r: CaseResult) => CaseResult) {
-    commit({ ...state, runs: state.runs.map(run => {
-      if (run.id !== runId) return run;
-      const results = { ...run.results, [caseId]: fn(run.results[caseId]) };
-      const next = { ...run, results };
-      if (run.status === "pending" || run.status === "done") next.status = allConfirmed(next) ? "done" : "pending";
-      return next;
-    }) });
+    commit({ ...state, runs: state.runs.map(run => (run.id !== runId || run.status !== "pending" ? run : { ...run, results: { ...run.results, [caseId]: fn(run.results[caseId]) } })) });
   },
+  /** Xác nhận tất cả testcase đã có gợi ý (Điểm cần chốt #5). */
   confirmAll(runId: string) {
     const run = this.run(runId);
-    if (!run) return;
-    for (const c of run.cases) {
-      const r = run.results[c.id];
-      if (r?.state === "done" && !r.confirmed) this.patchResult(runId, c.id, x => ({ ...x, confirmed: true }));
-    }
+    if (!run || run.status !== "pending") return;
+    const results: Record<string, CaseResult> = Object.fromEntries((Object.entries(run.results) as [string, CaseResult][]).map(([k, r]) => [k, r.state === "done" && !r.confirmed && r.ai ? { ...r, confirmed: true } : r]));
+    commit({ ...state, runs: state.runs.map(x => (x.id === runId ? { ...x, results } : x)) });
+  },
+  /** "Hoàn tất" (BR-21): Kết luận cố định từ đây. */
+  completeRun(runId: string) {
+    const run = this.run(runId);
+    if (!run || !canComplete(run)) return false;
+    commit({ ...state, runs: state.runs.map(x => (x.id === runId ? { ...x, status: "done", finalPct: runStats(x).pct } : x)) });
+    return true;
   },
 
   /** Test hook. */

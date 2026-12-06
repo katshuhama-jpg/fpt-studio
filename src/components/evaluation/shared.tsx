@@ -3,11 +3,12 @@ import { Tick02Icon, Cancel01Icon, Alert02Icon } from "@hugeicons/core-free-icon
 import { useSearchParams } from "react-router-dom";
 import type { CellStatus } from "./evaluationStore";
 
-export type EvalSection = "test-sets" | "runs" | "metrics" | "publish";
+export type EvalSection = "test-sets" | "runs" | "templates" | "metrics" | "publish";
 
 export const EVAL_SUBTABS: { id: EvalSection; label: string; desc: string }[] = [
   { id: "test-sets", label: "Test Suites", desc: "Bộ testcase Q&A và kịch bản" },
   { id: "runs", label: "Lịch sử chạy", desc: "Kết quả và xác nhận các lần chạy test" },
+  { id: "templates", label: "Bộ đánh giá", desc: "Cách chấm và ngưỡng đạt khi chạy test" },
   { id: "metrics", label: "Chỉ số đánh giá", desc: "Tiêu chí chấm dùng lại được" },
   { id: "publish", label: "Điều kiện publish", desc: "Bộ test phải đạt để publish" },
 ];

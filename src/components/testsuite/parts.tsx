@@ -12,7 +12,7 @@ export const SEG_LIST = "h-9 w-fit rounded-lg bg-muted p-[3px] text-muted-foregr
 export const SEG_TRIGGER = "h-full flex-none gap-1.5 rounded-md border border-transparent px-3 py-1 text-sm font-medium text-muted-foreground hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm dark:data-[state=active]:border-input dark:data-[state=active]:bg-input/30 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-offset-0";
 
 /** URL state inside Evaluate › Test Suites / Lịch sử chạy. */
-export type TestSection = "test-sets" | "runs";
+export type TestSection = "test-sets" | "runs" | "templates";
 export function useTestNav() {
   const [params, setParams] = useSearchParams();
   const go = (section: TestSection, extra: Record<string, string | undefined> = {}) => {

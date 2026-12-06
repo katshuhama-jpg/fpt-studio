@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Add01Icon, PencilEdit01Icon, Clock01Icon, PlayIcon, TestTube01Icon, SparklesIcon, InformationCircleIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { countKinds, testStore, useTestStore, type Suite } from "./testSuiteStore";
 import { RunConfirmDialog, SuiteFormDialog } from "./dialogs";
 import CaseDetailSheet from "./CaseDetailSheet";
@@ -14,7 +15,7 @@ export default function SuiteDetail({ agentId, suite, readOnly }: { agentId: str
   useTestStore();
   const { go } = useTestNav();
   const [renaming, setRenaming] = useState(false);
-  const [runOpen, setRunOpen] = useState(false);
+  const [runOpen, setRunOpen] = useState<string[] | true | false>(false);
   const [openCase, setOpenCase] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const active = testStore.activeRun(suite.id);
@@ -30,14 +31,21 @@ export default function SuiteDetail({ agentId, suite, readOnly }: { agentId: str
             <h1 className="truncate text-xl font-semibold">{suite.name}</h1>
             {!readOnly && <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label="Đổi tên" onClick={() => setRenaming(true)}><Icon icon={PencilEdit01Icon} /></Button>}
           </div>
-          <p className="text-sm text-muted-foreground">{suite.description || "Chưa có mô tả"} · <span className="tabular-nums">Q&A: {k.qna} · Kịch bản: {k.scenario}</span></p>
+          <p className="text-sm text-muted-foreground">{suite.description || "Chưa có mô tả"} · <span className="tabular-nums">Q&A: {k.qna} · Kịch bản: {k.scenario} · Version {suite.version ?? 1}</span></p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {!readOnly && suite.cases.length > 0 && <Button type="button" variant="outline" onClick={() => go("test-sets", { item: suite.id, view: "refine" })}><Icon icon={SparklesIcon} className="text-primary" /> Refine with AI</Button>}
           <Button type="button" variant="outline" onClick={() => go("runs", { suite: suite.id })}><Icon icon={Clock01Icon} /> Xem lịch sử</Button>
           {(active
             ? <Button type="button" onClick={() => go("runs", { item: active.id })}><span className="h-2 w-2 animate-pulse rounded-full bg-primary-foreground" /> Đang chạy · Xem tiến trình</Button>
-            : <Button type="button" disabled={!suite.cases.length} onClick={() => setRunOpen(true)}><Icon icon={PlayIcon} /> Chạy test</Button>)}
+            : suite.cases.length
+              ? <Button type="button" onClick={() => setRunOpen(true)}><Icon icon={PlayIcon} /> Chạy test</Button>
+              : (
+                <Tooltip>
+                  <TooltipTrigger asChild><span tabIndex={0}><Button type="button" disabled><Icon icon={PlayIcon} /> Chạy test</Button></span></TooltipTrigger>
+                  <TooltipContent>Test Suite chưa có testcase</TooltipContent>
+                </Tooltip>
+              ))}
         </div>
       </div>
 
@@ -58,13 +66,13 @@ export default function SuiteDetail({ agentId, suite, readOnly }: { agentId: str
           ? <EmptyBox icon={TestTube01Icon} title="Test Suite chưa có testcase" />
           : <div className="rounded-lg border border-dashed"><CreateHero agentId={agentId} suite={suite} title="Thêm testcase đầu tiên" /></div>
       ) : (
-        <CasesTable suite={suite} readOnly={readOnly} onOpen={setOpenCase} />
+        <CasesTable suite={suite} readOnly={readOnly} onOpen={setOpenCase} onRun={ids => setRunOpen(ids)} />
       )}
 
       {renaming && <SuiteFormDialog agentId={agentId} suite={suite} open onOpenChange={setRenaming} />}
       {adding && <AddCaseSheet suite={suite} onClose={() => setAdding(false)} />}
       {openCase && <CaseDetailSheet suite={suite} caseId={openCase} readOnly={readOnly} onClose={() => setOpenCase(null)} />}
-      {runOpen && <RunConfirmDialog suite={suite} onClose={() => setRunOpen(false)} onStarted={id => go("runs", { item: id })} />}
+      {runOpen && <RunConfirmDialog suite={suite} presetIds={Array.isArray(runOpen) ? runOpen : undefined} onClose={() => setRunOpen(false)} onStarted={id => go("runs", { item: id })} />}
     </div>
   );
 }
