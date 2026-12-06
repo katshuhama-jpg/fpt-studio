@@ -4,7 +4,7 @@ import { isCreditExhausted, isBuildBlocked, usageStore, useBuildCap } from "@/li
 import { BuildCapNotice } from "@/components/usage/BuildCapNotice";
 
 import { HugeiconsIcon } from "@hugeicons/react"
-import { IdentityCardIcon, SquareLock01Icon, Activity01Icon, Add01Icon, AiBrain01Icon, Alert01Icon, Analytics01Icon, ArrowRight01Icon, Attachment01Icon, BlockedIcon, BookOpen01Icon, Cancel01Icon, BoltIcon, PauseIcon, CheckListIcon, CheckmarkCircle01Icon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon, Clock01Icon, CogIcon, ConnectIcon, CpuIcon, Database01Icon, Delete01Icon, Download01Icon, Edit01Icon, EyeIcon, FileEditIcon, FileQuestionMarkIcon, FlaskConicalIcon, LicenseIcon, FloppyDiskIcon, FlowCircleIcon, Globe02Icon, HistoryIcon, LayerAddIcon, MessageAdd01Icon, Chat01Icon, MoreHorizontalIcon, NoteIcon, PencilEdit01Icon, PlayCircleIcon, Plug01Icon, PuzzleIcon, Robot01Icon, Rocket01Icon, Search01Icon, SentIcon, Shield01Icon, SlidersHorizontalIcon, SmartPhone01Icon, SparklesIcon, StarIcon, TimeScheduleIcon, Touchpad01Icon, Upload01Icon, UserCheck01Icon, UserCircleIcon, UserMultipleIcon, TextBoldIcon, TextItalicIcon, TextStrikethroughIcon, Heading01Icon, Heading02Icon, LeftToRightListBulletIcon, LeftToRightListNumberIcon, CodeIcon, Copy01Icon, SourceCodeIcon, GridViewIcon, Share08Icon, ApiIcon, TelegramIcon, WhatsappIcon, MessengerIcon, Building02Icon, UserIcon, QrCode01Icon, ExternalLinkIcon, InformationCircleIcon, MinusSignIcon, CircleArrowReload01Icon, UserGroupIcon, ArrowLeftDoubleIcon, Notification01Icon } from "@hugeicons/core-free-icons";
+import { Target02Icon, IdentityCardIcon, SquareLock01Icon, Activity01Icon, Add01Icon, AiBrain01Icon, Alert01Icon, Analytics01Icon, ArrowRight01Icon, Attachment01Icon, BlockedIcon, BookOpen01Icon, Cancel01Icon, BoltIcon, PauseIcon, CheckListIcon, CheckmarkCircle01Icon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon, Clock01Icon, CogIcon, ConnectIcon, CpuIcon, Database01Icon, Delete01Icon, Download01Icon, Edit01Icon, EyeIcon, FileEditIcon, FileQuestionMarkIcon, FlaskConicalIcon, LicenseIcon, FloppyDiskIcon, FlowCircleIcon, Globe02Icon, HistoryIcon, LayerAddIcon, MessageAdd01Icon, Chat01Icon, MoreHorizontalIcon, NoteIcon, PencilEdit01Icon, PlayCircleIcon, Plug01Icon, PuzzleIcon, Robot01Icon, Rocket01Icon, Search01Icon, SentIcon, Shield01Icon, SlidersHorizontalIcon, SmartPhone01Icon, SparklesIcon, StarIcon, TimeScheduleIcon, Touchpad01Icon, Upload01Icon, UserCheck01Icon, UserCircleIcon, UserMultipleIcon, TextBoldIcon, TextItalicIcon, TextStrikethroughIcon, Heading01Icon, Heading02Icon, LeftToRightListBulletIcon, LeftToRightListNumberIcon, CodeIcon, Copy01Icon, SourceCodeIcon, GridViewIcon, Share08Icon, ApiIcon, TelegramIcon, WhatsappIcon, MessengerIcon, Building02Icon, UserIcon, QrCode01Icon, ExternalLinkIcon, InformationCircleIcon, MinusSignIcon, CircleArrowReload01Icon, UserGroupIcon, ArrowLeftDoubleIcon, Notification01Icon } from "@hugeicons/core-free-icons";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import AgentToolsTab from "@/components/tool-builder/AgentToolsTab";
 import { ProcessCanvas } from "@/pages/ProcessBuilder";
@@ -46,6 +46,9 @@ import {
 import { getAgentKind, type AgentKind } from "@/components/configure/agentKindStore";
 import { AGENTS, getAgent, deleteAgent } from "@/components/configure/agentStore";
 import IdentityTab from "@/components/identity/IdentityTab";
+import { KpiBuildTab } from "@/components/kpi/KpiBuildTab";
+import { KpiScorecardTab } from "@/components/kpi/KpiScorecardTab";
+import { PublishKpiSection } from "@/components/kpi/PublishKpiSection";
 import ContactButton from "@/components/identity/ContactButton";
 import { useGroupAccess, isOwnedOrShared } from "@/pages/organization/scopeAccess";
 import { useOrg } from "@/pages/organization/orgStore";
@@ -169,6 +172,7 @@ type Tab = "build" | "evaluate" | "channels" | "insights";
 // specific control, not by hiding the section it lives in.
 const developNav = [
   { id: "identity",     label: "Identity",       icon: IdentityCardIcon },
+  { id: "kpi",          label: "KPI",            icon: Target02Icon, isNew: true },
   { id: "instructions", label: "Instructions", icon: FileEditIcon },
   { id: "model",        label: "Model",         icon: CpuIcon,          hidden: true },
   { id: "skills",       label: "Skills",         icon: PuzzleIcon },
@@ -185,12 +189,14 @@ const developNav = [
  * every Nhân sự số uses. */
 const processNav = [
   { id: "flow",       label: "Quy trình",  icon: FlowCircleIcon },
+  { id: "kpi",        label: "KPI",        icon: Target02Icon, isNew: true },
   { id: "versions",   label: "Phiên bản",  icon: HistoryIcon },
 ];
 const PROCESS_SECTIONS = processNav.map(n => n.id);
 
 const INSIGHTS_SUBTABS = [
   { id: "performance", label: "Tổng quan", icon: Analytics01Icon },
+  { id: "kpi", label: "KPI", icon: Target02Icon, isNew: true },
   { id: "usage", label: "Sử dụng", icon: UserMultipleIcon },
   { id: "feedback", label: "Chất lượng", icon: StarIcon },
   { id: "topics", label: "Chủ đề", icon: FileQuestionMarkIcon },
@@ -199,7 +205,7 @@ const INSIGHTS_SUBTABS = [
   { id: "history", label: "History", icon: HistoryIcon },
 ];
 
-const BUILD_SECTIONS = ["flow", "identity", "instructions", "knowledge", "guardrails", "skills", "triggers", "connectors", "versions", "advanced"];
+const BUILD_SECTIONS = ["flow", "identity", "kpi", "instructions", "knowledge", "guardrails", "skills", "triggers", "connectors", "versions", "advanced"];
 const INSIGHTS_SECTIONS = INSIGHTS_SUBTABS.map(s => s.id);
 /** Điều kiện publish tạm ẩn (TOVA-7522 không gồm mục này). */
 const SHOW_PUBLISH_EVAL_GATE = false;
@@ -925,6 +931,7 @@ export default function AgentBuilder() {
                 <HugeiconsIcon icon={it.icon} size={18} className="shrink-0" />
                 <span className="flex-1 text-left truncate ml-2.5">{it.label}</span>
                 <RevokedDot count={revokedCountFor(it.id)} />
+                {it.isNew && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[hsl(var(--success-soft))] text-[hsl(var(--success-strong))] font-medium shrink-0">Mới</span>}
                 {it.comingSoon && (
                   <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-surface border border-border text-muted-foreground shrink-0 whitespace-nowrap">Coming soon</span>
                 )}
@@ -948,7 +955,7 @@ export default function AgentBuilder() {
                 )}
               </button>
             ))}
-            {tab === "insights" && INSIGHTS_SUBTABS.filter(s => (s.id !== "history" || canSeeHistory) && (!isProcess || ["performance", "cost", "history"].includes(s.id))).map(s => isProcess && s.id === "history" ? { ...s, label: "Hồ sơ" } : s).map(s => (
+            {tab === "insights" && INSIGHTS_SUBTABS.filter(s => (s.id !== "history" || canSeeHistory) && (!isProcess || ["performance", "kpi", "cost", "history"].includes(s.id))).map(s => isProcess && s.id === "history" ? { ...s, label: "Hồ sơ" } : s).map(s => (
               <button
                 key={s.id}
                 onClick={() => setSection(s.id)}
@@ -959,6 +966,7 @@ export default function AgentBuilder() {
               >
                 <HugeiconsIcon icon={s.icon} size={18} className="shrink-0" />
                 <span className="flex-1 text-left truncate ml-2.5">{s.label}</span>
+                {(s as any).isNew && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[hsl(var(--success-soft))] text-[hsl(var(--success-strong))] font-medium shrink-0">Mới</span>}
               </button>
             ))}
           </nav>
@@ -1054,6 +1062,12 @@ export default function AgentBuilder() {
               {tab === "build" && section === "advanced" && <AdvancedSettingsTab agentId={id ?? "new"} agentName={agent.name} readOnly={viewOnly} />}
               {tab === "build" && section === "versions" && (
                 <AgentVersionsPanel key={publishTick} agentId={id ?? "new"} onPublish={() => canPublishAgent && requestPublish()} onChanged={() => setPublishTick(t => t + 1)} />
+              )}
+              {tab === "build" && section === "kpi" && (
+                <KpiBuildTab agentId={id ?? "new"} readOnly={viewOnly} onOpenScorecard={() => setParams({ tab: "insights", section: "kpi" })} />
+              )}
+              {tab === "insights" && section === "kpi" && (
+                <KpiScorecardTab agentId={id ?? "new"} onOpenBuildKpi={() => setParams({ tab: "build", section: "kpi" })} onRefine={isProcess ? undefined : () => setParams({ tab: "build", section: "instructions", buildMode: "ai" })} />
               )}
               {tab === "build" && section === "triggers" && (
                 <TriggersTab agentId={id ?? "new"} onChange={() => setTriggerTick(t => t + 1)} />
@@ -5299,6 +5313,9 @@ export function PublishModal({ agentId, agentName, onClose, onPublished, onManag
             </p>
             </>}
           </div>
+
+          {/* KPI và mức tự chủ ban đầu (Tyler 13/11, phương án C) - không bắt buộc */}
+          {!external && <PublishKpiSection agentId={agentId} onClose={onClose} />}
 
           {/* Section 3 — Release notes */}
           <div>
