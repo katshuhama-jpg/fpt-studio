@@ -158,6 +158,8 @@ import SyncSettingsModal from "@/components/knowledge/SyncSettingsModal";
 import ManageSitemapsModal from "@/components/knowledge/ManageSitemapsModal";
 import { knowledgeSettingsStore, shortCadenceMulti } from "@/components/knowledge/knowledgeSettingsStore";
 import { knowledgeSitemapStore } from "@/components/knowledge/knowledgeSitemapStore";
+import { ExportAgentDialog } from "@/components/configure/AgentTransferDialogs";
+import { importMeta, dismissImportBanner, type ImportMeta } from "@/components/configure/agentTransfer";
 
 type Tab = "build" | "evaluate" | "channels" | "insights";
 
@@ -325,6 +327,9 @@ export default function AgentBuilder() {
   const [previewCollapsed, setPreviewCollapsed] = useState(false);
   const [publishTick, setPublishTick] = useState(0);
   const [showAgentMenu, setShowAgentMenu] = useState(false);
+  const [showExport, setShowExport] = useState(false);
+  const [imported, setImported] = useState<ImportMeta | undefined>(() => (id ? importMeta(id) : undefined));
+  useEffect(() => { setImported(id ? importMeta(id) : undefined); }, [id]);
   // "Gỡ publish" is destructive (users lose the Agent right away) - always confirm first.
   const [confirmUnpublish, setConfirmUnpublish] = useState(false);
   const [unpublishReason, setUnpublishReason] = useState("");
@@ -580,6 +585,12 @@ export default function AgentBuilder() {
                   >
                     Gỡ publish
                   </button>
+                  {!viewOnly && !isProcess && id && id !== "new" && <button
+                    onClick={() => { setShowAgentMenu(false); setShowExport(true); }}
+                    className="w-full text-left px-3 py-1.5 text-xs text-foreground hover:bg-surface-muted"
+                  >
+                    Export ra file
+                  </button>}
                   {!viewOnly && <div className="my-1 h-px bg-border" />}
                   {!viewOnly && <button
                     disabled={!canDeleteAgent}
@@ -596,6 +607,24 @@ export default function AgentBuilder() {
         </div>
       </div>
       {showShare && <ShareAgentModal agentId={id ?? "new"} open onClose={() => setShowShare(false)} />}
+      {id && id !== "new" && <ExportAgentDialog agentId={id} open={showExport} onOpenChange={setShowExport} />}
+      {id && imported && (
+        <div role="status" className="mx-4 mt-3 flex items-start gap-3 rounded-lg border bg-card p-3 text-sm">
+          <HugeiconsIcon icon={InformationCircleIcon} size={16} strokeWidth={1.5} className="mt-0.5 shrink-0 text-primary" />
+          <div className="flex-1 min-w-0">
+            <div className="font-medium">Nhân sự số được import từ {imported.fileName}{imported.sourceSpace ? ` (Space ${imported.sourceSpace})` : ""}</div>
+            <div className="text-muted-foreground">
+              {imported.connectorsToReconnect > 0
+                ? `Kết nối lại ${imported.connectorsToReconnect} connector trong Instructions, gắn lại Knowledge và trigger nếu cần, chạy thử rồi publish.`
+                : "Gắn lại Knowledge và trigger nếu cần, chạy thử rồi publish."}
+            </div>
+          </div>
+          <button type="button" aria-label="Ẩn thông báo" onClick={() => { dismissImportBanner(id); setImported(undefined); }}
+            className="h-7 w-7 rounded-md flex items-center justify-center text-muted-foreground hover:bg-muted">
+            <HugeiconsIcon icon={Cancel01Icon} size={14} strokeWidth={1.5} />
+          </button>
+        </div>
+      )}
       <AlertDialog open={processNoTest} onOpenChange={setProcessNoTest}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -5638,6 +5667,9 @@ function ConnectorsInner({ agentId, onRegisterAdd, onChange }: { agentId: string
           {account && (
             <span className="block text-[11px] text-muted-foreground truncate">Connected as {account.email}</span>
           )}
+          {c.mode === "shared" && !c.accountId && !revokedRes && (
+            <span className="block text-[11px] text-destructive truncate">Chưa kết nối tài khoản</span>
+          )}
           {restricted > 0 && (
             <span className="block text-[11px] text-muted-foreground truncate">{restricted} action bị giới hạn</span>
           )}
@@ -5651,6 +5683,7 @@ function ConnectorsInner({ agentId, onRegisterAdd, onChange }: { agentId: string
           <ActionMenu
             triggerLabel={`Thao tác với ${rowName}`}
             items={[
+              ...(c.mode === "shared" && !c.accountId && !revokedRes ? [{ label: "Kết nối tài khoản", icon: Plug01Icon, onSelect: () => setShowSharedConnect(true) }] : []),
               ...(detailRef ? [{ label: "Xem chi tiết", icon: EyeIcon, onSelect: () => setDetailTarget(detailRef) }] : []),
               ...(canShare && !revokedRes ? [{ label: ACCESS_COPY.menu, icon: UserMultipleIcon, onSelect: () => { if (customConnector) setShareTarget(customConnector); else if (apiTool) setShareApiTool(apiTool); } }] : []),
               { label: "Gỡ liên kết", icon: Delete01Icon, onSelect: () => setDetachConnTarget({ id: c.id, name: rowName }), destructive: true },
@@ -5767,7 +5800,7 @@ function ConnectorsInner({ agentId, onRegisterAdd, onChange }: { agentId: string
             ...accessibleCustomConnectors.map(c => ({ id: `${CUSTOM_CONNECTOR_PREFIX}${c.id}`, name: c.name, logo: "🔌", category: "Khác" })),
             ...accessibleApiTools.map(a => ({ id: `${API_TOOL_PREFIX}${a.id}`, name: a.name, logo: "🌐", category: "Khác" })),
           ]}
-          alreadyConnectedIds={connectedIds}
+          alreadyConnectedIds={connected.filter(c => !(c.mode === "shared" && !c.accountId)).map(c => c.id)}
           agentId={agentId}
           currentUserName={KB_CURRENT_USER.name}
           onClose={() => { setShowSharedConnect(false); setTick(t => t + 1); onChange?.(); }}

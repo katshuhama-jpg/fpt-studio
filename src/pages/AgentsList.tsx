@@ -7,7 +7,7 @@ import {
   Add01Icon, Search01Icon, FilterIcon, Chat01Icon,
   SparklesIcon, Cancel01Icon, BoltIcon, TimeScheduleIcon, UserMultipleIcon, FlowCircleIcon,
   Shield01Icon, Image01Icon, Camera01Icon, BulbIcon, Book02Icon, Rocket01Icon, FlashIcon,
-  FileEditIcon,
+  FileEditIcon, FileImportIcon, MoreHorizontalIcon,
 } from "@hugeicons/core-free-icons";
 import { useCanShareAgent } from "@/components/configure/ShareAgentModal";
 import { useAgentShareVersion, agentShareStore } from "@/components/configure/agentShareStore";
@@ -33,6 +33,8 @@ import { getChannelName } from "@/components/configure/channelCatalog";
 import { AgentVersionLines, agentGovState } from "@/components/governance/governanceUi";
 import { agentModelStore } from "@/components/configure/agentModelStore";
 import { getCurrentTenantId, subscribeTenantChange } from "@/lib/spaceStore";
+import { ExportAgentDialog, ImportAgentDialog } from "@/components/configure/AgentTransferDialogs";
+import { isInSpace } from "@/components/configure/agentTransfer";
 
 /* ─── Data ─────────────────────────────────────────────────────────────── */
 
@@ -258,7 +260,32 @@ function AgentShareChip({ agentId }: { agentId: string }) {
 }
 
 
-function ConversationalCard({ a }: { a: typeof agents[number] }) {
+/** Menu "⋯" trên thẻ Nhân sự số: Mở, Export (TOVA-7749). Export cần quyền sửa Nhân sự số đó. */
+function AgentCardMenu({ a, canExport }: { a: typeof agents[number]; canExport: boolean }) {
+  const [exportOpen, setExportOpen] = useState(false);
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" aria-label={`Thao tác với ${a.name}`} onClick={e => { e.preventDefault(); e.stopPropagation(); }}
+            className="w-7 h-7 -mr-1 -mt-1 rounded-md flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground shrink-0 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <HugeiconsIcon icon={MoreHorizontalIcon} size={16} strokeWidth={1.5} />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" onClick={e => e.stopPropagation()}>
+          <DropdownMenuItem asChild><Link to={`/agents/${a.id}`}>Mở Nhân sự số</Link></DropdownMenuItem>
+          <DropdownMenuItem disabled={!canExport} title={!canExport ? "Bạn cần quyền sửa Nhân sự số này để export." : undefined}
+            onSelect={() => setExportOpen(true)}>Export ra file</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <div onClick={e => { e.preventDefault(); e.stopPropagation(); }}>
+        <ExportAgentDialog agentId={a.id} open={exportOpen} onOpenChange={setExportOpen} />
+      </div>
+    </>
+  );
+}
+
+function ConversationalCard({ a, canExport }: { a: typeof agents[number]; canExport: boolean }) {
   return (
     <Link
       to={`/agents/${a.id}`}
@@ -274,6 +301,7 @@ function ConversationalCard({ a }: { a: typeof agents[number] }) {
             <AgentVersionLines agentId={a.id} />
           </div>
           <AgentShareChip agentId={a.id} />
+          <AgentCardMenu a={a} canExport={canExport} />
         </div>
 
         <p className="text-xs text-muted-foreground leading-relaxed mb-4 line-clamp-2 min-h-[32px]">{a.desc}</p>
@@ -369,7 +397,7 @@ function ProcessCard({ p, onDeleted }: { p: typeof agents[number]; onDeleted: ()
   );
 }
 
-function AutomationCard({ a }: { a: typeof agents[number] }) {
+function AutomationCard({ a, canExport }: { a: typeof agents[number]; canExport: boolean }) {
   const published = agentPublishStore.isPublished(a.id);
   const channels = agentPublishStore.get(a.id).channels;
   const badgeLabel = published ? "PUBLISHED" : agentPublishStore.lifecycle(a.id) === "removed" ? "ĐÃ GỠ" : "DRAFT";
@@ -394,6 +422,7 @@ function AutomationCard({ a }: { a: typeof agents[number] }) {
             <AgentVersionLines agentId={a.id} />
           </div>
           <AgentShareChip agentId={a.id} />
+          <AgentCardMenu a={a} canExport={canExport} />
         </div>
 
         <p className="text-xs text-muted-foreground leading-relaxed mb-4 line-clamp-2 min-h-[32px]">{a.desc}</p>
@@ -614,6 +643,10 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
   const canCreateAgent = can("agents.create");
   const { tree: orgTree } = useOrg();
   const [delTick, setDelTick] = useState(0);
+  const [tenantId, setTenantId] = useState(getCurrentTenantId());
+  useEffect(() => subscribeTenantChange(() => setTenantId(getCurrentTenantId())), []);
+  const [importOpen, setImportOpen] = useState(false);
+  const canExportAgent = (a: typeof agents[number]) => access.canAct("manage", isOwnedOrShared(a, access.userId));
 
   // Anti-bypass: re-check every Nhóm cộng tác-scoped Agent's live roster overlap on a normal
   // page visit (see collabGroupStore.recheckAgentGroupPublish's doc comment) — this is the
@@ -626,12 +659,12 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
   // View is only ever needed to see other people's agents) only ever sees agents it created or
   // that were shared with it, in every tab and count below — not just a "Shared with me" filter.
   const visibleAgents = useMemo(
-    () => (access.canSeeAll ? agents : agents.filter(a => isOwnedOrShared(a, access.userId))).filter(a => isProcPage ? a.kind === "process" : a.kind !== "process"),
-    [access.canSeeAll, access.userId, shareVersion, isProcPage, delTick],
+    () => (access.canSeeAll ? agents : agents.filter(a => isOwnedOrShared(a, access.userId))).filter(a => (isProcPage ? a.kind === "process" : a.kind !== "process") && isInSpace(a.id, tenantId)),
+    [access.canSeeAll, access.userId, shareVersion, isProcPage, delTick, tenantId],
   );
   const sharedWithMe = useMemo(
-    () => agents.filter(a => a.ownerId !== access.userId && isOwnedOrShared(a, access.userId) && (isProcPage ? a.kind === "process" : a.kind !== "process")),
-    [access.userId, shareVersion, isProcPage],
+    () => agents.filter(a => a.ownerId !== access.userId && isOwnedOrShared(a, access.userId) && (isProcPage ? a.kind === "process" : a.kind !== "process") && isInSpace(a.id, tenantId)),
+    [access.userId, shareVersion, isProcPage, tenantId],
   );
 
   const [activeTab, setActiveTab] = useState<typeof tabs[number]>("Tất cả Nhân sự số");
@@ -641,8 +674,6 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
   const [prompt, setPrompt] = useState("");
   const [createKind, setCreateKind] = useState<CreateKind>(isProcPage ? "process" : "productivity");
   const [createOpen, setCreateOpen] = useState(false);
-  const [tenantId, setTenantId] = useState(getCurrentTenantId());
-  useEffect(() => subscribeTenantChange(() => setTenantId(getCurrentTenantId())), []);
   useEffect(() => {
     if (!createOpen) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setCreateOpen(false); };
@@ -696,7 +727,7 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
     setActiveTab("Tất cả Nhân sự số");
   };
 
-  const isBlankSpace = tenantId === "bo-tai-chinh" || visibleAgents.length === 0;
+  const isBlankSpace = visibleAgents.length === 0;
   const kpi = useMemo(() => {
     const total = visibleAgents.length;
     const active = visibleAgents.filter(a => agentTabStatus(a) === "Published").length;
@@ -739,6 +770,15 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
             {isProcPage ? "Quy trình nhiều bước, nhiều người, chạy nhiều ngày: Nhân sự số làm phần việc lặp lại, con người duyệt và xử lý ngoại lệ." : "Quản lý mọi nhân sự số trong workspace - dựng, kiểm thử, triển khai và giám sát."}
           </p>
         </div>
+        <div className="flex items-center gap-2 shrink-0">
+        {!isProcPage && (
+          <button type="button" onClick={() => canCreateAgent && setImportOpen(true)} disabled={!canCreateAgent}
+            title={!canCreateAgent ? "Bạn không có quyền tạo Nhân sự số." : "Tạo Nhân sự số từ file đã export"}
+            className="h-9 px-3 rounded-lg border border-border bg-surface hover:bg-muted text-sm font-medium flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <HugeiconsIcon icon={FileImportIcon} size={16} strokeWidth={1.5} />
+            Import
+          </button>
+        )}
         {!isBlankSpace && (
           <button type="button" onClick={() => canCreateAgent && setCreateOpen(true)} disabled={!canCreateAgent}
             title={!canCreateAgent ? "Bạn không có quyền tạo Nhân sự số." : undefined}
@@ -747,7 +787,9 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
             {isProcPage ? "Tạo Co-Run" : "Tạo Nhân sự số"}
           </button>
         )}
+        </div>
       </div>
+      <ImportAgentDialog open={importOpen} onOpenChange={setImportOpen} onImported={() => setDelTick(x => x + 1)} />
 
       {isBlankSpace && !canCreateAgent ? (
         <div className="pt-10"><GroupEmptyState message={isProcPage ? "Chưa có Co-Run nào được chia sẻ với bạn. Khi chủ Co-Run cấp quyền, Co-Run sẽ hiện ở đây." : "Chưa có Nhân sự số nào được chia sẻ với bạn. Khi chủ Nhân sự số cấp quyền, Nhân sự số sẽ hiện ở đây."} /></div>
@@ -893,7 +935,7 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
             />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {conversationalAgents.map(a => <ConversationalCard key={a.id} a={a} />)}
+              {conversationalAgents.map(a => <ConversationalCard key={a.id} a={a} canExport={canExportAgent(a)} />)}
             </div>
           )}
         </div>
@@ -939,7 +981,7 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
             />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {automationAgents.map(a => <AutomationCard key={a.id} a={a} />)}
+              {automationAgents.map(a => <AutomationCard key={a.id} a={a} canExport={canExportAgent(a)} />)}
             </div>
           )}
         </div>
