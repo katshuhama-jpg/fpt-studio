@@ -16,6 +16,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { getAgent } from "@/components/configure/agentStore";
 import { collectMembers, collectUnits, orgTree } from "@/pages/organization/orgData";
 import { CURRENT_USER } from "@/components/knowledge/knowledgeBaseStore";
+import ManagerPicker from "./ManagerPicker";
 import ContactCard, { IdentityChannelLogo } from "./ContactCard";
 import {
   IDENTITY_CHANNELS, IDENTITY_LIMITS, channelMeta, identityStore, useIdentityVersion,
@@ -101,13 +102,7 @@ export default function IdentityTab({ agentId, readOnly = false, published = fal
               </div>
               <div className="sm:col-span-2">
                 <span className="text-sm font-medium">Người phụ trách</span>
-                <Select value={form.managerId || NONE} disabled={readOnly} onValueChange={v => setForm(f => ({ ...f, managerId: v === NONE ? "" : v }))}>
-                  <SelectTrigger className="mt-1.5 h-9" aria-label="Người phụ trách"><SelectValue placeholder="Chọn người phụ trách" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE}>Chưa chọn</SelectItem>
-                    {members.map(m => <SelectItem key={m.id} value={m.id}>{m.name}{m.role ? ` - ${m.role}` : ""}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <ManagerPicker members={members} value={form.managerId} disabled={readOnly} onChange={id => setForm(f => ({ ...f, managerId: id }))} />
                 <span className="block mt-1 text-xs text-muted-foreground">Người dùng liên hệ người này khi cần góp ý hoặc báo lỗi về Nhân sự số.</span>
               </div>
               <label className="block sm:col-span-2">
