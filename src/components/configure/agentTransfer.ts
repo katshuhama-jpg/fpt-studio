@@ -47,11 +47,10 @@ export interface AgentExportFile {
   connectors: ExportedConnector[];
   conversationSettings: unknown;
   /** Chỉ tên nguồn Knowledge, để báo người import gắn lại; không mang nội dung (BR-03). */
-  knowledgeNames?: string[];
 }
 
 /** Những gì KHÔNG đi theo file, hiển thị cho builder trước khi tải (BR-03). */
-export interface ExportLeftOut { knowledge: number; triggers: number; convs: number }
+export interface ExportLeftOut { knowledge: number; knowledgeNames: string[]; connectorNames: string[]; triggers: number; convs: number }
 
 export function connectorName(connectorId: string): { name: string; custom: boolean } {
   if (connectorId.startsWith("custom:")) {
@@ -86,15 +85,17 @@ export function buildExport(agentId: string): { file: AgentExportFile; leftOut: 
     },
     skills: [...own, ...linked],
     guardrails: agentGuardrailStore.list(agentId).map(g => ({ name: g.name, desc: g.desc, action: g.action, enabled: g.enabled })),
-    connectors: agentConnectorStore.list(agentId).map(c => ({ connectorId: c.connectorId, scope: c.scope, ...connectorName(c.connectorId) })),
+    // Connector và Knowledge không export được: hộp thoại Export báo trước, builder gắn lại sau khi import.
+    connectors: [],
     conversationSettings: chatOptimizationStore.get(agentId),
+  };
+  const leftOut: ExportLeftOut = {
+    knowledge: knowledgeStore.list(agentId).length + knowledgeStore.listAttachedConsoleKbIds(agentId).length,
     knowledgeNames: [
       ...knowledgeStore.listAttachedConsoleKbIds(agentId).map(id => knowledgeBaseStore.get(id)?.name).filter((n): n is string => !!n),
       ...knowledgeStore.list(agentId).map(i => i.title || i.name),
     ],
-  };
-  const leftOut: ExportLeftOut = {
-    knowledge: knowledgeStore.list(agentId).length + knowledgeStore.listAttachedConsoleKbIds(agentId).length,
+    connectorNames: agentConnectorStore.list(agentId).map(c => connectorName(c.connectorId).name),
     triggers: triggerStore.list(agentId).length,
     convs: a.convs,
   };
@@ -223,15 +224,10 @@ export function importAgent(file: AgentExportFile, opts: { name: string; tenantI
   for (const g of file.guardrails) {
     agentGuardrailStore.create(id, { name: g.name, desc: g.desc, action: g.action as any, enabled: g.enabled, ownerId: p.id, ownerName: p.name, sharing: { mode: "private", people: [] } });
   }
-  // Chỉ mang danh sách connector, không mang tài khoản: connector hiện "Chưa kết nối" (BR-04).
-  // Connector không có trong Space đích thì không thêm; hộp thoại Import đã báo trước (BR-05).
-  const missing = new Set(missingConnectors(file, opts.tenantId).map(c => c.connectorId));
-  const kept = file.connectors.filter(c => !missing.has(c.connectorId));
-  for (const c of kept) agentConnectorStore.add(id, c.connectorId, c.scope);
   if (file.conversationSettings) chatOptimizationStore.set(id, file.conversationSettings as any);
   write(IMPORT_META_KEY, {
     ...read<Record<string, ImportMeta>>(IMPORT_META_KEY, {}),
-    [id]: { fileName: opts.fileName, sourceSpace: file.sourceSpace, at: Date.now(), byName: p.name, connectorsToReconnect: kept.filter(c => c.scope === "shared").length },
+    [id]: { fileName: opts.fileName, sourceSpace: file.sourceSpace, at: Date.now(), byName: p.name, connectorsToReconnect: 0 },
   });
   audit("dw_imported", id, rec.name, `Từ ${opts.fileName}${file.sourceSpace ? ` (Space ${file.sourceSpace})` : ""}`);
   return rec;

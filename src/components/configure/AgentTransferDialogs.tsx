@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { getMySpaces, getCurrentTenantId, setCurrentTenantId, isOrgConfigured } from "@/lib/spaceStore";
 import {
   buildExport, downloadExport, exportFileName, parseImportFile, importAgent, suggestName, isNameTaken,
-  AGENT_NAME_MAX, missingConnectors, type AgentExportFile,
+  AGENT_NAME_MAX, type AgentExportFile,
 } from "./agentTransfer";
 
 function Row({ ok, title, detail }: { ok: boolean; title: string; detail: string }) {
@@ -27,6 +27,8 @@ function Row({ ok, title, detail }: { ok: boolean; title: string; detail: string
     </li>
   );
 }
+
+const listNames = (n: string[]) => n.slice(0, 3).join(", ") + (n.length > 3 ? ` và ${n.length - 3} mục khác` : "");
 
 /* ─── Export ─────────────────────────────────────────────────────────── */
 
@@ -60,8 +62,6 @@ export function ExportAgentDialog({ agentId, open, onOpenChange }: { agentId: st
               {!isProcess && <><Row ok title="Instructions" detail={file.agent.instructions.trim() ? "Toàn bộ nội dung hiện tại, kể cả phần chưa publish." : "Đang trống."} />
               <Row ok title={`Skills (${file.skills.length})`}
                 detail={file.skills.length === 0 ? "Chưa có skill nào." : `${own} skill riêng${linked ? `, ${linked} skill dùng chung của Space (chép thành skill riêng)` : ""}.`} />
-              <Row ok title={`Connector (${file.connectors.length})`}
-                detail={file.connectors.length === 0 ? "Chưa dùng connector nào." : `Chỉ tên connector: ${file.connectors.map(c => c.name).join(", ")}. Sau khi import cần kết nối lại.`} />
               <Row ok title="Guardrails và cài đặt hội thoại" detail={`${file.guardrails.length} guardrail riêng, câu hỏi gợi ý, tin chào, cách hiện nguồn tham khảo.`} /></>}
             </ul>
           </div>
@@ -71,11 +71,20 @@ export function ExportAgentDialog({ agentId, open, onOpenChange }: { agentId: st
               <Row ok={false} title="Lịch sử và số liệu" detail={isProcess
                 ? `Hồ sơ đã chạy${leftOut.convs ? ` (${leftOut.convs.toLocaleString("vi-VN")})` : ""}, Insights, phiên bản cũ.`
                 : `Hội thoại${leftOut.convs ? ` (${leftOut.convs.toLocaleString("vi-VN")})` : ""}, lần chạy test, Insights, phiên bản cũ.`} />
-              <Row ok={false} title={isProcess ? "Kênh, quyền chia sẻ" : "Knowledge, kênh, quyền chia sẻ"}
-                detail={isProcess ? "Kênh đã publish và người được chia sẻ. Thiết lập lại sau khi import."
-                  : `${leftOut.knowledge} nguồn Knowledge, kênh đã publish và người được chia sẻ. Thiết lập lại sau khi import.`} />
+              <Row ok={false} title="Kênh, quyền chia sẻ" detail="Kênh đã publish và người được chia sẻ. Thiết lập lại sau khi import." />
             </ul>
           </div>
+          {!isProcess && (leftOut.connectorNames.length > 0 || leftOut.knowledgeNames.length > 0) && (
+            <div role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive space-y-1">
+              <div className="flex items-start gap-2 font-medium">
+                <HugeiconsIcon icon={Alert02Icon} size={16} strokeWidth={1.5} className="mt-0.5 shrink-0" />
+                Không export được connector và Knowledge
+              </div>
+              {leftOut.connectorNames.length > 0 && <div className="pl-6">{leftOut.connectorNames.length} connector: {listNames(leftOut.connectorNames)}.</div>}
+              {leftOut.knowledgeNames.length > 0 && <div className="pl-6">{leftOut.knowledgeNames.length} nguồn Knowledge: {listNames(leftOut.knowledgeNames)}.</div>}
+              <div className="pl-6">Sau khi import, kết nối lại connector và gắn lại Knowledge.</div>
+            </div>
+          )}
         </div>
         <DialogFooter>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>Huỷ</Button>
@@ -219,30 +228,6 @@ export function ImportAgentDialog({ open, onOpenChange, onImported, kind = "agen
               <div className="text-muted-foreground">{file.kind === "process"
                 ? `Các bước Co-Run${file.process?.graph ? ` (${file.process.graph.nodes.filter((n: any) => n.type !== "note").length} bước)` : ""} và cài đặt.`
                 : `Instructions, ${file.skills.length} skill, ${file.guardrails.length} guardrail và cài đặt hội thoại.`}</div>
-              {(() => {
-                const missing = missingConnectors(file, tenantId);
-                const reconnect = file.connectors.filter(c => !missing.includes(c));
-                return <>
-                  {reconnect.length > 0 && (
-                    <div className="flex items-start gap-2 pt-1">
-                      <HugeiconsIcon icon={Alert02Icon} size={16} strokeWidth={1.5} className="mt-0.5 shrink-0" />
-                      <span>Cần kết nối lại {reconnect.length} connector: {reconnect.map(c => c.name).join(", ")}.</span>
-                    </div>
-                  )}
-                  {(file.knowledgeNames?.length ?? 0) > 0 && (
-                    <div className="flex items-start gap-2 pt-1 text-destructive">
-                      <HugeiconsIcon icon={Alert02Icon} size={16} strokeWidth={1.5} className="mt-0.5 shrink-0" />
-                      <span>Không import được {file.knowledgeNames!.length} nguồn Knowledge: {file.knowledgeNames!.slice(0, 3).join(", ")}{file.knowledgeNames!.length > 3 ? ` và ${file.knowledgeNames!.length - 3} nguồn khác` : ""}. Gắn lại Knowledge sau khi import.</span>
-                    </div>
-                  )}
-                  {missing.length > 0 && (
-                    <div className="flex items-start gap-2 pt-1 text-destructive">
-                      <HugeiconsIcon icon={Alert02Icon} size={16} strokeWidth={1.5} className="mt-0.5 shrink-0" />
-                      <span>Space này chưa có {missing.map(c => c.name).join(", ")} nên Nhân sự số sẽ không có connector này.</span>
-                    </div>
-                  )}
-                </>;
-              })()}
             </div>
           </div>
         )}

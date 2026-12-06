@@ -619,9 +619,7 @@ export default function AgentBuilder() {
             <div className="font-medium">{isProcess ? "Co-Run" : "Nhân sự số"} được import từ {imported.fileName}{imported.sourceSpace ? ` (Space ${imported.sourceSpace})` : ""}</div>
             <div className="text-muted-foreground">
               {isProcess ? "Kiểm tra người duyệt và connector ở từng bước, chạy thử rồi publish."
-                : imported.connectorsToReconnect > 0
-                ? `Kết nối lại ${imported.connectorsToReconnect} connector trong Instructions, gắn lại Knowledge nếu cần, chạy thử rồi publish.`
-                : "Gắn lại Knowledge nếu cần, chạy thử rồi publish."}
+                : "Kết nối lại connector và gắn lại Knowledge nếu cần, chạy thử rồi publish."}
             </div>
           </div>
           <button type="button" aria-label="Ẩn thông báo" onClick={() => { dismissImportBanner(id); setImported(undefined); }}
