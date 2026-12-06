@@ -23,13 +23,14 @@ const ESCALATIONS = [
   { id: "dependency_failure", label: "Hệ thống liên quan lỗi", n: 2, note: "ERP không phản hồi" },
 ];
 
-type Status = "ok" | "near" | "below" | "fail" | "measuring";
+type Status = "ok" | "near" | "below" | "fail" | "measuring" | "estimate";
 const STATUS: Record<Status, [string, string]> = {
   ok: ["Đạt", "bg-[hsl(var(--success-soft))] text-[hsl(var(--success-strong))]"],
   near: ["Đạt · sát mục tiêu", "bg-[hsl(var(--warning-soft))] text-[hsl(var(--warning-strong))]"],
   below: ["Dưới mục tiêu", "bg-[hsl(var(--warning-soft))] text-[hsl(var(--warning-strong))]"],
   fail: ["Chưa đạt tối thiểu", "bg-[hsl(var(--destructive-soft))] text-[hsl(var(--destructive-strong))]"],
   measuring: ["Đang đo", "bg-surface-muted text-muted-foreground"],
+  estimate: ["Ước tính · không xét đạt", "bg-surface-muted text-muted-foreground"],
 };
 
 /** Số liệu mẫu kỳ Tháng 11 (đến 13/11) cho Agent Đối chiếu 3 chiều. lo/hi = thang của thanh. */
@@ -41,7 +42,7 @@ const LIVE: Record<string, Live> = {
   m4: { vt: "0", prev: "Kỳ trước 0", st: "ok" },
   m5: { v: 18, vt: "18%", prev: "Kỳ trước 14%", lo: 0, hi: 40, t: 15, m: 30, st: "below", action: "Xem nguyên nhân" },
   m7: { v: 97, vt: "97%", prev: "Kỳ trước 96%", lo: 80, hi: 100, t: 95, m: 90, st: "ok", sub: "400/412 hồ sơ sẵn sàng trước hạn ≥ 2 ngày làm việc" },
-  m8: { v: 58, vt: "58 giờ", prev: "Kỳ trước 131 giờ (cả tháng)", lo: 0, hi: 160, t: 120, m: 60, st: "measuring", sub: "Ước tính · 395 hồ sơ × 9 phút tiết kiệm · kỳ mới qua 13/30 ngày" },
+  m8: { v: 58, vt: "58 giờ", prev: "Kỳ trước 131 giờ (cả tháng)", lo: 0, hi: 160, t: 120, m: 60, st: "estimate", sub: "Ước tính · 395 hồ sơ × 9 phút tiết kiệm · kỳ mới qua 6/31 ngày" },
   m6: { v: 13400, vt: "13.400đ", prev: "Kỳ trước 15.100đ", lo: 0, hi: 25000, t: 12000, m: 20000, st: "below", sub: "Token 2.900đ + 7 phút Kế toán duyệt" },
 };
 const REVIEW = [
@@ -52,7 +53,7 @@ const REVIEW = [
   { id: "m5", name: "Người can thiệp", val: "14%", st: "ok" as Status },
   { id: "m7", name: "Hồ sơ đúng hạn", val: "96%", st: "ok" as Status },
   { id: "m6", name: "Chi phí mỗi hồ sơ đạt chuẩn", val: "15.100đ", st: "below" as Status },
-  { id: "m8", name: "Giờ công Kế toán được giải phóng (ước tính)", val: "131 giờ", st: "ok" as Status },
+  { id: "m8", name: "Giờ công Kế toán được giải phóng", val: "131 giờ", st: "estimate" as Status },
 ];
 const DECISIONS = [
   { id: "keep", title: "Tiếp tục như hiện tại", desc: "Giữ phạm vi và mức tự chủ." },
@@ -89,7 +90,7 @@ export function KpiScorecardTab({ agentId, onOpenBuildKpi, onRefine }: { agentId
   // Chỉ Nhân sự số mẫu có số liệu thật của kỳ; còn lại đang trong 14 ngày đo baseline.
   const measuring = agentId !== "three-way-match-agent";
   const rows = cfg.kpis.map(k => ({ k, live: measuring ? undefined : LIVE[k.id] }));
-  const counted = rows.filter(r => r.live && r.live.st !== "measuring");
+  const counted = rows.filter(r => r.live && r.live.st !== "measuring" && r.live.st !== "estimate");
   const okCount = counted.filter(r => r.live!.st === "ok" || r.live!.st === "near").length;
   const promoted = reviewed === "up";
   const classes = decisionClasses(agentId).map(c => c.id === "c1" && promoted ? { ...c, level: "L3" as const } : c);
@@ -101,8 +102,8 @@ export function KpiScorecardTab({ agentId, onOpenBuildKpi, onRefine }: { agentId
     <div className="px-8 pt-7 pb-12 max-w-6xl space-y-5">
       <div className="flex flex-wrap items-start gap-3">
         <div className="flex-1 min-w-[280px]">
-          <h1 className="text-[22px] font-semibold">KPI · {measuring ? "Đo baseline" : "Tháng 11/2026"}</h1>
-          <p className="mt-1.5 text-[13px] text-muted-foreground">{measuring ? "Ngày 9/14" : "1/11 - 30/11 · Đã qua 13/30 ngày · Phiên bản đang chạy v1.3"} · Người chịu trách nhiệm: {cfg.owner}</p>
+          <h1 className="text-[22px] font-semibold">KPI · {measuring ? "Đo baseline" : "Tháng 12/2026"}</h1>
+          <p className="mt-1.5 text-[13px] text-muted-foreground">{measuring ? "Ngày 9/14" : "1/12 - 31/12 · Đã qua 6/31 ngày · Phiên bản đang chạy v1.3"} · Người chịu trách nhiệm: {cfg.owner}</p>
           <p className="mt-1 text-xs text-muted-foreground max-w-3xl">{EVIDENCE_NOTE}</p>
         </div>
         <button onClick={onOpenBuildKpi} className="h-9 px-3.5 rounded-lg border border-border text-sm font-medium hover:bg-surface-muted">Sửa KPI</button>
@@ -122,7 +123,7 @@ export function KpiScorecardTab({ agentId, onOpenBuildKpi, onRefine }: { agentId
 
       {pendingReview && (
         <div className="flex flex-wrap items-center gap-3 p-4 rounded-xl bg-[hsl(var(--warning-soft))]">
-          <span className="flex-[1_1_360px] text-sm text-[hsl(var(--warning-strong))]"><b>Kỳ Tháng 10/2026 đã kết thúc.</b> Bản đánh giá AI soạn sẵn đang chờ bạn chốt.</span>
+          <span className="flex-[1_1_360px] text-sm text-[hsl(var(--warning-strong))]"><b>Kỳ Tháng 11/2026 đã kết thúc.</b> Bản đánh giá AI soạn sẵn đang chờ bạn chốt.</span>
           <button onClick={() => setPanel(true)} className="h-8 px-2.5 rounded-lg border border-border bg-background text-[13px] font-medium hover:bg-surface-muted">Mở bản đánh giá</button>
         </div>
       )}
@@ -131,7 +132,7 @@ export function KpiScorecardTab({ agentId, onOpenBuildKpi, onRefine }: { agentId
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <Stat label="Kết quả hiện tại" value={`${okCount}/${counted.length} đạt`} sub={`${counted.length - okCount} KPI dưới mục tiêu · 0 lỗi nghiêm trọng`} />
-            <Stat label="Dự báo cuối kỳ" value={`${Math.min(counted.length, okCount + 1)}/${counted.length} đạt`} sub="Theo xu hướng 13 ngày, có thể sai lệch" />
+            <Stat label="Dự báo cuối kỳ" value={`${Math.min(counted.length, okCount + 1)}/${counted.length} đạt`} sub="Theo xu hướng 6 ngày, có thể sai lệch" />
             <Stat label="Hồ sơ đã nhận" value="412" sub="Gồm 9 hồ sơ lỗi và 3 quá hạn" />
             <Stat label="Mức tự chủ" value={promoted ? "L3" : "L2"} sub={promoted ? "1 loại việc đang ở L3 trong giới hạn" : "1 loại việc sắp đủ điều kiện lên L3"} />
           </div>
@@ -140,9 +141,9 @@ export function KpiScorecardTab({ agentId, onOpenBuildKpi, onRefine }: { agentId
             <div className="flex flex-wrap items-center gap-2">
               <HugeiconsIcon icon={SparklesIcon} size={16} className="text-primary" />
               <span className="text-sm font-semibold">Nhận xét giữa kỳ</span>
-              <span className="text-xs text-muted-foreground">AI tạo từ số liệu kỳ này · 16:00 13/11</span>
+              <span className="text-xs text-muted-foreground">AI tạo từ số liệu kỳ này · 16:00 06/12</span>
             </div>
-            <Note text="Thời gian xử lý tăng từ 2,6 lên 3,8 giờ kể từ 8/11. 14 hồ sơ của NCC Minh Phát gửi hóa đơn dạng ảnh chụp, Nhân sự số phải chờ Kế toán bổ sung số liệu." cta="Xem 14 hồ sơ" />
+            <Note text="Thời gian xử lý tăng từ 2,6 lên 3,8 giờ kể từ 3/12. 14 hồ sơ của NCC Minh Phát gửi hóa đơn dạng ảnh chụp, Nhân sự số phải chờ Kế toán bổ sung số liệu." cta="Xem 14 hồ sơ" />
             <Note text="Tỉ lệ người can thiệp 18%, cao hơn mục tiêu 15%. 31/74 lượt sửa là lệch đơn giá dưới 1%. Nếu thêm quy tắc dung sai vào Instructions, tỉ lệ này có thể về khoảng 14%." cta="Sửa bằng Refine với AI" onClick={onRefine} />
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground">Nhận xét này có hữu ích?</span>
@@ -193,12 +194,12 @@ export function KpiScorecardTab({ agentId, onOpenBuildKpi, onRefine }: { agentId
       <Sheet open={panel} onOpenChange={setPanel}>
         <SheetContent className="w-[520px] sm:max-w-[520px] p-0 flex flex-col">
           <SheetHeader className="px-5 py-4 border-b border-border text-left">
-            <SheetTitle className="text-lg">Đánh giá kỳ Tháng 10/2026</SheetTitle>
-            <div className="text-xs text-muted-foreground">1/10 - 31/10 · 1.126 hồ sơ · Người đánh giá: {cfg.owner.split(" · ")[0]}</div>
+            <SheetTitle className="text-lg">Đánh giá kỳ Tháng 11/2026</SheetTitle>
+            <div className="text-xs text-muted-foreground">1/11 - 30/11 · 1.126 hồ sơ · Người đánh giá: {cfg.owner.split(" · ")[0]}</div>
           </SheetHeader>
           <div className="flex-1 overflow-y-auto p-5 space-y-5">
             <div className="space-y-2">
-              <div className="text-[13px] font-semibold">Kết quả: {reviewRows.filter(r => r.st === "ok").length}/{reviewRows.length} KPI đạt</div>
+              <div className="text-[13px] font-semibold">Kết quả: {reviewRows.filter(r => r.st === "ok").length}/{reviewRows.filter(r => r.st !== "estimate").length} KPI đạt</div>
               {reviewRows.map(r => (
                 <div key={r.name} className="flex items-baseline gap-2 text-[13px]">
                   <span className="flex-1 text-foreground/80">{r.name}</span>
@@ -244,7 +245,7 @@ function conditionsFor(id: string, level: string, measuring: boolean): { text: s
   if (level === "human") return [{ text: "Không mở cho Nhân sự số", tone: "none" }];
   if (measuring) return [{ text: "Chờ hết đo baseline", tone: "none" }];
   if (id !== "c1") return [{ text: "Giữ L2: sai lệch cần người quyết", tone: "none" }];
-  if (level === "L3") return [{ text: "Đã lên L3 từ 1/11 theo đánh giá kỳ Tháng 10", tone: "ok" }, { text: "Kế toán kiểm tra mẫu 10%", tone: "none" }];
+  if (level === "L3") return [{ text: "Đã lên L3 từ 7/12 theo đánh giá kỳ Tháng 11", tone: "ok" }, { text: "Kế toán kiểm tra mẫu 10%", tone: "none" }];
   return [{ text: "Hoàn tất trọn vẹn ≥ 85% trong 1 kỳ: 86%", tone: "ok" }, { text: "Không có lỗi nghiêm trọng", tone: "ok" }, { text: "Chờ bạn duyệt trong bản đánh giá kỳ", tone: "wait" }];
 }
 
