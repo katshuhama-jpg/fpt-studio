@@ -272,9 +272,9 @@ export function KpiScorecard({ agentId, canManage, managerName, onRefine, onOpen
                 <tbody>
                   {SLOW_CASES.map(c => (
                     <tr key={c.id} className="border-b border-border">
-                      <td className="px-5 py-2.5 font-medium tabular-nums">{c.id}</td>
+                      <td className="px-5 py-2.5 font-medium tabular-nums whitespace-nowrap">{c.id}</td>
                       <td className="px-2 py-2.5 text-muted-foreground">{c.reason}</td>
-                      <td className="px-5 py-2.5 text-right tabular-nums">{c.hours} giờ</td>
+                      <td className="px-5 py-2.5 text-right tabular-nums whitespace-nowrap">{c.hours} giờ</td>
                     </tr>
                   ))}
                 </tbody>
