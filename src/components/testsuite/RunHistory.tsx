@@ -55,7 +55,7 @@ export default function RunHistory({ agentId }: { agentId: string }) {
                 <th scope="col" className="px-3 py-2.5 text-left font-medium">Người chạy</th>
                 <th scope="col" className="px-3 py-2.5 text-left font-medium">Agent</th>
                 <th scope="col" className="px-3 py-2.5 text-left font-medium">Bộ đánh giá</th>
-                <th scope="col" className="px-3 py-2.5 text-right font-medium">Pass %</th>
+                <th scope="col" className="px-3 py-2.5 text-right font-medium">Tỉ lệ Pass</th>
                 <th scope="col" className="px-3 py-2.5 text-left font-medium">Kết luận</th>
                 <th scope="col" className="px-3 py-2.5 text-right font-medium">Pass / Fail / Lỗi</th>
                 <th scope="col" className="px-3 py-2.5 text-left font-medium">Trạng thái</th>

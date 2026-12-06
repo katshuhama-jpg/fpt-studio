@@ -42,7 +42,7 @@ const ADMIN_IDS = new Set(ALL_PERMISSION_IDS);
  * it creates them inside an Agent (Chỉ Agent này) and shares them up. In the libraries it only
  * sees and edits what was shared with it, so the 4 resource groups carry no "create". */
 const BUILDER_IDS = new Set([
-  "agents.create", "agents.publish", "agents.manage", "agents.pause", "agents.delete", "agents.history",
+  "agents.create", "agents.publish", "agents.manage", "agents.pause", "agents.delete", "agents.history", "agents.qc",
   "knowledge.view", "knowledge.publish", "knowledge.manage", "knowledge.pause", "knowledge.delete",
   "skills.view", "skills.publish", "skills.manage", "skills.pause", "skills.delete",
   "guardrails.view", "guardrails.publish", "guardrails.manage", "guardrails.pause", "guardrails.delete",

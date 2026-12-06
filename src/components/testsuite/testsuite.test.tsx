@@ -9,6 +9,7 @@ import TestTab from "./TestTab";
 import { canComplete, caseVerdict, conclusion, fmtPct, runStats, testStore, toneOf } from "./testSuiteStore";
 import { DEFAULT_ID, draftErrors, emptyDraft, templateStore } from "./evalTemplateStore";
 import { validateRows } from "./AddCaseDialogs";
+import { hasCriteria, scenarioValid } from "./CaseEditors";
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
@@ -84,6 +85,29 @@ describe("testSuiteStore", () => {
     expect(testStore.run(run.id)!.status).toBe("done");
     testStore.patchResult(run.id, done.cases[0].id, x => ({ ...x, note: "sau khi xong" }));
     expect(testStore.run(run.id)!.results[done.cases[0].id].note).toBe("");
+  });
+  it("a done run can be reopened by QC; verdict edits and re-complete are logged, errors stay locked", () => {
+    const run = testStore.runs(A).find(r => r.status === "done")!;
+    const c = run.cases.find(x => run.results[x.id].state === "done")!;
+    testStore.patchResult(run.id, c.id, x => ({ ...x, verdict: x.ai === "pass" ? "fail" : "pass" }), "QC A");
+    expect(testStore.run(run.id)!.audit).toBeUndefined();
+    testStore.reopenRun(run.id, "QC A");
+    expect(testStore.run(run.id)!.status).toBe("pending");
+    expect(conclusion(testStore.run(run.id)!).provisional).toBe(true);
+    const before = caseVerdict(testStore.run(run.id)!.results[c.id]);
+    testStore.patchResult(run.id, c.id, x => ({ ...x, confirmed: true, verdict: before === "pass" ? "fail" : "pass" }), "QC A");
+    const edit = testStore.run(run.id)!.audit!.find(e => e.kind === "edit");
+    expect(edit).toMatchObject({ by: "QC A", caseId: c.id, from: before });
+    expect(testStore.completeRun(run.id, "QC A")).toBe(true);
+    expect(testStore.run(run.id)!.audit!.map(e => e.kind)).toEqual(["reopen", "edit", "complete"]);
+  });
+  it("scenario needs at least one scoring criterion: outcome or an expected turn answer", () => {
+    const turns = [{ id: "1", question: "Q1", expected: "" }, { id: "2", question: "Q2", expected: "" }];
+    const sc = { id: "s", kind: "scenario" as const, name: "x", topic: "", reference: "", createdAt: 0, turns };
+    expect(hasCriteria(sc)).toBe(false);
+    expect(scenarioValid(sc)).toBe(false);
+    expect(scenarioValid({ ...sc, outcome: "Khách đổi hạn mức thành công" })).toBe(true);
+    expect(scenarioValid({ ...sc, turns: [turns[0], { ...turns[1], expected: "A2" }] })).toBe(true);
   });
   it("per-turn override is recorded only, scenario verdict unchanged (BR-23)", () => {
     const run = testStore.runs(A).find(r => r.status === "pending" && r.cases.some(c => c.kind === "scenario" && r.results[c.id].state === "done" && r.results[c.id].turns?.some(t => t.judged)))!;

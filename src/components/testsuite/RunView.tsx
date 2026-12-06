@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import {
-  RefreshIcon, InformationCircleIcon, Tick02Icon, Loading03Icon, Alert02Icon, CheckmarkCircle02Icon, PlayIcon, WifiDisconnected01Icon, ArrowDown01Icon,
+  RefreshIcon, InformationCircleIcon, LockKeyIcon, PencilEdit01Icon, Tick02Icon, Loading03Icon, Alert02Icon, CheckmarkCircle02Icon, PlayIcon, WifiDisconnected01Icon, ArrowDown01Icon,
 } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,11 +13,20 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  CONCLUSION_LABEL, RUN_STATUS_LABEL, SCENARIO_RULE, canComplete, caseSummary, caseVerdict, conclusion, fmtPct, fmtTime, judgeTokens, runStats, testStore, turnVerdict, useTestStore,
-  type CaseResult, type Judged, type QnaCase, type Run, type RunStatus, type ScenarioCase, type TestCase, type Verdict,
+  CONCLUSION_LABEL, RUN_STATUS_LABEL, wasReopened, SCENARIO_RULE, canComplete, caseSummary, caseVerdict, conclusion, fmtPct, fmtTime, judgeTokens, runStats, testStore, turnVerdict, useTestStore,
+  type CaseResult, type Judged, type RunAuditEntry, type QnaCase, type Run, type RunStatus, type ScenarioCase, type TestCase, type Verdict,
 } from "./testSuiteStore";
 import { METHOD_LABEL } from "./evalTemplateStore";
 import { Crumbs, Icon, KindChip, VerdictBadge, useTestNav } from "./parts";
+import { useSpaceActor } from "@/components/governance/spaceDelete";
+import { useMyPermissions } from "@/pages/organization/useMyPermissions";
+
+/** Quyền QC (agents.qc): xác nhận / điều chỉnh Pass/Fail, Hoàn tất, mở lại lần chạy đã Hoàn tất. */
+function useQc() {
+  const { can } = useMyPermissions();
+  const actor = useSpaceActor();
+  return { qc: can("agents.qc"), by: actor.name };
+}
 
 export function RunStatusBadge({ status }: { status: RunStatus }) {
   const cls: Record<RunStatus, string> = {
@@ -124,7 +133,8 @@ function AiBlock({ j, passScore, label = "Gợi ý của AI" }: { j: Judged | un
 /** Final Verdict: Xác nhận giữ gợi ý; Điều chỉnh đổi Pass ↔ Fail; chấm lỗi thì chọn thẳng (BR-17, BR-19). */
 function ReviewActions({ run, c, r, editable }: { run: Run; c: TestCase; r: CaseResult; editable: boolean }) {
   const v = caseVerdict(r);
-  const set = (fn: (r: CaseResult) => CaseResult) => testStore.patchResult(run.id, c.id, fn);
+  const { by } = useQc();
+  const set = (fn: (r: CaseResult) => CaseResult) => testStore.patchResult(run.id, c.id, fn, by);
   const choose = (x: Verdict) => set(cur => ({ ...cur, confirmed: true, verdict: cur.ai === x ? undefined : x }));
   if (!editable) {
     return r.confirmed
@@ -284,8 +294,8 @@ function Overview({ run }: { run: Run }) {
         <div className="flex items-center gap-1.5">
           <p className="text-xs text-muted-foreground">Kết luận</p>
           <Tooltip>
-            <TooltipTrigger asChild><button type="button" aria-label="Cách tính Pass % và Kết luận" className="text-muted-foreground hover:text-foreground"><Icon icon={InformationCircleIcon} size={14} /></button></TooltipTrigger>
-            <TooltipContent className="max-w-xs">Pass % = Pass / (Pass + Fail). Testcase Lỗi không tính. Testcase chưa xác nhận tính theo gợi ý của AI. Đạt khi Pass % ≥ ngưỡng đạt của Bộ đánh giá. Kết luận chỉ để tham khảo, không chặn publish Agent.</TooltipContent>
+            <TooltipTrigger asChild><button type="button" aria-label="Cách tính Tỉ lệ Pass và Kết luận" className="text-muted-foreground hover:text-foreground"><Icon icon={InformationCircleIcon} size={14} /></button></TooltipTrigger>
+            <TooltipContent className="max-w-xs">Tỉ lệ Pass = Pass / (Pass + Fail). Testcase Lỗi không tính. Testcase chưa xác nhận tính theo gợi ý của AI. Đạt khi Tỉ lệ Pass ≥ ngưỡng đạt của Bộ đánh giá. Kết luận chỉ để tham khảo, không chặn publish Agent.</TooltipContent>
           </Tooltip>
         </div>
         <p className="mt-0.5 text-2xl font-semibold tabular-nums">{fmtPct(k.pct)}</p>
@@ -303,7 +313,10 @@ function Overview({ run }: { run: Run }) {
 function Results({ run, readOnly }: { run: Run; readOnly?: boolean }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [picked, setPicked] = useState<string[]>([]);
-  const editable = !readOnly && run.status === "pending";
+  const { qc } = useQc();
+  const editable = !readOnly && qc && run.status === "pending";
+  // Sau khi mở lại, testcase Lỗi giữ nguyên - không chạy lại được (đã chốt khi Hoàn tất lần đầu).
+  const canRerun = editable && !wasReopened(run);
   const s = runStats(run);
   const errorIds = run.cases.filter(c => run.results[c.id]?.state === "error").map(c => c.id);
   const sel = picked.filter(id => errorIds.includes(id));
@@ -325,7 +338,7 @@ function Results({ run, readOnly }: { run: Run; readOnly?: boolean }) {
           ))}
         </div>
         <div className="ml-auto flex flex-wrap gap-2">
-          {editable && errorIds.length > 0 && (
+          {canRerun && errorIds.length > 0 && (
             <Button type="button" variant="outline" size="sm" onClick={() => rerun(sel.length ? sel : errorIds)}>
               <Icon icon={RefreshIcon} /> {sel.length ? `Chạy lại ${sel.length} testcase đã chọn` : `Chạy lại ${errorIds.length} testcase Lỗi`}
             </Button>
@@ -342,7 +355,7 @@ function Results({ run, readOnly }: { run: Run; readOnly?: boolean }) {
           return (
             <article key={c.id} className={`rounded-lg border bg-card p-4 ${waiting && editable ? "border-l-4 border-l-warning" : ""}`}>
               <div className="mb-3 flex flex-wrap items-center gap-2">
-                {editable && r?.state === "error" && (
+                {canRerun && r?.state === "error" && (
                   <Checkbox checked={sel.includes(c.id)} onCheckedChange={on => setPicked(p => (on ? [...p, c.id] : p.filter(x => x !== c.id)))} aria-label="Chọn testcase Lỗi để chạy lại" />
                 )}
                 <KindChip kind={c.kind} />
@@ -356,7 +369,7 @@ function Results({ run, readOnly }: { run: Run; readOnly?: boolean }) {
               {r?.state === "error" ? (
                 <div className="space-y-3">
                   <p className="text-sm"><span className="font-medium">{caseSummary(c)}</span>
-                    <span className="mt-1 block text-xs text-muted-foreground">Agent không phản hồi (timeout){r.errorTurn ? ` ở lượt ${r.errorTurn}, các lượt sau không được gửi` : ""}. Lỗi không tính là Pass hay Fail và không nằm trong Pass %.</span>
+                    <span className="mt-1 block text-xs text-muted-foreground">Agent không phản hồi (timeout){r.errorTurn ? ` ở lượt ${r.errorTurn}, các lượt sau không được gửi` : ""}. Lỗi không tính là Pass hay Fail và không nằm trong Tỉ lệ Pass.</span>
                   </p>
                   {c.kind === "scenario" && r.turns?.length ? <ScenarioResult run={run} c={c} r={r} editable={false} /> : null}
                 </div>
@@ -372,10 +385,11 @@ function Results({ run, readOnly }: { run: Run; readOnly?: boolean }) {
 /** Nút "Hoàn tất" (BR-21) + hộp xác nhận khi còn testcase Lỗi. */
 function CompleteButton({ run }: { run: Run }) {
   const [ask, setAsk] = useState(false);
+  const { by } = useQc();
   const s = runStats(run);
   const ok = canComplete(run);
   const finish = () => {
-    if (!testStore.completeRun(run.id)) return;
+    if (!testStore.completeRun(run.id, by)) return;
     const k = conclusion(testStore.run(run.id)!);
     toast.success(`Đã hoàn tất lần chạy #${run.number}. Kết luận: ${fmtPct(k.pct)} / ${k.threshold}% - ${CONCLUSION_LABEL[k.result]}.`);
   };
@@ -392,7 +406,7 @@ function CompleteButton({ run }: { run: Run }) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Hoàn tất lần chạy #{run.number}?</AlertDialogTitle>
-            <AlertDialogDescription>Còn {s.error} testcase Lỗi. Sau khi hoàn tất sẽ không chạy lại được. Tiếp tục?</AlertDialogDescription>
+            <AlertDialogDescription>Còn {s.error} testcase Lỗi. Sau khi hoàn tất, các testcase này không chạy lại được nữa. Tiếp tục?</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Huỷ</AlertDialogCancel>
@@ -404,6 +418,55 @@ function CompleteButton({ run }: { run: Run }) {
   );
 }
 
+/** Mở lại lần chạy đã Hoàn tất (quyền QC) - có hộp xác nhận. */
+function ReopenButton({ run }: { run: Run }) {
+  const [ask, setAsk] = useState(false);
+  const { by } = useQc();
+  return (
+    <>
+      <Button type="button" variant="outline" onClick={() => setAsk(true)}><Icon icon={PencilEdit01Icon} /> Mở lại để sửa</Button>
+      <AlertDialog open={ask} onOpenChange={setAsk}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Mở lại lần chạy #{run.number}?</AlertDialogTitle>
+            <AlertDialogDescription>Bạn sửa được Pass/Fail của từng testcase. Kết luận chuyển về Tạm tính cho tới khi bấm Hoàn tất lại. Mọi thay đổi đều được ghi vào lịch sử chỉnh sửa.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Huỷ</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { testStore.reopenRun(run.id, by); toast.success(`Đã mở lại lần chạy #${run.number}.`); }}>Mở lại</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
+const VERDICT_TEXT = (v?: Verdict) => (v === "pass" ? "Pass" : v === "fail" ? "Fail" : "Chưa xác nhận");
+function auditText(run: Run, e: RunAuditEntry) {
+  if (e.kind === "reopen") return "mở lại lần chạy";
+  if (e.kind === "complete") return `hoàn tất lại, Kết luận ${fmtPct(e.pct)}`;
+  const c = run.cases.find(x => x.id === e.caseId);
+  return `đổi "${c ? caseSummary(c) : "testcase"}" từ ${VERDICT_TEXT(e.from)} sang ${VERDICT_TEXT(e.to)}`;
+}
+
+/** Lịch sử chỉnh sửa sau Hoàn tất (câu 9 - mở lại có ghi lịch sử). */
+function AuditLog({ run }: { run: Run }) {
+  if (!run.audit?.length) return null;
+  return (
+    <section aria-label="Lịch sử chỉnh sửa" className="mb-4 rounded-lg border bg-card px-4 py-3">
+      <h2 className="mb-2 text-sm font-medium">Lịch sử chỉnh sửa</h2>
+      <ol className="space-y-1.5 text-sm">
+        {[...run.audit].reverse().map((e, i) => (
+          <li key={i} className="flex flex-wrap gap-x-2">
+            <span className="tabular-nums text-muted-foreground">{fmtTime(e.at)}</span>
+            <span><span className="font-medium">{e.by}</span> {auditText(run, e)}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 /** Màn 4 + 5 — một Test Run: tiến trình khi đang chạy, rồi kết quả và xác nhận. */
 export default function RunView({ run, readOnly }: { run: Run; readOnly?: boolean }) {
   useTestStore();
@@ -412,6 +475,7 @@ export default function RunView({ run, readOnly }: { run: Run; readOnly?: boolea
   const suite = testStore.suite(live.suiteId);
   const suiteName = suite?.name ?? "Test Suite đã xoá";
   const s = runStats(live);
+  const { qc } = useQc();
   return (
     <div data-viewonly-allow className="mx-auto max-w-[960px] px-8 py-6">
       <Crumbs onBack={() => go("runs", { suite: live.suiteId })} items={[
@@ -430,7 +494,8 @@ export default function RunView({ run, readOnly }: { run: Run; readOnly?: boolea
             </Button>
           )}
           {live.status === "interrupted" && !readOnly && <Button type="button" onClick={() => { testStore.resumeRun(live.id); toast.success(`Đang chạy tiếp ${s.total - s.done} testcase còn lại.`); }}><Icon icon={PlayIcon} /> Chạy tiếp</Button>}
-          {live.status === "pending" && !readOnly && <CompleteButton run={live} />}
+          {live.status === "pending" && !readOnly && qc && <CompleteButton run={live} />}
+          {live.status === "done" && !readOnly && qc && <ReopenButton run={live} />}
         </div>
       </div>
       <RunInfo run={live} />
@@ -443,10 +508,23 @@ export default function RunView({ run, readOnly }: { run: Run; readOnly?: boolea
       {live.status === "done" && (
         <p className="mb-4 flex flex-wrap items-center gap-2 rounded-md bg-muted px-3 py-2.5 text-sm text-muted-foreground">
           <Icon icon={InformationCircleIcon} className="shrink-0" />
-          Lần chạy đã hoàn tất, kết quả không đổi được nữa. Muốn chạy lại, hãy tạo lần chạy mới.
+          {qc && !readOnly ? "Lần chạy đã hoàn tất, Kết luận đã cố định. Cần sửa Pass/Fail thì bấm Mở lại để sửa." : "Lần chạy đã hoàn tất, Kết luận đã cố định."}
           {suite && !readOnly && <Button type="button" variant="link" className="h-auto p-0" onClick={() => go("test-sets", { item: suite.id })}>Mở Test Suite</Button>}
         </p>
       )}
+      {live.status === "pending" && !qc && (
+        <p className="mb-4 flex items-start gap-2 rounded-md bg-muted px-3 py-2.5 text-sm text-muted-foreground">
+          <Icon icon={LockKeyIcon} className="mt-0.5 shrink-0" />
+          Bạn đang xem kết quả. Người có quyền QC kết quả test sẽ xác nhận Pass/Fail và bấm Hoàn tất.
+        </p>
+      )}
+      {live.status === "pending" && qc && wasReopened(live) && (
+        <p className="mb-4 flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2.5 text-sm">
+          <Icon icon={PencilEdit01Icon} className="mt-0.5 shrink-0 text-warning" />
+          Lần chạy đang được mở lại để sửa. Thay đổi Pass/Fail được ghi vào lịch sử chỉnh sửa. Bấm Hoàn tất để chốt lại Kết luận.
+        </p>
+      )}
+      <AuditLog run={live} />
       {live.status === "running" || live.status === "interrupted" ? <Progressing run={live} /> : <Results run={live} readOnly={readOnly} />}
     </div>
   );

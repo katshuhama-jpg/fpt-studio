@@ -21,7 +21,7 @@ export default function AddCaseSheet({ suite, onClose }: { suite: Suite; onClose
       testStore.addCases(suite.id, [{ ...qna, question: qna.question.trim(), expected: qna.expected.trim() }]);
     } else {
       if (!scenarioValid(scenario)) return;
-      testStore.addCases(suite.id, [{ ...scenario, name: scenario.name.trim() || "Kịch bản không tên" }]);
+      testStore.addCases(suite.id, [{ ...scenario, name: scenario.name.trim() || "Kịch bản không tên", outcome: scenario.outcome?.trim() || undefined }]);
     }
     toast.success("Đã thêm testcase.");
     if (again) { setQna(newQna()); setScenario(newScenario()); setSubmitted(false); } else onClose();

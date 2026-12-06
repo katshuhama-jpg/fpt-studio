@@ -105,7 +105,7 @@ export function ManualPage({ suite, initialKind }: { suite: Suite; initialKind: 
   const toSuite = () => go("test-sets", { item: suite.id });
   const dirty = kind === "qna"
     ? qnas.some(c => c.question.trim() || c.expected.trim() || c.topic.trim() || c.reference.trim())
-    : !!scenario.name.trim() || scenario.turns.some(t => t.question.trim() || t.expected.trim());
+    : !!scenario.name.trim() || !!scenario.outcome?.trim() || scenario.turns.some(t => t.question.trim() || t.expected.trim());
   const cancel = () => (dirty ? setLeaving(true) : toSuite());
   const save = () => {
     setSubmitted(true);
@@ -115,7 +115,7 @@ export function ManualPage({ suite, initialKind }: { suite: Suite; initialKind: 
       cases = qnas.map(c => ({ ...c, question: c.question.trim(), expected: c.expected.trim() }));
     } else {
       if (!scenarioValid(scenario)) return;
-      cases = [{ ...scenario, name: scenario.name.trim() || "Kịch bản không tên" }];
+      cases = [{ ...scenario, name: scenario.name.trim() || "Kịch bản không tên", outcome: scenario.outcome?.trim() || undefined }];
     }
     testStore.addCases(suite.id, cases);
     toast.success(`Đã thêm ${cases.length} testcase.`);
@@ -153,7 +153,7 @@ export function ManualPage({ suite, initialKind }: { suite: Suite; initialKind: 
 /* ───────────── Màn 3C — Upload ───────────── */
 
 const QNA_COLS = ["Câu hỏi", "Câu trả lời mong đợi", "Topic", "Tên văn bản tham chiếu"];
-const SC_COLS = ["Mã kịch bản", "Thứ tự lượt", "Câu hỏi", "Câu trả lời mong đợi", "Topic", "Tên văn bản tham chiếu"];
+const SC_COLS = ["Mã kịch bản", "Thứ tự lượt", "Câu hỏi", "Câu trả lời mong đợi", "Kết quả mong đợi của kịch bản", "Topic", "Tên văn bản tham chiếu"];
 const GUIDE = "Đặt cùng một Mã kịch bản cho các dòng thuộc cùng 1 hội thoại, đánh số thứ tự ở cột Thứ tự lượt.";
 
 export function downloadTemplate(kind: CaseKind) {
@@ -163,9 +163,9 @@ export function downloadTemplate(kind: CaseKind) {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Hướng dẫn"], ["Mỗi dòng là 1 testcase Q&A. Bắt buộc: Câu hỏi, Câu trả lời mong đợi."]]), "Hướng dẫn");
   } else {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([SC_COLS,
-      ["KB01", 1, "Tôi muốn tăng hạn mức thẻ.", "Hỏi loại thẻ và hạn mức mong muốn.", "Thẻ", ""],
-      ["KB01", 2, "Thẻ Visa, lên 100 triệu.", "Nêu hồ sơ thu nhập cần bổ sung.", "Thẻ", ""]]), "Kịch bản");
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Hướng dẫn"], [GUIDE], ["Mỗi kịch bản cần ít nhất 2 lượt. Bắt buộc: Mã kịch bản, Thứ tự lượt, Câu hỏi, Câu trả lời mong đợi."]]), "Hướng dẫn");
+      ["KB01", 1, "Tôi muốn tăng hạn mức thẻ.", "Hỏi loại thẻ và hạn mức mong muốn.", "Khách biết hồ sơ cần nộp để tăng hạn mức thẻ.", "Thẻ", ""],
+      ["KB01", 2, "Thẻ Visa, lên 100 triệu.", "", "", "Thẻ", ""]]), "Kịch bản");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Hướng dẫn"], [GUIDE], ["Mỗi kịch bản cần ít nhất 2 lượt. Bắt buộc: Mã kịch bản, Thứ tự lượt, Câu hỏi. Mỗi kịch bản cần Kết quả mong đợi (ghi ở 1 dòng bất kỳ) hoặc Câu trả lời mong đợi cho ít nhất 1 lượt."]]), "Hướng dẫn");
   }
   XLSX.writeFile(wb, kind === "qna" ? "mau-testcase-qna.xlsx" : "mau-testcase-kich-ban.xlsx");
 }
@@ -189,13 +189,13 @@ export function validateRows(kind: CaseKind, rows: Row[]): { rows: ValidationRow
     });
     return { rows: out, cases };
   }
-  const groups = new Map<string, { line: number; order: number; q: string; a: string; topic: string; ref: string }[]>();
+  const groups = new Map<string, { line: number; order: number; q: string; a: string; outcome: string; topic: string; ref: string }[]>();
   rows.forEach((r, i) => {
     const code = str(r["Mã kịch bản"]);
     const line = i + 2;
     if (!code) { out.push({ key: `Dòng ${line}`, label: `Dòng ${line}`, ok: false, error: "Thiếu Mã kịch bản." }); return; }
     const g = groups.get(code) ?? [];
-    g.push({ line, order: Number(r["Thứ tự lượt"]), q: str(r["Câu hỏi"]), a: str(r["Câu trả lời mong đợi"]), topic: str(r["Topic"]), ref: str(r["Tên văn bản tham chiếu"]) });
+    g.push({ line, order: Number(r["Thứ tự lượt"]), q: str(r["Câu hỏi"]), a: str(r["Câu trả lời mong đợi"]), outcome: str(r["Kết quả mong đợi của kịch bản"]), topic: str(r["Topic"]), ref: str(r["Tên văn bản tham chiếu"]) });
     groups.set(code, g);
   });
   for (const [code, g] of groups) {
@@ -205,11 +205,15 @@ export function validateRows(kind: CaseKind, rows: Row[]): { rows: ValidationRow
     if (g.length < 2) error = "Kịch bản cần ít nhất 2 lượt.";
     else if (g.some(x => !Number.isInteger(x.order) || x.order < 1)) error = "Thứ tự lượt phải là số nguyên từ 1.";
     else if (new Set(g.map(x => x.order)).size !== g.length) error = "Thứ tự lượt bị trùng.";
-    else { const bad = g.find(x => !x.q || !x.a); if (bad) error = `Dòng ${bad.line} thiếu Câu hỏi hoặc Câu trả lời mong đợi.`; }
+    else {
+      const bad = g.find(x => !x.q);
+      if (bad) error = `Dòng ${bad.line} thiếu Câu hỏi.`;
+      else if (!g.some(x => x.a || x.outcome)) error = "Cần Kết quả mong đợi của kịch bản hoặc Câu trả lời mong đợi cho ít nhất 1 lượt.";
+    }
     if (error) { out.push({ key: code, label, ok: false, error }); continue; }
     out.push({ key: code, label, ok: true });
     const sorted = [...g].sort((a, b) => a.order - b.order);
-    cases.push({ id: uid("tc"), kind: "scenario", name: code, topic: sorted[0].topic, reference: sorted[0].ref, createdAt: Date.now(), turns: sorted.map(x => ({ id: uid("turn"), question: x.q, expected: x.a })) });
+    cases.push({ id: uid("tc"), kind: "scenario", name: code, topic: sorted[0].topic, reference: sorted[0].ref, createdAt: Date.now(), turns: sorted.map(x => ({ id: uid("turn"), question: x.q, expected: x.a })), outcome: g.find(x => x.outcome)?.outcome || undefined });
   }
   return { rows: out, cases };
 }

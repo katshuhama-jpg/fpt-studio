@@ -68,8 +68,8 @@ export function ScenarioEditor({ c, onChange, showErrors, idp = c.id }: { c: Sce
             <div className="min-w-0 flex-1 space-y-2">
               <p className="text-xs font-semibold">Lượt {i + 1}</p>
               <Textarea rows={2} value={t.question} onChange={e => setTurns(c.turns.map(x => (x.id === t.id ? { ...x, question: e.target.value } : x)))} placeholder="Câu hỏi của người dùng" aria-label={`Câu hỏi lượt ${i + 1}`} aria-invalid={showErrors && !t.question.trim()} />
-              <Textarea rows={2} value={t.expected} onChange={e => setTurns(c.turns.map(x => (x.id === t.id ? { ...x, expected: e.target.value } : x)))} placeholder="Câu trả lời mong đợi" aria-label={`Câu trả lời mong đợi lượt ${i + 1}`} aria-invalid={showErrors && !t.expected.trim()} />
-              {showErrors && (!t.question.trim() || !t.expected.trim()) && <p className="text-xs text-destructive" role="alert">Vui lòng nhập câu hỏi và câu trả lời mong đợi cho lượt {i + 1}.</p>}
+              <Textarea rows={2} value={t.expected} onChange={e => setTurns(c.turns.map(x => (x.id === t.id ? { ...x, expected: e.target.value } : x)))} placeholder="Câu trả lời mong đợi (không bắt buộc)" aria-label={`Câu trả lời mong đợi lượt ${i + 1}`} />
+              {showErrors && !t.question.trim() && <p className="text-xs text-destructive" role="alert">Vui lòng nhập câu hỏi cho lượt {i + 1}.</p>}
             </div>
             <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => setTurns(c.turns.filter(x => x.id !== t.id))} aria-label={`Xoá lượt ${i + 1}`}><Icon icon={Delete02Icon} /></Button>
           </li>
@@ -79,6 +79,13 @@ export function ScenarioEditor({ c, onChange, showErrors, idp = c.id }: { c: Sce
         <p className="flex items-center gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs"><Icon icon={Alert02Icon} size={14} className="text-warning" /> Kịch bản cần ít nhất 2 lượt hỏi-đáp.</p>
       )}
       <Button type="button" variant="outline" size="sm" onClick={() => setTurns([...c.turns, newTurn()])}><Icon icon={Add01Icon} /> Thêm lượt</Button>
+      <div>
+        <label htmlFor={`${idp}-outcome`} className={label}>Kết quả mong đợi của kịch bản <span className="font-normal text-muted-foreground">(không bắt buộc)</span></label>
+        <Textarea id={`${idp}-outcome`} rows={2} value={c.outcome ?? ""} onChange={e => onChange({ ...c, outcome: e.target.value })}
+          placeholder="VD: Khách hàng được hướng dẫn đổi hạn mức thẻ thành công, không phải chuyển sang nhân viên." className="mt-1" aria-invalid={showErrors && !hasCriteria(c)} />
+        <p className="mt-1 text-xs text-muted-foreground">Dùng để chấm cả hội thoại. Lượt có câu trả lời mong đợi sẽ được chấm riêng từng lượt.</p>
+        {showErrors && !hasCriteria(c) && <p className="mt-1 text-xs text-destructive" role="alert">Nhập Kết quả mong đợi của kịch bản, hoặc câu trả lời mong đợi cho ít nhất 1 lượt, để có tiêu chí chấm.</p>}
+      </div>
       <Extra c={c} idp={idp} onChange={p => onChange({ ...c, ...p })} />
     </div>
   );
@@ -88,4 +95,6 @@ export const qnaErrors = (c: QnaCase) => ({
   question: c.question.trim() ? undefined : "Vui lòng nhập Câu hỏi.",
   expected: c.expected.trim() ? undefined : "Vui lòng nhập Câu trả lời mong đợi.",
 });
-export const scenarioValid = (c: ScenarioCase) => c.turns.length >= 2 && c.turns.every(t => t.question.trim() && t.expected.trim());
+/** Kịch bản cần ít nhất 1 tiêu chí chấm: Kết quả mong đợi, hoặc đáp án ở ít nhất 1 lượt. */
+export const hasCriteria = (c: ScenarioCase) => !!c.outcome?.trim() || c.turns.some(t => t.expected.trim());
+export const scenarioValid = (c: ScenarioCase) => c.turns.length >= 2 && c.turns.every(t => t.question.trim()) && hasCriteria(c);

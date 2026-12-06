@@ -79,11 +79,14 @@ export default function CaseDetailSheet({ suite, caseId, readOnly, onClose }: { 
                           </div>
                           <div className="space-y-1.5 text-sm">
                             <p className="ml-auto w-fit max-w-[85%] rounded-lg rounded-br-sm bg-primary px-3 py-1.5 text-primary-foreground">{t.question}</p>
-                            <p className="w-fit max-w-[85%] rounded-lg rounded-bl-sm border px-3 py-1.5"><span className="block text-[11px] text-muted-foreground">Mong đợi</span>{t.expected}</p>
+                            {t.expected.trim()
+                              ? <p className="w-fit max-w-[85%] rounded-lg rounded-bl-sm border px-3 py-1.5"><span className="block text-[11px] text-muted-foreground">Mong đợi</span>{t.expected}</p>
+                              : <p className="text-xs text-muted-foreground">Không có câu trả lời mong đợi, lượt này không chấm riêng.</p>}
                           </div>
                         </li>
                       ))}
                     </ol>
+                    <dl className="mt-4"><Field label="Kết quả mong đợi của kịch bản">{c.outcome?.trim() || "Không có, không chấm cả hội thoại"}</Field></dl>
                   </>
                 )}
               </section>

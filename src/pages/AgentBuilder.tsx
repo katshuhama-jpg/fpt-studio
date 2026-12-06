@@ -199,6 +199,9 @@ const INSIGHTS_SUBTABS = [
 
 const BUILD_SECTIONS = ["flow", "identity", "instructions", "knowledge", "guardrails", "skills", "triggers", "connectors", "versions", "advanced"];
 const INSIGHTS_SECTIONS = INSIGHTS_SUBTABS.map(s => s.id);
+/** Điều kiện publish tạm ẩn (TOVA-7522 không gồm mục này). */
+const SHOW_PUBLISH_EVAL_GATE = false;
+
 const EVAL_ICONS: Record<string, any> = { "test-sets": FlaskConicalIcon, runs: PlayCircleIcon, templates: LicenseIcon, metrics: CheckListIcon, publish: Rocket01Icon };
 
 // Sections that moved out of Build during the v2 nav restructure — audited against the old
@@ -5406,8 +5409,8 @@ export function PublishModal({ agentId, agentName, onClose, onPublished, onManag
         </div>
         </div>
 
-        {/* Evaluate gate - Relevance-style: test sets marked for publish run automatically on the Draft */}
-        {!external && (
+        {/* Evaluate gate tạm ẩn cùng mục "Điều kiện publish" (ngoài phạm vi TOVA-7522) - publish không bị chặn bởi kết quả test. */}
+        {SHOW_PUBLISH_EVAL_GATE && !external && (
           <div className="mx-6 mt-3 shrink-0">
             <PublishEvalCheck agentId={agentId} onStatus={setEvalStatus} onOpenEvaluate={() => { onClose(); navigateToEval(); }} />
           </div>

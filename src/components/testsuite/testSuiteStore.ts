@@ -72,7 +72,15 @@ export interface Run {
   results: Record<string, CaseResult>;
   /** Kết luận đã cố định khi Hoàn tất. */
   finalPct?: number | null;
+  /** Lịch sử sau Hoàn tất: mở lại, đổi Pass/Fail, hoàn tất lại (người có quyền QC). */
+  audit?: RunAuditEntry[];
 }
+export type RunAuditEntry =
+  | { kind: "reopen"; at: number; by: string }
+  | { kind: "complete"; at: number; by: string; pct: number | null }
+  | { kind: "edit"; at: number; by: string; caseId: string; from?: Verdict; to?: Verdict };
+/** Lần chạy đã từng Hoàn tất rồi được mở lại. */
+export const wasReopened = (run: Run) => !!run.audit?.some(e => e.kind === "reopen");
 
 /* ───────────── helpers ───────────── */
 
@@ -513,7 +521,7 @@ export const testStore = {
   /** "Chạy lại" testcase Lỗi khi Chờ xác nhận (N-06, BR-16). Final Verdict của testcase khác giữ nguyên. */
   rerunCases(runId: string, caseIds: string[]) {
     commit({ ...state, runs: state.runs.map(r => {
-      if (r.id !== runId || r.status !== "pending") return r;
+      if (r.id !== runId || r.status !== "pending" || wasReopened(r)) return r;
       const results = { ...r.results };
       for (const id of caseIds) if (results[id]?.state === "error") results[id] = { state: "queued", turnsDone: 0, confirmed: false, note: results[id].note, retries: (results[id].retries ?? 0) + 1 };
       return { ...r, status: "running", results };
@@ -521,8 +529,16 @@ export const testStore = {
     ensureTimer();
   },
   /** Xác nhận / điều chỉnh / ghi chú — chỉ khi Test Run chưa Hoàn tất (BR-19). */
-  patchResult(runId: string, caseId: string, fn: (r: CaseResult) => CaseResult) {
-    commit({ ...state, runs: state.runs.map(run => (run.id !== runId || run.status !== "pending" ? run : { ...run, results: { ...run.results, [caseId]: fn(run.results[caseId]) } })) });
+  patchResult(runId: string, caseId: string, fn: (r: CaseResult) => CaseResult, by?: string) {
+    commit({ ...state, runs: state.runs.map(run => {
+      if (run.id !== runId || run.status !== "pending") return run;
+      const before = run.results[caseId], after = fn(before);
+      const next = { ...run, results: { ...run.results, [caseId]: after } };
+      // Sau khi mở lại, mỗi lần đổi Final Verdict được ghi lại (ai, lúc nào, từ gì sang gì).
+      const from = finalVerdict(before), to = finalVerdict(after);
+      if (wasReopened(run) && from !== to) next.audit = [...(run.audit ?? []), { kind: "edit", at: Date.now(), by: by ?? "Bạn", caseId, from, to }];
+      return next;
+    }) });
   },
   /** Xác nhận tất cả testcase đã có gợi ý (Điểm cần chốt #5). */
   confirmAll(runId: string) {
@@ -532,11 +548,19 @@ export const testStore = {
     commit({ ...state, runs: state.runs.map(x => (x.id === runId ? { ...x, results } : x)) });
   },
   /** "Hoàn tất" (BR-21): Kết luận cố định từ đây. */
-  completeRun(runId: string) {
+  completeRun(runId: string, by?: string) {
     const run = this.run(runId);
     if (!run || !canComplete(run)) return false;
-    commit({ ...state, runs: state.runs.map(x => (x.id === runId ? { ...x, status: "done", finalPct: runStats(x).pct } : x)) });
+    commit({ ...state, runs: state.runs.map(x => {
+      if (x.id !== runId) return x;
+      const pct = runStats(x).pct;
+      return { ...x, status: "done", finalPct: pct, audit: wasReopened(x) ? [...(x.audit ?? []), { kind: "complete", at: Date.now(), by: by ?? "Bạn", pct }] : x.audit };
+    }) });
     return true;
+  },
+  /** Mở lại lần chạy đã Hoàn tất để sửa Pass/Fail (quyền QC). Kết luận quay về Tạm tính tới khi Hoàn tất lại. */
+  reopenRun(runId: string, by: string) {
+    commit({ ...state, runs: state.runs.map(x => (x.id === runId && x.status === "done" ? { ...x, status: "pending", audit: [...(x.audit ?? []), { kind: "reopen", at: Date.now(), by }] } : x)) });
   },
 
   /** Test hook. */

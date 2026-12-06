@@ -8,7 +8,7 @@ import { conclusion, countKinds, fmtAgo, fmtPct, fmtTime, runStats, testStore, u
 import { DeleteSuiteDialog, RunConfirmDialog, SuiteFormDialog } from "./dialogs";
 import { EmptyBox, Icon, ProgressRing, useTestNav } from "./parts";
 import { CreateHero } from "./CreateLanding";
-import { RunStatusBadge } from "./RunView";
+import { ConclusionBadge, RunStatusBadge } from "./RunView";
 
 type Filter = "all" | "pending" | "low" | "never";
 const FILTERS: [Filter, string][] = [["all", "Tất cả"], ["pending", "Chờ xác nhận"], ["low", "Không đạt"], ["never", "Chưa chạy"]];
@@ -40,14 +40,16 @@ function LastRunCell({ i }: { i: Info }) {
       <ProgressRing pct={i.stats.pct ?? 0} size={30} />
       <span className="text-xs leading-tight">
         <span className="flex items-center gap-1.5 font-medium tabular-nums">
-          {fmtPct(i.stats.pct)} · {i.stats.pass}/{i.stats.total}
+          {fmtPct(i.stats.pct)} · {i.stats.pass}/{i.stats.total} Pass
+        </span>
+        <span className="block text-muted-foreground">
+          {fmtAgo(i.last.startedAt)}
           {i.delta !== 0 && (
-            <span className={`inline-flex items-center ${i.delta > 0 ? "text-success" : "text-destructive"}`} aria-label={`${i.delta > 0 ? "Tăng" : "Giảm"} ${Math.abs(i.delta)}% so với lần trước`}>
-              <Icon icon={i.delta > 0 ? ArrowUp01Icon : ArrowDown01Icon} size={12} />{Math.abs(i.delta)}%
+            <span className={`ml-1.5 inline-flex items-center gap-0.5 ${i.delta > 0 ? "text-success" : "text-destructive"}`}>
+              <Icon icon={i.delta > 0 ? ArrowUp01Icon : ArrowDown01Icon} size={12} />{i.delta > 0 ? "+" : "-"}{Math.abs(i.delta).toLocaleString("vi-VN")}% so với lần trước
             </span>
           )}
         </span>
-        <span className="block text-muted-foreground">{fmtAgo(i.last.startedAt)}</span>
       </span>
     </span>
   );
@@ -132,7 +134,7 @@ export default function SuiteList({ agentId, readOnly }: { agentId: string; read
           {/* 1. Summary */}
           <div className="mb-4 grid gap-3 sm:grid-cols-3">
             <div className="rounded-lg bg-muted/50 px-4 py-3">
-              <p className="text-xs text-muted-foreground">Pass rate gần nhất</p>
+              <p className="text-xs text-muted-foreground">Tỉ lệ Pass gần nhất</p>
               <p className="flex items-center gap-2 text-xl font-semibold tabular-nums">{avgPass === null ? "—" : <><ProgressRing pct={avgPass} size={20} />{avgPass}%</>}</p>
             </div>
             <button type="button" onClick={() => go("runs", { status: "pending" })} className="rounded-lg bg-muted/50 px-4 py-3 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
@@ -180,7 +182,8 @@ export default function SuiteList({ agentId, readOnly }: { agentId: string; read
                   <tr>
                     <th scope="col" className="px-4 py-2.5 text-left font-medium">Tên</th>
                     <th scope="col" className="w-36 px-4 py-2.5 text-left font-medium">Testcase</th>
-                    <th scope="col" className="w-52 px-4 py-2.5 text-left font-medium">Lần chạy gần nhất</th>
+                    <th scope="col" className="w-64 px-4 py-2.5 text-left font-medium">Lần chạy gần nhất</th>
+                    <th scope="col" className="w-28 px-4 py-2.5 text-left font-medium">Kết luận</th>
                     <th scope="col" className="w-36 px-4 py-2.5 text-left font-medium">Trạng thái</th>
                     <th scope="col" className="w-12 px-2 py-2.5"><span className="sr-only">Thao tác</span></th>
                   </tr>
@@ -201,6 +204,7 @@ export default function SuiteList({ agentId, readOnly }: { agentId: string; read
                           </div>
                         </td>
                         <td className="px-4 py-3"><LastRunCell i={i} /></td>
+                        <td className="px-4 py-3">{i.last && !i.active ? <ConclusionBadge run={i.last} compact /> : <span className="text-xs text-muted-foreground">—</span>}</td>
                         <td className="px-4 py-3">
                           {i.active ? <RunStatusBadge status="running" />
                             : i.last ? <RunStatusBadge status={i.last.status} />

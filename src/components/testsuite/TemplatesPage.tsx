@@ -103,7 +103,7 @@ function TemplateSheet({ tpl, onClose }: { tpl?: EvalTemplate; onClose: () => vo
               <div>
                 <label htmlFor="tpl-th" className="text-sm font-medium">Ngưỡng đạt (%) <span className="text-destructive">*</span></label>
                 <Input id="tpl-th" type="number" inputMode="numeric" min={0} max={100} step={1} value={Number.isNaN(d.threshold) ? "" : d.threshold} onChange={ev => set("threshold", num(ev.target.value))} className="mt-1.5" aria-invalid={!!e.threshold} aria-describedby="tpl-th-hint" />
-                <p id="tpl-th-hint" className="mt-1 text-xs text-muted-foreground">Pass % tối thiểu để cả lần chạy được kết luận Đạt.</p>
+                <p id="tpl-th-hint" className="mt-1 text-xs text-muted-foreground">Tỉ lệ Pass tối thiểu để cả lần chạy được kết luận Đạt.</p>
                 <FieldError msg={e.threshold} />
               </div>
             </div>
@@ -133,7 +133,7 @@ export default function TemplatesPage({ readOnly }: { readOnly?: boolean }) {
   const list = templateStore.list();
   const usedBy = deleting ? testStore.suitesUsing(deleting.id) : 0;
   return (
-    <div data-viewonly-allow className="mx-auto max-w-[1100px] px-8 pb-8 pt-5">
+    <div data-viewonly-allow className="mx-auto max-w-[1100px] px-8 py-8">
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold">Bộ đánh giá</h1>
