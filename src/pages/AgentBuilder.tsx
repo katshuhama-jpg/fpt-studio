@@ -92,6 +92,7 @@ import BusinessProcessTree from "@/components/general/BusinessProcessTree";
 import { toast } from "sonner";
 import { testStore as testSuiteStore, useTestStore } from "@/components/testsuite/testSuiteStore";
 import EvaluationTab, { EVAL_SUBTABS, evaluationStore, type EvalSection } from "@/components/evaluation/EvaluationTab";
+import { EVAL_SECTIONS, evalNavOf } from "@/components/evaluation/shared";
 import { PublishEvalCheck } from "@/components/evaluation/PublishGateSection";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
@@ -263,7 +264,7 @@ export default function AgentBuilder() {
     : tab === "insights"
       ? (INSIGHTS_SECTIONS.includes(rawSection ?? "") ? rawSection! : "performance")
       : tab === "evaluate"
-      ? (EVAL_SUBTABS.some(s => s.id === rawSection) ? rawSection! : "test-sets")
+      ? (EVAL_SECTIONS.includes(rawSection as EvalSection) ? rawSection! : "test-sets")
       : (BUILD_SECTIONS.includes(rawSection ?? "") ? rawSection! : "instructions");
   const section = isProcess && tab === "build" && !PROCESS_SECTIONS.includes(section0) ? "flow" : section0;
 
@@ -899,10 +900,10 @@ export default function AgentBuilder() {
                 key={s.id}
                 onClick={() => setSection(s.id)}
                 title={s.desc}
-                aria-current={section === s.id ? "page" : undefined}
+                aria-current={evalNavOf(section as EvalSection) === s.id ? "page" : undefined}
                 style={{ height: "36px", fontSize: "14px" }}
                 className={`w-full flex items-center rounded-lg px-2.5 transition-base shrink-0 ${
-                  section === s.id ? "bg-primary-soft text-primary font-medium" : "text-foreground hover:bg-surface-muted"
+                  evalNavOf(section as EvalSection) === s.id ? "bg-primary-soft text-primary font-medium" : "text-foreground hover:bg-surface-muted"
                 }`}
               >
                 <HugeiconsIcon icon={EVAL_ICONS[s.id]} size={18} className="shrink-0" />

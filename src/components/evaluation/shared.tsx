@@ -5,13 +5,18 @@ import type { CellStatus } from "./evaluationStore";
 
 export type EvalSection = "test-sets" | "runs" | "templates" | "metrics" | "publish";
 
+/** Thứ tự theo luồng 4 bước: ① tạo testcase → ② chọn cách chấm → ③④ chạy và chấm Pass/Fail → điều kiện publish.
+ * "metrics" (Chỉ số đánh giá) nằm trong mục Bộ đánh giá, không còn là một mục riêng trên sidebar. */
 export const EVAL_SUBTABS: { id: EvalSection; label: string; desc: string }[] = [
-  { id: "test-sets", label: "Test Suites", desc: "Bộ testcase Q&A và kịch bản" },
-  { id: "runs", label: "Lịch sử chạy", desc: "Kết quả và xác nhận các lần chạy test" },
-  { id: "templates", label: "Bộ đánh giá", desc: "Cách chấm và ngưỡng đạt khi chạy test" },
-  { id: "metrics", label: "Chỉ số đánh giá", desc: "Tiêu chí chấm dùng lại được" },
+  { id: "test-sets", label: "Test Suites", desc: "Bước 1 - Tạo testcase bằng AI, upload file hoặc tạo tay" },
+  { id: "templates", label: "Bộ đánh giá", desc: "Bước 2 - Cách chấm, chỉ số và ngưỡng đạt" },
+  { id: "runs", label: "Lần chạy test", desc: "Bước 3-4 - Chạy testcase và xác nhận Pass/Fail" },
   { id: "publish", label: "Điều kiện publish", desc: "Bộ test phải đạt để publish" },
 ];
+/** Mọi section hợp lệ trong URL (kể cả mục con không có trên sidebar). */
+export const EVAL_SECTIONS: EvalSection[] = ["test-sets", "templates", "metrics", "runs", "publish"];
+/** Mục sidebar được tô sáng cho một section. */
+export const evalNavOf = (s: EvalSection): EvalSection => (s === "metrics" ? "templates" : s);
 
 /** Navigation inside the Evaluation tab — keeps tab/section in the URL plus an optional item id. */
 export function useEvalNav() {

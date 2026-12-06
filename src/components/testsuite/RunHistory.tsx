@@ -24,7 +24,7 @@ export default function RunHistory({ agentId }: { agentId: string }) {
     <div data-viewonly-allow className="mx-auto max-w-[1200px] px-8 py-8">
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold">Lịch sử chạy</h1>
+          <h1 className="text-xl font-semibold">Lần chạy test</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">{pending ? `${pending} lần chạy đang chờ xác nhận. ` : ""}Chọn 2 lần chạy cùng Test Suite để so sánh.</p>
         </div>
         <div className="flex items-center gap-2">
@@ -131,7 +131,7 @@ export function RunCompare({ a, b }: { a: Run; b: Run }) {
   };
   return (
     <div data-viewonly-allow className="mx-auto max-w-[960px] px-8 py-6">
-      <Crumbs onBack={() => go("runs")} items={[{ label: "Lịch sử chạy", onClick: () => go("runs") }, { label: `So sánh #${oldR.number} và #${newR.number}` }]} />
+      <Crumbs onBack={() => go("runs")} items={[{ label: "Lần chạy test", onClick: () => go("runs") }, { label: `So sánh #${oldR.number} và #${newR.number}` }]} />
       <div className="mb-4 mt-4">
         <h1 className="text-xl font-semibold">So sánh 2 lần chạy</h1>
         <p className="text-sm text-muted-foreground">{testStore.suite(newR.suiteId)?.name} · <span className="text-success">{up} cải thiện</span> · <span className="text-destructive">{down} giảm</span></p>

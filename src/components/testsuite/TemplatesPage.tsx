@@ -133,7 +133,7 @@ export default function TemplatesPage({ readOnly }: { readOnly?: boolean }) {
   const list = templateStore.list();
   const usedBy = deleting ? testStore.suitesUsing(deleting.id) : 0;
   return (
-    <div data-viewonly-allow className="mx-auto max-w-[1100px] px-8 py-8">
+    <div data-viewonly-allow className="mx-auto max-w-[1100px] px-8 pb-8 pt-5">
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold">Bộ đánh giá</h1>

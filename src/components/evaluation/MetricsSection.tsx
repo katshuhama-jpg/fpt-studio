@@ -44,7 +44,7 @@ export function MetricsSection({ agentId }: { agentId: string }) {
   const match = (m: Metric) => !q || `${m.name} ${m.vnName} ${m.description}`.toLowerCase().includes(q.toLowerCase());
 
   return (
-    <div className="p-8 w-full space-y-5 animate-fade-up">
+    <div className="px-8 pb-8 pt-5 w-full space-y-5 animate-fade-up">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="font-display text-xl font-semibold">Chỉ số đánh giá</h2>
