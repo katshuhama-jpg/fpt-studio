@@ -19,6 +19,19 @@ const INTERVENTIONS = [
   { id: "override", label: "Người thay quyết định", n: 12, note: "Kế toán đổi đề xuất xử lý sai lệch" },
   { id: "rejection", label: "Người trả lại", n: 21, note: "Hồ sơ không được chấp nhận, Nhân sự số làm lại" },
 ];
+/** Hồ sơ mẫu cho nút "Xem 14 hồ sơ" và "Xem nguyên nhân" - mở danh sách đã lọc ngay trong KPI. */
+const SLOW_CASES = Array.from({ length: 14 }, (_, i) => ({
+  id: `HS-2612-${String(31 + i * 7).padStart(4, "0")}`, vendor: "NCC Minh Phát", hours: (6.2 + (i % 5) * 0.9).toFixed(1).replace(".", ","),
+  reason: i % 3 === 0 ? "Hóa đơn ảnh chụp, thiếu số lượng" : "Hóa đơn ảnh chụp, chờ Kế toán nhập số liệu",
+}));
+const INTERVENTION_CAUSES = [
+  { id: "c1", label: "Lệch đơn giá dưới 1%", n: 31, note: "Kế toán chấp nhận và sửa brief. Có thể thêm quy tắc dung sai vào Instructions." },
+  { id: "c2", label: "Giao thiếu chưa có biên bản", n: 18, note: "Nhân sự số đề xuất trả hóa đơn, Kế toán chọn nhận một phần." },
+  { id: "c3", label: "Hóa đơn ảnh chụp đọc sai số", n: 14, note: "Cùng nhóm hồ sơ chậm của NCC Minh Phát." },
+  { id: "c4", label: "Khác", n: 11, note: "Mỗi lý do dưới 3 hồ sơ." },
+];
+type Drill = "slow" | "causes" | null;
+
 const ESCALATIONS = [
   { id: "authority_limit", label: "Vượt hạn mức được giao", n: 38, expected: true, note: "Hóa đơn từ 50 triệu hoặc lệch PO quá 2%" },
   { id: "input_missing", label: "Thiếu hoặc sai đầu vào", n: 14, note: "Hóa đơn dạng ảnh chụp, thiếu phiếu nhập kho" },
@@ -79,6 +92,7 @@ export function KpiScorecard({ agentId, canManage, managerName, onRefine, onOpen
   const [reviewed, setReviewed] = useState<string | null>(() => readReview(agentId));
   const [pauses, setPauses] = useState(() => pauseStore.get(agentId));
   const [resumeId, setResumeId] = useState<string | null>(null);
+  const [drill, setDrill] = useState<Drill>(null);
   if (!cfg || cfg.kpis.length === 0) return null;
 
   // Chỉ Nhân sự số mẫu có số liệu thật của kỳ; còn lại đang trong 14 ngày đo baseline.
@@ -143,7 +157,7 @@ export function KpiScorecard({ agentId, canManage, managerName, onRefine, onOpen
               <span className="text-sm font-semibold">Nhận xét giữa kỳ</span>
               <span className="text-xs text-muted-foreground">AI tạo từ số liệu kỳ này · 16:00 06/12</span>
             </div>
-            <Note text="Thời gian xử lý tăng từ 2,6 lên 3,8 giờ kể từ 3/12. 14 hồ sơ của NCC Minh Phát gửi hóa đơn dạng ảnh chụp, Nhân sự số phải chờ Kế toán bổ sung số liệu." cta="Xem 14 hồ sơ" onClick={onOpenRecords} />
+            <Note text="Thời gian xử lý tăng từ 2,6 lên 3,8 giờ kể từ 3/12. 14 hồ sơ của NCC Minh Phát gửi hóa đơn dạng ảnh chụp, Nhân sự số phải chờ Kế toán bổ sung số liệu." cta="Xem 14 hồ sơ" onClick={() => setDrill("slow")} />
             <Note text="Tỉ lệ người can thiệp 18%, cao hơn mục tiêu 15%. 31/74 lượt sửa là lệch đơn giá dưới 1%. Nếu thêm quy tắc dung sai vào Instructions, tỉ lệ này có thể về khoảng 14%." cta="Sửa bằng Refine với AI" onClick={onRefine} />
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground">Nhận xét này có hữu ích?</span>
@@ -159,7 +173,7 @@ export function KpiScorecard({ agentId, canManage, managerName, onRefine, onOpen
           <div className="grid grid-cols-[2.2fr_1fr_2fr_1.1fr] gap-4 px-4 py-2.5 bg-surface-muted/50 border-b border-border text-xs text-muted-foreground">
             <span>KPI</span><span>{measuring ? "Baseline tạm" : "Hiện tại"}</span><span>So với mục tiêu</span><span>Trạng thái</span>
           </div>
-          {rows.map(({ k, live }) => <Row key={k.id} k={k} live={live} onAction={onOpenRecords} />)}
+          {rows.map(({ k, live }) => <Row key={k.id} k={k} live={live} onAction={() => setDrill(k.id === "m2" ? "slow" : "causes")} />)}
         </div>
       </div>
 
@@ -241,6 +255,44 @@ export function KpiScorecard({ agentId, canManage, managerName, onRefine, onOpen
             {canManage
               ? <button onClick={() => { writeReview(agentId, dec); setReviewed(dec); setPanel(false); toast.success(dec === "up" ? "Đã lưu đánh giá. Loại việc được tăng lên L3 từ ngày mai." : "Đã lưu đánh giá kỳ Tháng 11/2026."); }} className="h-9 px-3.5 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-strong">Lưu đánh giá</button>
               : <span className="self-center text-sm text-muted-foreground">Chỉ {managerName} được chốt đánh giá</span>}
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={!!drill} onOpenChange={o => !o && setDrill(null)}>
+        <SheetContent className="w-[560px] sm:max-w-[560px] p-0 flex flex-col">
+          <SheetHeader className="px-5 py-4 border-b border-border text-left">
+            <SheetTitle className="text-lg">{drill === "slow" ? "14 hồ sơ chậm" : "Nguyên nhân người can thiệp"}</SheetTitle>
+            <div className="text-xs text-muted-foreground">{drill === "slow" ? "Kỳ Tháng 12/2026 · thời gian xử lý trên 4 giờ · NCC Minh Phát" : "Kỳ Tháng 12/2026 · 74 hồ sơ có người sửa, thay quyết định hoặc trả lại"}</div>
+          </SheetHeader>
+          <div className="flex-1 overflow-y-auto">
+            {drill === "slow" ? (
+              <table className="w-full text-sm">
+                <thead><tr className="border-b border-border text-left text-muted-foreground"><th className="px-5 py-2.5 font-medium">Hồ sơ</th><th className="px-2 py-2.5 font-medium">Lý do</th><th className="px-5 py-2.5 font-medium text-right">Thời gian</th></tr></thead>
+                <tbody>
+                  {SLOW_CASES.map(c => (
+                    <tr key={c.id} className="border-b border-border">
+                      <td className="px-5 py-2.5 font-medium tabular-nums">{c.id}</td>
+                      <td className="px-2 py-2.5 text-muted-foreground">{c.reason}</td>
+                      <td className="px-5 py-2.5 text-right tabular-nums">{c.hours} giờ</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <div className="divide-y divide-border">
+                {INTERVENTION_CAUSES.map(c => (
+                  <div key={c.id} className="flex items-start gap-3 px-5 py-3">
+                    <span className="flex-1"><span className="block text-sm font-medium">{c.label}</span><span className="block text-xs text-muted-foreground">{c.note}</span></span>
+                    <span className="text-sm font-semibold tabular-nums">{c.n}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="flex justify-end gap-2 px-5 py-3.5 border-t border-border">
+            {onOpenRecords && <button onClick={() => { setDrill(null); onOpenRecords(); }} className="h-9 px-3.5 rounded-md border border-border text-sm font-medium hover:bg-surface-muted">Mở trang Hồ sơ</button>}
+            {drill === "causes" && onRefine && <button onClick={() => { setDrill(null); onRefine(); }} className="h-9 px-3.5 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-strong">Sửa bằng Refine với AI</button>}
           </div>
         </SheetContent>
       </Sheet>

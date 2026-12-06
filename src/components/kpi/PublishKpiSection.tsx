@@ -3,7 +3,7 @@
 import { useNavigate } from "react-router-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { SparklesIcon, SquareLock01Icon } from "@hugeicons/core-free-icons";
-import { LEVEL_LABEL, decisionClasses, fmtTarget, kpiManager, useKpiConfig } from "./kpiStore";
+import { LEVEL_LABEL, decisionClasses, fmtTarget, kpiManager, pauseStore, useKpiConfig } from "./kpiStore";
 import { CURRENT_USER } from "@/components/knowledge/knowledgeBaseStore";
 
 export function PublishKpiSection({ agentId, onClose }: { agentId: string; onClose: () => void }) {
@@ -14,6 +14,7 @@ export function PublishKpiSection({ agentId, onClose }: { agentId: string; onClo
   const has = !!cfg && cfg.kpis.length > 0;
   const manager = kpiManager(agentId);
   const canManage = !!manager && manager.id === CURRENT_USER.id;
+  const pauses = pauseStore.get(agentId);
   return (
     <div className="rounded-lg border border-border">
       <div className="flex flex-wrap items-center gap-2 px-4 py-3 border-b border-border">
@@ -41,7 +42,12 @@ export function PublishKpiSection({ agentId, onClose }: { agentId: string; onClo
                   <span className="block text-sm font-medium">{c.name}</span>
                   <span className="block text-xs text-muted-foreground">{c.note}</span>
                 </span>
-                {c.level === "human" ? (
+                {pauses[c.id] ? (
+                  <span className="inline-flex flex-col items-end gap-0.5">
+                    <span className="inline-flex items-center h-7 px-2 rounded-md text-xs font-medium bg-[hsl(var(--destructive-soft))] text-[hsl(var(--destructive-strong))]">Tạm dừng do lỗi nghiêm trọng</span>
+                    <span className="text-xs text-muted-foreground">Publish không mở lại loại việc này. {canManage ? "Mở lại ở Build › KPI." : `Chờ ${manager?.name ?? "Người phụ trách"} mở lại.`}</span>
+                  </span>
+                ) : c.level === "human" ? (
                   <span className="inline-flex items-center gap-1 h-7 px-2 rounded-full text-xs font-medium bg-[hsl(var(--destructive-soft))] text-[hsl(var(--destructive-strong))]">
                     <HugeiconsIcon icon={SquareLock01Icon} size={12} /> {LEVEL_LABEL.human}
                   </span>
