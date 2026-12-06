@@ -3,10 +3,14 @@
 // đánh giá (6 quyết định theo CASAN C.2), chủ Nhân sự số chốt. Mức tự chủ chỉ được đề xuất,
 // không tự tăng. Prototype: số liệu kỳ là dữ liệu mẫu.
 import { useState } from "react";
+import { toast } from "sonner";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { SparklesIcon, ThumbsUpIcon, ThumbsDownIcon } from "@hugeicons/core-free-icons";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { EVIDENCE_NOTE, GROUP_CLASS, Kpi, LEVEL_LABEL, decisionClasses, useKpiConfig } from "./kpiStore";
+import { EVIDENCE_NOTE, GROUP_CLASS, Kpi, LEVEL_LABEL, decisionClasses, fmtMin, fmtTarget, pauseStore, useKpiConfig } from "./kpiStore";
 
 /** Người can thiệp (CWP 4.6) và chuyển người theo lý do (CWP 11.1), kỳ Tháng 11 đến 13/11.
  * Chuyển người vì vượt hạn mức là đúng quy định nên không tính là lỗi của Nhân sự số. */
@@ -68,24 +72,14 @@ const REVIEW_KEY = "kpi_review_v1";
 const readReview = (id: string): string | null => { try { return JSON.parse(localStorage.getItem(REVIEW_KEY) || "{}")[id] ?? null; } catch { return null; } };
 const writeReview = (id: string, dec: string) => { try { const all = JSON.parse(localStorage.getItem(REVIEW_KEY) || "{}"); all[id] = dec; localStorage.setItem(REVIEW_KEY, JSON.stringify(all)); } catch { /* ignore */ } };
 
-export function KpiScorecardTab({ agentId, onOpenBuildKpi, onRefine }: { agentId: string; onOpenBuildKpi: () => void; onRefine?: () => void }) {
+export function KpiScorecard({ agentId, canManage, managerName, onRefine, onOpenRecords }: { agentId: string; canManage: boolean; managerName: string; onRefine?: () => void; onOpenRecords?: () => void }) {
   const cfg = useKpiConfig(agentId);
   const [panel, setPanel] = useState(false);
   const [dec, setDec] = useState("up");
   const [reviewed, setReviewed] = useState<string | null>(() => readReview(agentId));
-
-  if (!cfg || cfg.kpis.length === 0) {
-    return (
-      <div className="px-8 pt-7 max-w-5xl">
-        <h1 className="text-[22px] font-semibold">KPI</h1>
-        <div className="mt-5 border border-dashed border-border-strong rounded-2xl px-6 py-12 text-center space-y-3">
-          <div className="text-[17px] font-semibold">Chưa có KPI</div>
-          <p className="text-sm text-muted-foreground max-w-lg mx-auto">Đặt KPI trong Build để theo dõi kết quả theo kỳ và xét mức tự chủ cho Nhân sự số.</p>
-          <button onClick={onOpenBuildKpi} className="h-9 px-3.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-strong">Đặt KPI</button>
-        </div>
-      </div>
-    );
-  }
+  const [pauses, setPauses] = useState(() => pauseStore.get(agentId));
+  const [resumeId, setResumeId] = useState<string | null>(null);
+  if (!cfg || cfg.kpis.length === 0) return null;
 
   // Chỉ Nhân sự số mẫu có số liệu thật của kỳ; còn lại đang trong 14 ngày đo baseline.
   const measuring = agentId !== "three-way-match-agent";
@@ -95,22 +89,28 @@ export function KpiScorecardTab({ agentId, onOpenBuildKpi, onRefine }: { agentId
   const promoted = reviewed === "up";
   const classes = decisionClasses(agentId).map(c => c.id === "c1" && promoted ? { ...c, level: "L3" as const } : c);
   const pendingReview = !measuring && !reviewed;
+  const pausedClasses = classes.filter(c => pauses[c.id]);
   const savedIds = new Set(cfg.kpis.map(k => k.id));
   const reviewRows = REVIEW.filter(r => savedIds.has(r.id));
 
   return (
-    <div className="px-8 pt-7 pb-12 max-w-6xl space-y-5">
-      <div className="flex flex-wrap items-start gap-3">
-        <div className="flex-1 min-w-[280px]">
-          <h1 className="text-[22px] font-semibold">KPI · {measuring ? "Đo baseline" : "Tháng 12/2026"}</h1>
-          <p className="mt-1.5 text-[13px] text-muted-foreground">{measuring ? "Ngày 9/14" : "1/12 - 31/12 · Đã qua 6/31 ngày · Phiên bản đang chạy v1.3"} · Người chịu trách nhiệm: {cfg.owner}</p>
-          <p className="mt-1 text-xs text-muted-foreground max-w-3xl">{EVIDENCE_NOTE}</p>
-        </div>
-        <button onClick={onOpenBuildKpi} className="h-9 px-3.5 rounded-lg border border-border text-sm font-medium hover:bg-surface-muted">Sửa KPI</button>
+    <div className="space-y-5">
+      <div>
+        <h2 className="text-lg font-semibold">{measuring ? "Đang đo baseline" : "Kỳ Tháng 12/2026"}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{measuring ? "Ngày 9/14" : "1/12 - 31/12 · Đã qua 6/31 ngày · Phiên bản đang chạy v1.3"}</p>
+        <p className="mt-1 text-xs text-muted-foreground max-w-3xl">{EVIDENCE_NOTE}</p>
       </div>
 
+      {pausedClasses.length > 0 && (
+        <div role="alert" className="flex flex-wrap items-start gap-3 p-4 rounded-lg border border-destructive/30 bg-[hsl(var(--destructive-soft))]">
+          <span className="flex-[1_1_360px] text-sm text-[hsl(var(--destructive-strong))]">
+            <b>Đã tạm dừng "{pausedClasses[0].name}" do lỗi nghiêm trọng lúc {pauses[pausedClasses[0].id].at}.</b> {pauses[pausedClasses[0].id].reason} Nhân sự số chuyển mọi việc loại này cho người xử lý cho tới khi {canManage ? "bạn" : managerName} mở lại.
+          </span>
+        </div>
+      )}
+
       {measuring && (
-        <div className="flex flex-wrap items-center gap-4 p-4 rounded-xl bg-primary-soft">
+        <div className="flex flex-wrap items-center gap-4 p-4 rounded-lg bg-primary-soft">
           <div className="flex-[1_1_360px]">
             <div className="text-sm font-semibold text-primary-strong">Đang đo baseline · ngày 9/14</div>
             <div className="mt-1 text-[13px] leading-relaxed text-primary-strong">Người vẫn duyệt mọi kết quả. Sau 14 ngày, AI gợi ý mục tiêu theo số đo thật để bạn chốt. Kết quả chưa tính đạt hay không đạt.</div>
@@ -122,8 +122,8 @@ export function KpiScorecardTab({ agentId, onOpenBuildKpi, onRefine }: { agentId
       )}
 
       {pendingReview && (
-        <div className="flex flex-wrap items-center gap-3 p-4 rounded-xl bg-[hsl(var(--warning-soft))]">
-          <span className="flex-[1_1_360px] text-sm text-[hsl(var(--warning-strong))]"><b>Kỳ Tháng 11/2026 đã kết thúc.</b> Bản đánh giá AI soạn sẵn đang chờ bạn chốt.</span>
+        <div className="flex flex-wrap items-center gap-3 p-4 rounded-lg bg-[hsl(var(--warning-soft))]">
+          <span className="flex-[1_1_360px] text-sm text-[hsl(var(--warning-strong))]"><b>Kỳ Tháng 11/2026 đã kết thúc.</b> {canManage ? "Bản đánh giá AI soạn sẵn đang chờ bạn chốt." : `Bản đánh giá AI soạn sẵn đang chờ ${managerName} chốt.`}</span>
           <button onClick={() => setPanel(true)} className="h-8 px-2.5 rounded-lg border border-border bg-background text-[13px] font-medium hover:bg-surface-muted">Mở bản đánh giá</button>
         </div>
       )}
@@ -137,13 +137,13 @@ export function KpiScorecardTab({ agentId, onOpenBuildKpi, onRefine }: { agentId
             <Stat label="Mức tự chủ" value={promoted ? "L3" : "L2"} sub={promoted ? "1 loại việc đang ở L3 trong giới hạn" : "1 loại việc sắp đủ điều kiện lên L3"} />
           </div>
 
-          <div className="rounded-xl border border-primary/20 bg-primary-soft/30 p-4 space-y-3">
+          <div className="rounded-lg border border-primary/20 bg-primary-soft/30 p-4 space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <HugeiconsIcon icon={SparklesIcon} size={16} className="text-primary" />
               <span className="text-sm font-semibold">Nhận xét giữa kỳ</span>
               <span className="text-xs text-muted-foreground">AI tạo từ số liệu kỳ này · 16:00 06/12</span>
             </div>
-            <Note text="Thời gian xử lý tăng từ 2,6 lên 3,8 giờ kể từ 3/12. 14 hồ sơ của NCC Minh Phát gửi hóa đơn dạng ảnh chụp, Nhân sự số phải chờ Kế toán bổ sung số liệu." cta="Xem 14 hồ sơ" />
+            <Note text="Thời gian xử lý tăng từ 2,6 lên 3,8 giờ kể từ 3/12. 14 hồ sơ của NCC Minh Phát gửi hóa đơn dạng ảnh chụp, Nhân sự số phải chờ Kế toán bổ sung số liệu." cta="Xem 14 hồ sơ" onClick={onOpenRecords} />
             <Note text="Tỉ lệ người can thiệp 18%, cao hơn mục tiêu 15%. 31/74 lượt sửa là lệch đơn giá dưới 1%. Nếu thêm quy tắc dung sai vào Instructions, tỉ lệ này có thể về khoảng 14%." cta="Sửa bằng Refine với AI" onClick={onRefine} />
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground">Nhận xét này có hữu ích?</span>
@@ -154,18 +154,18 @@ export function KpiScorecardTab({ agentId, onOpenBuildKpi, onRefine }: { agentId
         </>
       )}
 
-      <div className="rounded-xl border border-border overflow-x-auto">
+      <div className="rounded-lg border border-border overflow-x-auto">
         <div className="min-w-[760px]">
           <div className="grid grid-cols-[2.2fr_1fr_2fr_1.1fr] gap-4 px-4 py-2.5 bg-surface-muted/50 border-b border-border text-xs text-muted-foreground">
             <span>KPI</span><span>{measuring ? "Baseline tạm" : "Hiện tại"}</span><span>So với mục tiêu</span><span>Trạng thái</span>
           </div>
-          {rows.map(({ k, live }) => <Row key={k.id} k={k} live={live} />)}
+          {rows.map(({ k, live }) => <Row key={k.id} k={k} live={live} onAction={onOpenRecords} />)}
         </div>
       </div>
 
       {!measuring && <InterventionPanel />}
 
-      <div className="rounded-xl border border-border">
+      <div className="rounded-lg border border-border">
         <div className="flex flex-wrap items-center gap-2 px-4 py-3.5 border-b border-border">
           <span className="flex-1 text-[15px] font-semibold">Mức tự chủ theo loại việc</span>
           <span className="text-xs text-muted-foreground">Hệ thống chỉ đề xuất. Tăng mức cần bạn duyệt. Lỗi nghiêm trọng tạm dừng ngay.</span>
@@ -176,14 +176,19 @@ export function KpiScorecardTab({ agentId, onOpenBuildKpi, onRefine }: { agentId
               <span className="block text-sm font-medium">{c.name}</span>
               <span className="block text-xs text-muted-foreground">{c.l3Limit ? `Giới hạn L3: ${c.l3Limit}` : c.note}</span>
             </span>
-            <span className={`inline-flex items-center h-[22px] px-2 rounded-full text-xs font-medium ${c.level === "human" ? "bg-[hsl(var(--destructive-soft))] text-[hsl(var(--destructive-strong))]" : "bg-accent-soft text-accent"}`}>{LEVEL_LABEL[c.level]}</span>
+            {pauses[c.id] ? (
+              <span className="inline-flex items-center h-[22px] px-2 rounded-md text-xs font-medium bg-[hsl(var(--destructive-soft))] text-[hsl(var(--destructive-strong))]">Tạm dừng</span>
+            ) : <span className={`inline-flex items-center h-[22px] px-2 rounded-full text-xs font-medium ${c.level === "human" ? "bg-[hsl(var(--destructive-soft))] text-[hsl(var(--destructive-strong))]" : "bg-accent-soft text-accent"}`}>{LEVEL_LABEL[c.level]}</span>}
             <span className="flex-[1_1_300px] space-y-1">
-              {conditionsFor(c.id, c.level, measuring).map(d => (
+              {(pauses[c.id] ? [{ text: `Tạm dừng lúc ${pauses[c.id].at} do lỗi nghiêm trọng`, tone: "none" as const }] : conditionsFor(c.id, c.level, measuring)).map(d => (
                 <span key={d.text} className="flex items-center gap-1.5 text-[13px] text-foreground/80">
                   <span aria-hidden className={`w-2 h-2 rounded-full shrink-0 ${d.tone === "ok" ? "bg-success" : d.tone === "wait" ? "bg-warning" : "bg-border-strong"}`} />{d.text}
                 </span>
               ))}
             </span>
+            {pauses[c.id] && (canManage
+              ? <button onClick={() => setResumeId(c.id)} className="h-8 px-2.5 rounded-md border border-border text-[13px] font-medium hover:bg-surface-muted">Mở lại</button>
+              : <span className="text-xs text-muted-foreground">Chờ {managerName} mở lại</span>)}
             {c.id === "c1" && c.level === "L2" && pendingReview && (
               <button onClick={() => setPanel(true)} className="h-8 px-2.5 rounded-lg border border-border text-[13px] font-medium hover:bg-surface-muted">Xem đề xuất L3</button>
             )}
@@ -216,7 +221,7 @@ export function KpiScorecardTab({ agentId, onOpenBuildKpi, onRefine }: { agentId
               <legend className="text-[13px] font-semibold mb-2">Quyết định của bạn</legend>
               {DECISIONS.map(d => (
                 <label key={d.id} className={`flex gap-2.5 items-start px-3 py-2.5 rounded-lg border cursor-pointer ${dec === d.id ? "border-primary" : "border-border"}`}>
-                  <input type="radio" name="kpi-dec" checked={dec === d.id} onChange={() => setDec(d.id)} className="mt-1 accent-primary" />
+                  <input type="radio" name="kpi-dec" disabled={!canManage} checked={dec === d.id} onChange={() => setDec(d.id)} className="mt-1 accent-primary" />
                   <span className="flex-1">
                     <span className="flex items-center gap-1.5 text-sm font-medium">{d.title}
                       {d.ai && <span className="inline-flex items-center h-[22px] px-2 rounded-full text-xs font-medium bg-primary-soft text-primary">AI đề xuất</span>}
@@ -228,15 +233,30 @@ export function KpiScorecardTab({ agentId, onOpenBuildKpi, onRefine }: { agentId
             </fieldset>
             <div className="space-y-1.5">
               <label htmlFor="kpi-review-note" className="text-[13px] font-semibold">Ghi chú</label>
-              <textarea id="kpi-review-note" rows={3} defaultValue="Kế toán kiểm tra mẫu 10% hồ sơ L3 trong tháng 11." className="w-full rounded-lg border border-border px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 resize-y" />
+              <textarea id="kpi-review-note" rows={3} disabled={!canManage} defaultValue="Kế toán kiểm tra mẫu 10% hồ sơ L3 trong tháng 11." className="w-full rounded-lg border border-border px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 resize-y" />
             </div>
           </div>
           <div className="flex justify-end gap-2 px-5 py-3.5 border-t border-border">
             <button onClick={() => setPanel(false)} className="h-9 px-3.5 rounded-lg border border-border text-sm font-medium hover:bg-surface-muted">Để sau</button>
-            <button onClick={() => { writeReview(agentId, dec); setReviewed(dec); setPanel(false); }} className="h-9 px-3.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-strong">Lưu đánh giá</button>
+            {canManage
+              ? <button onClick={() => { writeReview(agentId, dec); setReviewed(dec); setPanel(false); toast.success(dec === "up" ? "Đã lưu đánh giá. Loại việc được tăng lên L3 từ ngày mai." : "Đã lưu đánh giá kỳ Tháng 11/2026."); }} className="h-9 px-3.5 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-strong">Lưu đánh giá</button>
+              : <span className="self-center text-sm text-muted-foreground">Chỉ {managerName} được chốt đánh giá</span>}
           </div>
         </SheetContent>
       </Sheet>
+
+      <AlertDialog open={!!resumeId} onOpenChange={o => !o && setResumeId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Mở lại "{classes.find(c => c.id === resumeId)?.name}"?</AlertDialogTitle>
+            <AlertDialogDescription>Nhân sự số sẽ nhận lại loại việc này ở mức L2: đề xuất, người quyết. Hãy chắc rằng nguyên nhân lỗi đã được sửa trong Instructions hoặc Knowledge.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Để sau</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { if (resumeId) { pauseStore.resume(agentId, resumeId); setPauses(pauseStore.get(agentId)); toast.success("Đã mở lại loại việc ở mức L2."); } setResumeId(null); }}>Mở lại</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -251,7 +271,7 @@ function conditionsFor(id: string, level: string, measuring: boolean): { text: s
 
 function Stat({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
-    <div className="rounded-xl border border-border p-4">
+    <div className="rounded-lg border border-border p-4">
       <div className="text-xs text-muted-foreground">{label}</div>
       <div className="mt-1.5 text-[26px] font-semibold leading-tight">{value}</div>
       <div className="mt-1 text-xs text-muted-foreground">{sub}</div>
@@ -268,9 +288,9 @@ function Note({ text, cta, onClick }: { text: string; cta: string; onClick?: () 
   );
 }
 
-function Row({ k, live }: { k: Kpi; live?: Live }) {
+function Row({ k, live, onAction }: { k: Kpi; live?: Live; onAction?: () => void }) {
   const st: Status = live ? live.st : "measuring";
-  const target = k.locked ? "= 0" : `${k.higherIsBetter ? "≥" : "≤"} ${k.target}`;
+  const target = fmtTarget(k);
   const hasBar = live && live.lo !== undefined && live.v !== undefined;
   const p = (x: number) => live && live.lo !== undefined ? Math.max(0, Math.min(100, (x - live.lo) / (live.hi! - live.lo) * 100)) : 0;
   const zone = (a: number, b: number, cls: string) => <span className={`absolute inset-y-0 ${cls}`} style={{ left: `${Math.min(p(a), p(b))}%`, width: `${Math.abs(p(b) - p(a))}%` }} />;
@@ -297,11 +317,11 @@ function Row({ k, live }: { k: Kpi; live?: Live }) {
             <span className="absolute inset-y-0 w-[3px] bg-foreground" style={{ left: `calc(${p(live!.t!)}% - 1px)` }} />
           </span>
         )}
-        <span className="block text-xs text-muted-foreground">{live ? `Mục tiêu ${target} · tối thiểu ${k.locked ? "không chấp nhận" : k.min}` : k.locked ? "Luôn bằng 0, không cần baseline" : k.source === "connect" ? "Cần nối dữ liệu để đo" : "Gợi ý mục tiêu sau 5 ngày nữa"}</span>
+        <span className="block text-xs text-muted-foreground">{live ? `Mục tiêu ${target} · tối thiểu ${fmtMin(k).toLowerCase()}` : k.locked ? "Luôn bằng 0, không cần baseline" : k.source === "connect" ? "Cần nối dữ liệu để đo" : "Gợi ý mục tiêu sau 5 ngày nữa"}</span>
       </span>
       <span className="flex flex-col items-start gap-1">
         <span className={`inline-flex items-center h-[22px] px-2 rounded-full text-xs font-medium ${STATUS[st][1]}`}>{STATUS[st][0]}</span>
-        {live?.action && <button className="text-[13px] font-medium text-primary hover:underline">{live.action}</button>}
+        {live?.action && onAction && <button onClick={onAction} className="text-[13px] font-medium text-primary hover:underline">{live.action}</button>}
       </span>
     </div>
   );
@@ -312,7 +332,7 @@ function InterventionPanel() {
   const totalE = ESCALATIONS.reduce((a, x) => a + x.n, 0);
   const maxE = Math.max(...ESCALATIONS.map(x => x.n));
   return (
-    <div className="rounded-xl border border-border">
+    <div className="rounded-lg border border-border">
       <div className="flex flex-wrap items-center gap-2 px-4 py-3.5 border-b border-border">
         <span className="flex-1 text-[15px] font-semibold">Người can thiệp và chuyển người</span>
         <span className="text-xs text-muted-foreground">412 hồ sơ trong kỳ · nền tảng ghi nhận</span>

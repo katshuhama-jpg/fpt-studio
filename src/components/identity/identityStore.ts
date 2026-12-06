@@ -92,6 +92,11 @@ function seed() {
       outlook: { accountId: "ia-outlook-hr", status: "error", updatedAt: now - 2 * DAY },
     },
   });
+  identities.set("three-way-match-agent", {
+    displayName: "", title: "Chuyên viên đối chiếu hóa đơn", unitId: "fsoft", managerId: "m-fsoft-ceo",
+    bio: "Đối chiếu PO, phiếu nhập kho và hóa đơn, chuẩn bị hồ sơ thanh toán cho Kế toán.",
+    channels: {},
+  });
   identities.set("cskh", {
     displayName: "", title: "Chuyên viên chăm sóc khách hàng", unitId: "fsoft", managerId: "m-fsoft-ceo",
     bio: "Hỗ trợ khách hàng 24/7 về thẻ, tài khoản và sản phẩm vay.",

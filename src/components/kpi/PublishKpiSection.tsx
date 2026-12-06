@@ -3,7 +3,8 @@
 import { useNavigate } from "react-router-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { SparklesIcon, SquareLock01Icon } from "@hugeicons/core-free-icons";
-import { LEVEL_LABEL, decisionClasses, useKpiConfig } from "./kpiStore";
+import { LEVEL_LABEL, decisionClasses, fmtTarget, kpiManager, useKpiConfig } from "./kpiStore";
+import { CURRENT_USER } from "@/components/knowledge/knowledgeBaseStore";
 
 export function PublishKpiSection({ agentId, onClose }: { agentId: string; onClose: () => void }) {
   const cfg = useKpiConfig(agentId);
@@ -11,13 +12,15 @@ export function PublishKpiSection({ agentId, onClose }: { agentId: string; onClo
   const goKpi = () => { onClose(); navigate(`/agents/${agentId}?tab=build&section=kpi`); };
   const classes = decisionClasses(agentId);
   const has = !!cfg && cfg.kpis.length > 0;
+  const manager = kpiManager(agentId);
+  const canManage = !!manager && manager.id === CURRENT_USER.id;
   return (
-    <div className="rounded-xl border border-border">
+    <div className="rounded-lg border border-border">
       <div className="flex flex-wrap items-center gap-2 px-4 py-3 border-b border-border">
         <span className="text-sm font-semibold">KPI và mức tự chủ ban đầu</span>
         <span className="inline-flex items-center h-[22px] px-2 rounded-full text-xs font-medium bg-surface-muted text-muted-foreground">Không bắt buộc</span>
         <span className="flex-1" />
-        {has && <button type="button" onClick={goKpi} className="text-[13px] font-medium text-primary hover:underline">Sửa KPI</button>}
+        {has && canManage && <button type="button" onClick={goKpi} className="text-[13px] font-medium text-primary hover:underline">Sửa KPI</button>}
       </div>
       {has ? (
         <>
@@ -25,10 +28,10 @@ export function PublishKpiSection({ agentId, onClose }: { agentId: string; onClo
             {cfg!.kpis.map(k => (
               <div key={k.id} className="flex items-baseline gap-2.5 text-[13px]">
                 <span className="flex-1">{k.name}</span>
-                <span className="font-semibold">{k.locked ? "= 0" : `${k.higherIsBetter ? "≥" : "≤"} ${k.target}`}</span>
+                <span className="font-semibold">{fmtTarget(k)}</span>
               </div>
             ))}
-            <div className="text-xs text-muted-foreground">Người chịu trách nhiệm: {cfg!.owner.split(" · ")[0]} · Kỳ đánh giá: Hằng tháng · Baseline: đo 14 ngày đầu</div>
+            <div className="text-xs text-muted-foreground">Người phụ trách: {cfg!.owner.split(" · ")[0]} · Kỳ đánh giá: Hằng tháng · Baseline: đo 14 ngày đầu</div>
           </div>
           <div className="border-t border-border px-4 py-3 space-y-2.5">
             <div className="text-[13px] font-semibold">Mức tự chủ theo loại việc</div>
@@ -43,7 +46,7 @@ export function PublishKpiSection({ agentId, onClose }: { agentId: string; onClo
                     <HugeiconsIcon icon={SquareLock01Icon} size={12} /> {LEVEL_LABEL.human}
                   </span>
                 ) : (
-                  <select aria-label={`Mức tự chủ cho ${c.name}`} defaultValue={c.level} className="h-8 rounded-lg border border-border bg-background px-2 text-[13px]">
+                  <select aria-label={`Mức tự chủ cho ${c.name}`} disabled={!canManage} defaultValue={c.level} className="h-8 rounded-lg border border-border bg-background px-2 text-[13px]">
                     {(["L1", "L2", "L3"] as const).map(l => <option key={l} value={l}>{LEVEL_LABEL[l]}</option>)}
                   </select>
                 )}
@@ -58,9 +61,13 @@ export function PublishKpiSection({ agentId, onClose }: { agentId: string; onClo
       ) : (
         <div className="p-4 space-y-3">
           <p className="text-sm leading-relaxed text-foreground/80">Chưa có KPI. Vẫn gửi được yêu cầu. Nhân sự số sẽ giữ mức tự chủ L2 (đề xuất, người quyết) cho đến khi có KPI và qua 1 kỳ đánh giá.</p>
-          <button type="button" onClick={goKpi} className="h-8 px-2.5 rounded-lg border border-border text-[13px] font-medium hover:bg-surface-muted inline-flex items-center gap-1.5">
-            <HugeiconsIcon icon={SparklesIcon} size={14} /> Đề xuất KPI bằng AI
-          </button>
+          {canManage ? (
+            <button type="button" onClick={goKpi} className="h-8 px-2.5 rounded-md border border-border text-[13px] font-medium hover:bg-surface-muted inline-flex items-center gap-1.5">
+              <HugeiconsIcon icon={SparklesIcon} size={14} strokeWidth={1.5} /> Đề xuất KPI bằng AI
+            </button>
+          ) : (
+            <p className="text-xs text-muted-foreground">{manager ? `Chỉ ${manager.name} (Người phụ trách) được đặt KPI.` : "Khai báo Người phụ trách ở Identity để đặt KPI."}</p>
+          )}
         </div>
       )}
     </div>

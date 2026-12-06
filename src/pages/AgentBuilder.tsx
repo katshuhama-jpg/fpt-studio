@@ -47,7 +47,6 @@ import { getAgentKind, type AgentKind } from "@/components/configure/agentKindSt
 import { AGENTS, getAgent, deleteAgent } from "@/components/configure/agentStore";
 import IdentityTab from "@/components/identity/IdentityTab";
 import { KpiBuildTab } from "@/components/kpi/KpiBuildTab";
-import { KpiScorecardTab } from "@/components/kpi/KpiScorecardTab";
 import { PublishKpiSection } from "@/components/kpi/PublishKpiSection";
 import ContactButton from "@/components/identity/ContactButton";
 import { useGroupAccess, isOwnedOrShared } from "@/pages/organization/scopeAccess";
@@ -172,8 +171,8 @@ type Tab = "build" | "evaluate" | "channels" | "insights";
 // specific control, not by hiding the section it lives in.
 const developNav = [
   { id: "identity",     label: "Identity",       icon: IdentityCardIcon },
-  { id: "kpi",          label: "KPI",            icon: Target02Icon, isNew: true },
   { id: "instructions", label: "Instructions", icon: FileEditIcon },
+  { id: "kpi",          label: "KPI",            icon: Target02Icon, isNew: true },
   { id: "model",        label: "Model",         icon: CpuIcon,          hidden: true },
   { id: "skills",       label: "Skills",         icon: PuzzleIcon },
   { id: "guardrails",   label: "Guardrails",     icon: Shield01Icon },
@@ -196,7 +195,6 @@ const PROCESS_SECTIONS = processNav.map(n => n.id);
 
 const INSIGHTS_SUBTABS = [
   { id: "performance", label: "Tổng quan", icon: Analytics01Icon },
-  { id: "kpi", label: "KPI", icon: Target02Icon, isNew: true },
   { id: "usage", label: "Sử dụng", icon: UserMultipleIcon },
   { id: "feedback", label: "Chất lượng", icon: StarIcon },
   { id: "topics", label: "Chủ đề", icon: FileQuestionMarkIcon },
@@ -955,7 +953,7 @@ export default function AgentBuilder() {
                 )}
               </button>
             ))}
-            {tab === "insights" && INSIGHTS_SUBTABS.filter(s => (s.id !== "history" || canSeeHistory) && (!isProcess || ["performance", "kpi", "cost", "history"].includes(s.id))).map(s => isProcess && s.id === "history" ? { ...s, label: "Hồ sơ" } : s).map(s => (
+            {tab === "insights" && INSIGHTS_SUBTABS.filter(s => (s.id !== "history" || canSeeHistory) && (!isProcess || ["performance", "cost", "history"].includes(s.id))).map(s => isProcess && s.id === "history" ? { ...s, label: "Hồ sơ" } : s).map(s => (
               <button
                 key={s.id}
                 onClick={() => setSection(s.id)}
@@ -1064,10 +1062,7 @@ export default function AgentBuilder() {
                 <AgentVersionsPanel key={publishTick} agentId={id ?? "new"} onPublish={() => canPublishAgent && requestPublish()} onChanged={() => setPublishTick(t => t + 1)} />
               )}
               {tab === "build" && section === "kpi" && (
-                <KpiBuildTab agentId={id ?? "new"} readOnly={viewOnly} onOpenScorecard={() => setParams({ tab: "insights", section: "kpi" })} />
-              )}
-              {tab === "insights" && section === "kpi" && (
-                <KpiScorecardTab agentId={id ?? "new"} onOpenBuildKpi={() => setParams({ tab: "build", section: "kpi" })} onRefine={isProcess ? undefined : () => setParams({ tab: "build", section: "instructions", buildMode: "ai" })} />
+                <KpiBuildTab agentId={id ?? "new"} readOnly={viewOnly} onOpenIdentity={isProcess ? undefined : () => setParams({ tab: "build", section: "identity" })} onRefine={isProcess ? undefined : () => setParams({ tab: "build", section: "instructions", buildMode: "ai" })} onOpenRecords={() => setParams({ tab: "insights", section: "history" })} />
               )}
               {tab === "build" && section === "triggers" && (
                 <TriggersTab agentId={id ?? "new"} onChange={() => setTriggerTick(t => t + 1)} />
