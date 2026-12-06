@@ -16,6 +16,8 @@ import { customConnectorStore } from "./customConnectorStore";
 import { knowledgeStore } from "@/components/knowledge/knowledgeStore";
 import { currentPersona } from "@/lib/demoPersona";
 import { getAllTenants, getCurrentTenantId } from "@/lib/spaceStore";
+import { processStore, type ProcessGraph } from "@/components/process/processStore";
+import { auditLogStore } from "@/components/governance/auditLogStore";
 
 export const EXPORT_FORMAT = "fpt-ai-agents/digital-worker";
 export const EXPORT_VERSION = 1;
@@ -33,6 +35,11 @@ export interface AgentExportFile {
   exportedAt: string;
   exportedBy: string;
   sourceSpace: string;
+  /** Space gốc, để biết custom connector có sẵn ở Space đích không (BR-05). */
+  sourceSpaceId?: string;
+  /** "process" = Co-Run: mang theo bản vẽ quy trình. */
+  kind?: "process";
+  process?: { graph: ProcessGraph | null; processId?: string };
   agent: { name: string; emoji: string; bg: string; desc: string; model: string; instructions: string };
   skills: ExportedSkill[];
   guardrails: ExportedGuardrail[];
@@ -67,6 +74,8 @@ export function buildExport(agentId: string): { file: AgentExportFile; leftOut: 
     exportedAt: new Date().toISOString(),
     exportedBy: currentPersona().name,
     sourceSpace: tenant?.name ?? "",
+    sourceSpaceId: tenant?.id,
+    ...(a.kind === "process" ? { kind: "process" as const, process: { graph: processStore.getGraph(agentId), processId: a.processId } } : {}),
     agent: {
       name: a.name, emoji: a.emoji, bg: a.bg, desc: a.desc,
       model: agentModelStore.get(agentId),
@@ -91,7 +100,14 @@ export function exportFileName(name: string): string {
   return `${slug}.dw.json`;
 }
 
-export function downloadExport(file: AgentExportFile) {
+/** Ghi Audit Log cho export / import (BR-09). */
+function audit(action: "dw_exported" | "dw_imported", resourceId: string, resourceName: string, detail: string) {
+  const p = currentPersona();
+  auditLogStore.log({ at: Date.now(), actorId: p.id, actorName: p.name, action, resourceType: "agent", resourceId, resourceName, detail });
+}
+
+export function downloadExport(file: AgentExportFile, agentId?: string) {
+  if (agentId) audit("dw_exported", agentId, file.agent.name, exportFileName(file.agent.name));
   const blob = new Blob([JSON.stringify(file, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -177,11 +193,14 @@ export function suggestName(name: string, tenantId: string): string {
 export function importAgent(file: AgentExportFile, opts: { name: string; tenantId: string; fileName: string }): AgentRecord {
   const p = currentPersona();
   const id = `imp-${Date.now().toString(36)}`;
+  const isProcess = file.kind === "process";
   const rec: AgentRecord = {
-    id, name: opts.name.trim(), emoji: file.agent.emoji || "🤖", bg: file.agent.bg || "bg-primary-soft", accent: "bg-primary",
+    id, name: opts.name.trim(), emoji: file.agent.emoji || (isProcess ? "🔀" : "🤖"), bg: file.agent.bg || "bg-primary-soft", accent: "bg-primary",
     status: "Draft", desc: file.agent.desc ?? "", model: file.agent.model, convs: 0, success: 0, channels: [],
     updated: "Just now", instructions: file.agent.instructions ?? "", ownerId: p.id,
+    ...(isProcess ? { kind: "process" as const, processId: file.process?.processId } : {}),
   };
+  if (isProcess && file.process?.graph) processStore.saveGraph(id, { ...file.process.graph, name: rec.name });
   AGENTS.push(rec);
   write(IMPORTED_KEY, AGENTS.filter(a => a.id.startsWith("imp-")));
   write(SPACE_KEY, { ...read<Record<string, string>>(SPACE_KEY, {}), [id]: opts.tenantId });
@@ -199,10 +218,22 @@ export function importAgent(file: AgentExportFile, opts: { name: string; tenantI
   }
   // Chỉ mang danh sách connector, không mang tài khoản: connector hiện "Chưa kết nối" (BR-04).
   for (const c of file.connectors) agentConnectorStore.add(id, c.connectorId, c.scope);
+  const missing = missingConnectors(file, opts.tenantId).map(c => c.connectorId);
+  if (missing.length) write(MISSING_KEY, { ...read<Record<string, string[]>>(MISSING_KEY, {}), [id]: missing });
   if (file.conversationSettings) chatOptimizationStore.set(id, file.conversationSettings as any);
   write(IMPORT_META_KEY, {
     ...read<Record<string, ImportMeta>>(IMPORT_META_KEY, {}),
     [id]: { fileName: opts.fileName, sourceSpace: file.sourceSpace, at: Date.now(), byName: p.name, connectorsToReconnect: file.connectors.filter(c => c.scope === "shared").length },
   });
+  audit("dw_imported", id, rec.name, `Từ ${opts.fileName}${file.sourceSpace ? ` (Space ${file.sourceSpace})` : ""}`);
   return rec;
+}
+
+/** Custom connector (MCP) chỉ có trong Space gốc: import sang Space khác thì chưa dùng được (BR-05). */
+export function missingConnectors(file: AgentExportFile, tenantId: string): ExportedConnector[] {
+  return file.connectors.filter(c => c.custom && (file.sourceSpaceId !== tenantId || !customConnectorStore.get(c.connectorId.slice("custom:".length))));
+}
+const MISSING_KEY = "agents_imported_missing_conn_v1";
+export function isConnectorMissingInSpace(agentId: string, connectorId: string): boolean {
+  return (read<Record<string, string[]>>(MISSING_KEY, {})[agentId] ?? []).includes(connectorId);
 }

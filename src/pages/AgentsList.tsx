@@ -274,7 +274,7 @@ function AgentCardMenu({ a, canExport }: { a: typeof agents[number]; canExport: 
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" onClick={e => e.stopPropagation()}>
           <DropdownMenuItem asChild><Link to={`/agents/${a.id}`}>Mở Nhân sự số</Link></DropdownMenuItem>
-          <DropdownMenuItem disabled={!canExport} title={!canExport ? "Bạn cần quyền sửa Nhân sự số này để export." : undefined}
+          <DropdownMenuItem disabled={!canExport} title={!canExport ? "Bạn cần quyền Export Nhân sự số với Nhân sự số này." : undefined}
             onSelect={() => setExportOpen(true)}>Export ra file</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -327,9 +327,10 @@ function ConversationalCard({ a, canExport }: { a: typeof agents[number]; canExp
 
 /** Same card anatomy as ConversationalCard (tile, name, version line, description, stat row,
  * updated line) so a Nhân sự số Quy trình reads as the same kind of thing in the list. */
-function ProcessCard({ p, onDeleted }: { p: typeof agents[number]; onDeleted: () => void }) {
+function ProcessCard({ p, onDeleted, canExport }: { p: typeof agents[number]; onDeleted: () => void; canExport: boolean }) {
   const g = processStore.getGraph(p.id);
   const [confirm, setConfirm] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const live = agentPublishStore.isPublished(p.id);
   const running = processCasesOf(p.id).filter((c: any) => c.status === "running" || c.status === "waiting").length;
   const steps = g ? g.nodes.filter((n: any) => n.type !== "note").length : ({ pr: 29, invoice: 11, "mbl-rules": 12 } as Record<string, number>)[p.processId ?? ""] ?? 1;
@@ -355,9 +356,14 @@ function ProcessCard({ p, onDeleted }: { p: typeof agents[number]; onDeleted: ()
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" onClick={e => e.stopPropagation()}>
               <DropdownMenuItem asChild><Link to={`/agents/${p.id}`}>Mở Co-Run</Link></DropdownMenuItem>
+              <DropdownMenuItem disabled={!canExport} title={!canExport ? "Bạn cần quyền Export Nhân sự số với Co-Run này." : undefined}
+                onSelect={() => setExportOpen(true)}>Export ra file</DropdownMenuItem>
               <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setConfirm(true)}>Xoá Co-Run</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+        </div>
+        <div onClick={e => { e.preventDefault(); e.stopPropagation(); }}>
+          <ExportAgentDialog agentId={p.id} open={exportOpen} onOpenChange={setExportOpen} />
         </div>
         <AlertDialog open={confirm} onOpenChange={setConfirm}>
           <AlertDialogContent onClick={e => e.stopPropagation()}>
@@ -646,7 +652,7 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
   const [tenantId, setTenantId] = useState(getCurrentTenantId());
   useEffect(() => subscribeTenantChange(() => setTenantId(getCurrentTenantId())), []);
   const [importOpen, setImportOpen] = useState(false);
-  const canExportAgent = (a: typeof agents[number]) => access.canAct("manage", isOwnedOrShared(a, access.userId));
+  const canExportAgent = (a: typeof agents[number]) => access.canAct("transfer", isOwnedOrShared(a, access.userId));
 
   // Anti-bypass: re-check every Nhóm cộng tác-scoped Agent's live roster overlap on a normal
   // page visit (see collabGroupStore.recheckAgentGroupPublish's doc comment) — this is the
@@ -771,9 +777,9 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-        {!isProcPage && (
+        {(
           <button type="button" onClick={() => canCreateAgent && setImportOpen(true)} disabled={!canCreateAgent}
-            title={!canCreateAgent ? "Bạn không có quyền tạo Nhân sự số." : "Tạo Nhân sự số từ file đã export"}
+            title={!canCreateAgent ? "Bạn không có quyền tạo Nhân sự số." : isProcPage ? "Tạo Co-Run từ file đã export" : "Tạo Nhân sự số từ file đã export"}
             className="h-9 px-3 rounded-lg border border-border bg-surface hover:bg-muted text-sm font-medium flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
             <HugeiconsIcon icon={FileImportIcon} size={16} strokeWidth={1.5} />
             Import
@@ -789,7 +795,7 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
         )}
         </div>
       </div>
-      <ImportAgentDialog open={importOpen} onOpenChange={setImportOpen} onImported={() => setDelTick(x => x + 1)} />
+      <ImportAgentDialog open={importOpen} onOpenChange={setImportOpen} onImported={() => setDelTick(x => x + 1)} kind={isProcPage ? "process" : "agent"} />
 
       {isBlankSpace && !canCreateAgent ? (
         <div className="pt-10"><GroupEmptyState message={isProcPage ? "Chưa có Co-Run nào được chia sẻ với bạn. Khi chủ Co-Run cấp quyền, Co-Run sẽ hiện ở đây." : "Chưa có Nhân sự số nào được chia sẻ với bạn. Khi chủ Nhân sự số cấp quyền, Nhân sự số sẽ hiện ở đây."} /></div>
@@ -959,7 +965,7 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
             />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {processAgents.map(p => <ProcessCard key={p.id} p={p} onDeleted={() => setDelTick(x => x + 1)} />)}
+              {processAgents.map(p => <ProcessCard key={p.id} p={p} onDeleted={() => setDelTick(x => x + 1)} canExport={canExportAgent(p)} />)}
             </div>
           )}
         </div>

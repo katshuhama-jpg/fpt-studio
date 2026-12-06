@@ -5,7 +5,7 @@
 import { loadMap, saveMap } from "@/lib/sessionPersist";
 import type { GovResourceType } from "./governanceStore";
 
-export type AuditAction = "submitted" | "approved" | "rejected" | "revoked" | "withdrawn" | "rolled_back" | "channel_off" | "exported"
+export type AuditAction = "submitted" | "approved" | "rejected" | "revoked" | "withdrawn" | "rolled_back" | "channel_off" | "exported" | "dw_exported" | "dw_imported"
   /** Gói và hạn mức (Hạn mức sử dụng) */
   | "usage_request_sent" | "usage_request_cancelled" | "usage_request_activated" | "usage_fallback_changed"
   | "usage_cap_changed" | "usage_cap_request_approved" | "usage_cap_request_rejected";
@@ -41,6 +41,8 @@ export const ACTION_LABEL: Record<AuditAction, string> = {
   rolled_back: "Đã khôi phục phiên bản cũ",
   channel_off: "Đã tắt kênh ngoài",
   exported: "Đã xuất dữ liệu hội thoại",
+  dw_exported: "Đã export Nhân sự số ra file",
+  dw_imported: "Đã import Nhân sự số từ file",
   usage_request_sent: "Đã gửi yêu cầu mua thêm",
   usage_request_cancelled: "Đã hủy yêu cầu mua thêm",
   usage_request_activated: "Đã kích hoạt mua thêm",

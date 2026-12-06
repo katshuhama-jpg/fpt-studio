@@ -159,7 +159,7 @@ import ManageSitemapsModal from "@/components/knowledge/ManageSitemapsModal";
 import { knowledgeSettingsStore, shortCadenceMulti } from "@/components/knowledge/knowledgeSettingsStore";
 import { knowledgeSitemapStore } from "@/components/knowledge/knowledgeSitemapStore";
 import { ExportAgentDialog } from "@/components/configure/AgentTransferDialogs";
-import { importMeta, dismissImportBanner, type ImportMeta } from "@/components/configure/agentTransfer";
+import { importMeta, dismissImportBanner, isConnectorMissingInSpace, type ImportMeta } from "@/components/configure/agentTransfer";
 
 type Tab = "build" | "evaluate" | "channels" | "insights";
 
@@ -423,6 +423,8 @@ export default function AgentBuilder() {
   // without seeing that Agent's conversation history, since Viewer has no "agents.history" by
   // default. A new, unsaved agent ("new") has no conversations yet, so this never applies there.
   // Added to the Agent (Chỉ xem or Chỉnh sửa) always includes its conversation history.
+  // TOVA-7749: Export cần quyền "Export Nhân sự số" (agents.transfer) trong phạm vi của vai trò.
+  const canTransfer = !!existingAgent && canAccessAgent && access.canAct("transfer", isOwnedOrShared(existingAgent, access.userId));
   const canDeleteAgent = !!existingAgent && canAccessAgent && (sharedPerms ? sharedPerms.has("delete") : access.canAct("delete", isOwnedOrShared(existingAgent, access.userId)));
   const canSeeHistory = canAccessAgent && (!existingAgent || (sharedPerms ? sharedPerms.has("history") : access.canAct("history", isOwnedOrShared(existingAgent, access.userId))));
 
@@ -585,9 +587,11 @@ export default function AgentBuilder() {
                   >
                     Gỡ publish
                   </button>
-                  {!viewOnly && !isProcess && id && id !== "new" && <button
+                  {!viewOnly && id && id !== "new" && <button
+                    disabled={!canTransfer}
+                    title={!canTransfer ? "Bạn cần quyền Export Nhân sự số." : undefined}
                     onClick={() => { setShowAgentMenu(false); setShowExport(true); }}
-                    className="w-full text-left px-3 py-1.5 text-xs text-foreground hover:bg-surface-muted"
+                    className="w-full text-left px-3 py-1.5 text-xs text-foreground hover:bg-surface-muted disabled:text-muted-foreground/50 disabled:cursor-not-allowed"
                   >
                     Export ra file
                   </button>}
@@ -612,11 +616,12 @@ export default function AgentBuilder() {
         <div role="status" className="mx-4 mt-3 flex items-start gap-3 rounded-lg border bg-card p-3 text-sm">
           <HugeiconsIcon icon={InformationCircleIcon} size={16} strokeWidth={1.5} className="mt-0.5 shrink-0 text-primary" />
           <div className="flex-1 min-w-0">
-            <div className="font-medium">Nhân sự số được import từ {imported.fileName}{imported.sourceSpace ? ` (Space ${imported.sourceSpace})` : ""}</div>
+            <div className="font-medium">{isProcess ? "Co-Run" : "Nhân sự số"} được import từ {imported.fileName}{imported.sourceSpace ? ` (Space ${imported.sourceSpace})` : ""}</div>
             <div className="text-muted-foreground">
-              {imported.connectorsToReconnect > 0
-                ? `Kết nối lại ${imported.connectorsToReconnect} connector trong Instructions, gắn lại Knowledge và trigger nếu cần, chạy thử rồi publish.`
-                : "Gắn lại Knowledge và trigger nếu cần, chạy thử rồi publish."}
+              {isProcess ? "Kiểm tra người duyệt và connector ở từng bước, chạy thử rồi publish."
+                : imported.connectorsToReconnect > 0
+                ? `Kết nối lại ${imported.connectorsToReconnect} connector trong Instructions, gắn lại Knowledge nếu cần, chạy thử rồi publish.`
+                : "Gắn lại Knowledge nếu cần, chạy thử rồi publish."}
             </div>
           </div>
           <button type="button" aria-label="Ẩn thông báo" onClick={() => { dismissImportBanner(id); setImported(undefined); }}
@@ -5667,7 +5672,9 @@ function ConnectorsInner({ agentId, onRegisterAdd, onChange }: { agentId: string
           {account && (
             <span className="block text-[11px] text-muted-foreground truncate">Connected as {account.email}</span>
           )}
-          {c.mode === "shared" && !c.accountId && !revokedRes && (
+          {isConnectorMissingInSpace(agentId, c.id) ? (
+            <span className="block text-[11px] text-destructive">Chưa có trong Space này - Nhờ Admin thêm connector</span>
+          ) : c.mode === "shared" && !c.accountId && !revokedRes && (
             <span className="block text-[11px] text-destructive truncate">Chưa kết nối tài khoản</span>
           )}
           {restricted > 0 && (
@@ -5683,7 +5690,7 @@ function ConnectorsInner({ agentId, onRegisterAdd, onChange }: { agentId: string
           <ActionMenu
             triggerLabel={`Thao tác với ${rowName}`}
             items={[
-              ...(c.mode === "shared" && !c.accountId && !revokedRes ? [{ label: "Kết nối tài khoản", icon: Plug01Icon, onSelect: () => setShowSharedConnect(true) }] : []),
+              ...(c.mode === "shared" && !c.accountId && !revokedRes && !isConnectorMissingInSpace(agentId, c.id) ? [{ label: "Kết nối tài khoản", icon: Plug01Icon, onSelect: () => setShowSharedConnect(true) }] : []),
               ...(detailRef ? [{ label: "Xem chi tiết", icon: EyeIcon, onSelect: () => setDetailTarget(detailRef) }] : []),
               ...(canShare && !revokedRes ? [{ label: ACCESS_COPY.menu, icon: UserMultipleIcon, onSelect: () => { if (customConnector) setShareTarget(customConnector); else if (apiTool) setShareApiTool(apiTool); } }] : []),
               { label: "Gỡ liên kết", icon: Delete01Icon, onSelect: () => setDetachConnTarget({ id: c.id, name: rowName }), destructive: true },

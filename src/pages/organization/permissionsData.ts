@@ -56,6 +56,7 @@ export const featureGroups: FeatureGroup[] = [
     if (id === "agents") {
       permissions.push({ id: "agents.history", name: "Xem lịch sử Nhân sự số", desc: "Xem các cuộc hội thoại cũ của Nhân sự số trong Insights → History, gồm toàn bộ nội dung tin nhắn và Trace kỹ thuật (độ trễ, token, payload gọi tool, lỗi)." });
       permissions.push({ id: "agents.qc", name: "QC kết quả test", desc: "Xác nhận hoặc điều chỉnh Pass/Fail của từng testcase trong lần chạy test, bấm Hoàn tất và mở lại lần chạy đã Hoàn tất để sửa. Người không có quyền này chỉ xem được kết quả." });
+      permissions.push({ id: "agents.transfer", name: "Export Nhân sự số", desc: "Tải cấu hình Nhân sự số hoặc Co-Run (Identity, Instructions, Skills, tên connector, guardrail, cài đặt hội thoại, các bước Co-Run) về một file để import vào Space khác. Không gồm lịch sử hội thoại, Knowledge, tài khoản connector. Mọi lần export đều ghi vào Audit log." });
       permissions.push({ id: "agents.export", name: "Export conversation data", desc: "Chỉ Space Admin - Tải lịch sử hội thoại và phản hồi của người dùng (like, dislike, bình luận) của mọi Nhân sự số hoặc External Agent trong Space dưới dạng Excel hoặc CSV, tối đa 30 ngày mỗi lần. Luôn áp dụng cho toàn Space. Mọi lần export đều ghi vào Audit log." });
     }
     return { id, label, icon, section: "console" as Section, permissions };
