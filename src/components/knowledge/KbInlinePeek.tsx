@@ -106,7 +106,7 @@ export function KbDocPreviewDrawer({ kbId, kbName, docId, onClose, onOpenFull }:
 
   return (
     <Sheet open={open} onOpenChange={o => { if (!o) onClose(); }}>
-      <SheetContent side="right" className="w-[min(1080px,85vw)] sm:max-w-none p-6 pt-5 flex flex-col [&>button.absolute]:hidden">
+      <SheetContent side="right" overlayClassName="bg-black/30" className="w-[min(1080px,85vw)] sm:max-w-none p-6 pt-5 flex flex-col [&>button.absolute]:hidden">
         <SheetTitle className="sr-only">{doc?.name ?? "Xem tài liệu"}</SheetTitle>
         <SheetDescription className="sr-only">Xem trước tài liệu trong kho {kbName}. Chỉ đọc.</SheetDescription>
         {doc && kbId && (
