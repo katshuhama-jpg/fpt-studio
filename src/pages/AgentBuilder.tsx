@@ -4,8 +4,9 @@ import { isCreditExhausted, isBuildBlocked, usageStore, useBuildCap } from "@/li
 import { BuildCapNotice } from "@/components/usage/BuildCapNotice";
 
 import { HugeiconsIcon } from "@hugeicons/react"
+import { KbInlinePeek, KbDocPreviewDrawer, kbDocSummary } from "@/components/knowledge/KbInlinePeek";
 import { Target02Icon, IdentityCardIcon, SquareLock01Icon, Activity01Icon, Add01Icon, AiBrain01Icon, Alert01Icon, Analytics01Icon, ArrowRight01Icon, Attachment01Icon, BlockedIcon, BookOpen01Icon, Cancel01Icon, BoltIcon, PauseIcon, CheckListIcon, CheckmarkCircle01Icon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon, Clock01Icon, CogIcon, ConnectIcon, CpuIcon, Database01Icon, Delete01Icon, Download01Icon, Edit01Icon, EyeIcon, FileEditIcon, FileQuestionMarkIcon, FlaskConicalIcon, LicenseIcon, FloppyDiskIcon, FlowCircleIcon, Globe02Icon, HistoryIcon, LayerAddIcon, MessageAdd01Icon, Chat01Icon, MoreHorizontalIcon, NoteIcon, PencilEdit01Icon, PlayCircleIcon, Plug01Icon, PuzzleIcon, Robot01Icon, Rocket01Icon, Search01Icon, SentIcon, Shield01Icon, SlidersHorizontalIcon, SmartPhone01Icon, SparklesIcon, StarIcon, TimeScheduleIcon, Touchpad01Icon, Upload01Icon, UserCheck01Icon, UserCircleIcon, UserMultipleIcon, TextBoldIcon, TextItalicIcon, TextStrikethroughIcon, Heading01Icon, Heading02Icon, LeftToRightListBulletIcon, LeftToRightListNumberIcon, CodeIcon, Copy01Icon, SourceCodeIcon, GridViewIcon, Share08Icon, ApiIcon, TelegramIcon, WhatsappIcon, MessengerIcon, Building02Icon, UserIcon, QrCode01Icon, ExternalLinkIcon, InformationCircleIcon, MinusSignIcon, CircleArrowReload01Icon, UserGroupIcon, ArrowLeftDoubleIcon, Notification01Icon } from "@hugeicons/core-free-icons";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AgentToolsTab from "@/components/tool-builder/AgentToolsTab";
 import { ProcessCanvas } from "@/pages/ProcessBuilder";
 import { processStore } from "@/components/process/processStore";
@@ -1988,7 +1989,7 @@ function MoreLink({ count, onClick }: { count: number; onClick: () => void }) {
 const KNOWLEDGE_SOURCE_ROW_MENU_WIDTH = 176; // w-44
 const KNOWLEDGE_SOURCE_ROW_MENU_HEIGHT_ESTIMATE = 90; // 2 items + container padding
 
-function KnowledgeSourceRow({ icon, name, chip, revoked, onOpen, onRemove, removeBlocked, onShare, onRetrieval, onScope, shareLabel = ACCESS_COPY.menu, openLabel = "Xem chi tiết", removeLabel = "Gỡ nguồn tri thức", disabled = false, disabledReason = "Nguồn tri thức đang được xử lý.", href, twoLine = false, hideOpen = false }: {
+function KnowledgeSourceRow({ icon, name, chip, revoked, onOpen, onRemove, removeBlocked, onShare, onRetrieval, onScope, shareLabel = ACCESS_COPY.menu, openLabel = "Xem chi tiết", removeLabel = "Gỡ nguồn tri thức", disabled = false, disabledReason = "Nguồn tri thức đang được xử lý.", href, twoLine = false, hideOpen = false, expanded, openFull, summary }: {
   icon: any; name: string; chip: React.ReactNode; onOpen: () => void; onRemove: () => void;
   /** Set when the resource's owner revoked this Agent's access: red row + "Đã bị thu hồi" chip,
    * and the menu keeps only open + remove (sharing actions no longer apply). */
@@ -2016,6 +2017,13 @@ function KnowledgeSourceRow({ icon, name, chip, revoked, onOpen, onRemove, remov
    * the remove action remains. Viewing/editing content happens on the full Knowledge screen or
    * in Console. */
   hideOpen?: boolean;
+  /** Instructions sidebar only: the row expands in place (like a Kết nối row) instead of
+   * navigating to the Tri thức section. Set = show a chevron and aria-expanded. */
+  expanded?: boolean;
+  /** With `expanded`: the "..." menu's open item goes to the full Tri thức screen instead. */
+  openFull?: () => void;
+  /** Muted line under the name, e.g. "5 tài liệu · 1 lỗi". */
+  summary?: string;
 }) {
   if (revoked) { onScope = undefined; onShare = undefined; onRetrieval = undefined; chip = <RevokedChip ownerName={revoked.ownerName} type={revoked.type} deletedBy={revoked.deletedBy} id={revoked.id} />; twoLine = true; }
   const rowClassName = `group flex ${twoLine ? "items-start" : "items-center"} gap-2 px-2.5 py-1.5 rounded-lg border ${revoked ? REVOKED_ROW_CLASS : "border-border bg-surface"} transition-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
@@ -2023,7 +2031,7 @@ function KnowledgeSourceRow({ icon, name, chip, revoked, onOpen, onRemove, remov
   }`;
 
   const menuItems: ActionMenuItem[] = [
-    ...(hideOpen ? [] : [{
+    ...(openFull ? [{ label: "Mở trong Tri thức", icon: ArrowRight01Icon, onSelect: openFull }] : hideOpen ? [] : [{
       label: openLabel,
       icon: href ? ExternalLinkIcon : EyeIcon,
       onSelect: () => { if (href) window.open(href, "_blank", "noopener,noreferrer"); else onOpen(); },
@@ -2041,14 +2049,19 @@ function KnowledgeSourceRow({ icon, name, chip, revoked, onOpen, onRemove, remov
     </div>
   );
 
+  const chevron = expanded === undefined || revoked ? null : (
+    <HugeiconsIcon icon={ChevronDownIcon} size={14} strokeWidth={1.5} aria-hidden className={`shrink-0 text-muted-foreground transition-transform ${twoLine ? "self-center" : ""} ${expanded ? "rotate-180" : ""}`} />
+  );
   const rowInner = twoLine ? (
     <>
       <HugeiconsIcon icon={icon} size={13} className={`${revoked ? "text-destructive" : "text-muted-foreground"} shrink-0 mt-0.5`} />
       <div className="min-w-0 flex-1">
         <div className={`text-sm font-medium truncate ${disabled ? "text-muted-foreground" : ""}`} title={name}>{name}</div>
-        <div className="flex items-center gap-1 mt-1">{chip}</div>
+        {summary && <div className="text-xs text-muted-foreground tabular-nums truncate mt-0.5">{summary}</div>}
+        {chip && <div className="flex items-center gap-1 mt-1">{chip}</div>}
         {revoked?.id && <RevokedReason type={revoked.type} id={revoked.id} className="mt-1" />}
       </div>
+      {chevron}
       {actionsMenu}
     </>
   ) : (
@@ -2056,6 +2069,7 @@ function KnowledgeSourceRow({ icon, name, chip, revoked, onOpen, onRemove, remov
       <HugeiconsIcon icon={icon} size={13} className={`${revoked ? "text-destructive" : "text-muted-foreground"} shrink-0`} />
       <span className={`text-sm font-medium flex-1 truncate ${disabled ? "text-muted-foreground" : ""}`} title={name}>{name}</span>
       <span className="shrink-0">{chip}</span>
+      {chevron}
       {actionsMenu}
     </>
   );
@@ -2066,6 +2080,7 @@ function KnowledgeSourceRow({ icon, name, chip, revoked, onOpen, onRemove, remov
     <div
       role={disabled || hideOpen ? undefined : "button"}
       tabIndex={disabled || hideOpen ? undefined : 0}
+      aria-expanded={expanded}
       onClick={disabled || hideOpen ? undefined : onOpen}
       onKeyDown={disabled || hideOpen ? undefined : (e => { if (e.key === "Enter") onOpen(); })}
       className={rowClassName}
@@ -2164,7 +2179,7 @@ function AgentKbCard({ icon, name, description, onOpen, menu, scope, revoked, an
                 <HugeiconsIcon icon={InformationCircleIcon} size={13} />
               </span>
             </TooltipTrigger>
-            <TooltipContent className="max-w-xs">Kho riêng trả lời cùng đối tượng với Nhân sự số. Để giới hạn, chỉnh đối tượng ở Publish / Channels.</TooltipContent>
+            <TooltipContent className="max-w-xs">Kho riêng trả lời cùng đối tượng với Nhân sự số. Để giới hạn, chỉnh đối tượng ở Kênh triển khai.</TooltipContent>
           </Tooltip>
         </div>
       )}
@@ -6182,6 +6197,29 @@ function KnowledgeInner({ agentId, onRegisterAdd }: { agentId: string; onRegiste
     next.set("tab", "build"); next.set("section", "knowledge"); next.set("kb", kbId); next.delete("file");
     setParams(next, { state: { drill: "kb" } });
   };
+  // Phương án B (TOVA-7156, 08/12): a knowledge base row expands in place like a Kết nối row, and a
+  // document opens in a preview drawer over Instructions. The drawer lives in the URL (kbPeek +
+  // docPeek, pushed) so browser Back closes it and leaves the builder on Instructions.
+  const navigate = useNavigate();
+  const [expandedKbs, setExpandedKbs] = useState<Set<string>>(new Set());
+  const toggleKb = (kbId: string) => setExpandedKbs(prev => {
+    const next = new Set(prev);
+    if (next.has(kbId)) next.delete(kbId); else next.add(kbId);
+    return next;
+  });
+  const peekKbId = params.get("kbPeek");
+  const peekDocId = params.get("docPeek");
+  const openDocPeek = (kbId: string, docId: string) => {
+    const next = new URLSearchParams(params);
+    next.set("kbPeek", kbId); next.set("docPeek", docId);
+    setParams(next, { state: { peek: true } });
+  };
+  const closeDocPeek = useCallback(() => {
+    if ((window.history.state?.usr as { peek?: boolean } | undefined)?.peek) { navigate(-1); return; }
+    const next = new URLSearchParams(params);
+    next.delete("kbPeek"); next.delete("docPeek");
+    setParams(next, { replace: true });
+  }, [params, setParams, navigate]);
   const kbAccess = useGroupAccess("knowledge");
   const kbCanSeeAll = kbAccess.canSeeAll;
   const canBuildAgent = useCanBuildAgent(agentId);
@@ -6224,7 +6262,7 @@ function KnowledgeInner({ agentId, onRegisterAdd }: { agentId: string; onRegiste
     .filter((kb): kb is NonNullable<typeof kb> => !!kb);
   const detachIsOwn = !!detachTarget && knowledgeBaseStore.get(detachTarget.id)?.agentOnlyFor === agentId;
 
-  type Row = { key: string; name: string; icon: any; revoked?: { ownerName: string; type: RevocableType; deletedBy?: string; id?: string }; open: () => void; remove: () => void; removeLabel?: string; removeBlocked?: string; share?: () => void; retrieval?: () => void; changeScope?: () => void; chip: React.ReactNode; disabled?: boolean; disabledReason?: string; href?: string; scope?: { label: string; empty: boolean }; own?: boolean };
+  type Row = { key: string; name: string; icon: any; revoked?: { ownerName: string; type: RevocableType; deletedBy?: string; id?: string }; open: () => void; remove: () => void; removeLabel?: string; removeBlocked?: string; share?: () => void; retrieval?: () => void; changeScope?: () => void; chip: React.ReactNode; disabled?: boolean; disabledReason?: string; href?: string; scope?: { label: string; empty: boolean }; own?: boolean; kbId?: string; openFull?: () => void };
   const rows: Row[] = [
     ...attachedKbs.map(kb => ({
       key: `kb-${kb.id}`,
@@ -6234,7 +6272,9 @@ function KnowledgeInner({ agentId, onRegisterAdd }: { agentId: string; onRegiste
       scope: knowledgeStore.getLinkScope(agentId, kb.id).mode === "partial" ? scopeLabel(kb.id, knowledgeStore.getLinkScope(agentId, kb.id)) : undefined,
       changeScope: kb.type === "internal" && PARTIAL_LINK_ENABLED ? () => setScopeKbId(kb.id) : undefined,
       own: kb.agentOnlyFor === agentId,
-      open: () => openKbInSection(kb.id),
+      open: () => toggleKb(kb.id),
+      kbId: kb.id,
+      openFull: () => openKbInSection(kb.id),
       remove: () => setDetachTarget({ id: kb.id, name: kb.name }),
       // Own knowledge base: removing deletes it (owner + Delete). Linked: unlinking (Agent build).
       removeLabel: kb.agentOnlyFor === agentId ? "Xóa kho tri thức" : "Gỡ khỏi Nhân sự số",
@@ -6333,12 +6373,26 @@ function KnowledgeInner({ agentId, onRegisterAdd }: { agentId: string; onRegiste
               removeBlocked={row.removeBlocked}
               disabled={row.disabled}
               disabledReason={row.disabledReason}
-              twoLine={!row.own}
+              twoLine={!row.own || !!row.kbId}
+              expanded={row.kbId && !row.revoked ? expandedKbs.has(row.kbId) : undefined}
+              openFull={row.openFull}
+              summary={row.kbId && !row.revoked ? kbDocSummary(row.kbId).text : undefined}
             />
+            {row.kbId && !row.revoked && expandedKbs.has(row.kbId) && (
+              <KbInlinePeek kbId={row.kbId} onOpenDoc={docId => openDocPeek(row.kbId!, docId)} onOpenFull={row.openFull!} />
+            )}
             </Fragment>
           ))}
         </div>
       )}
+
+      <KbDocPreviewDrawer
+        kbId={peekKbId}
+        kbName={(peekKbId && knowledgeBaseStore.get(peekKbId)?.name) || ""}
+        docId={peekDocId}
+        onClose={closeDocPeek}
+        onOpenFull={() => { if (peekKbId) openKbInSection(peekKbId); }}
+      />
 
       {showMenu && createPortal(
         <div className="fixed z-[9999]" style={{ top: menuPos.top, right: window.innerWidth - menuPos.left }} onMouseDown={e => e.stopPropagation()}>

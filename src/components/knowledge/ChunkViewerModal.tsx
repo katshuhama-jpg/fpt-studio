@@ -91,8 +91,11 @@ function markParentDone(kbId: string, sourceType: ChunkSourceType, sourceId: str
 }
 
 export default function ChunkViewerModal({
-  kbId, sourceType, sourceId, sourceName, sourceStatus, sourceChunkCount, sourceCreatedAt, urlMeta, onClose, viewOnly, inline = false, sourceUpdatedAt, trail,
+  kbId, sourceType, sourceId, sourceName, sourceStatus, sourceChunkCount, sourceCreatedAt, urlMeta, onClose, viewOnly, inline = false, sourceUpdatedAt, trail, hideBack = false,
 }: {
+  /** Inline only: drop the "‹" button and keep only "✕" - used in the Instructions preview
+   * drawer, where there is no list behind the document to go back to. */
+  hideBack?: boolean;
   /** Production layout: rendered inside the page's content area (the sidebar / Digital Worker
    * header stay visible), read-only - original on the left, chunks on the right. Without it the
    * older full-screen chunk editor overlay is used. */
@@ -268,9 +271,9 @@ export default function ChunkViewerModal({
         )}
         <div className="flex items-center justify-between gap-3 pb-3 mb-4 border-b border-border shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <button onClick={onClose} aria-label="Quay lại danh sách tài liệu" className="h-8 w-8 rounded-lg hover:bg-surface-muted flex items-center justify-center text-muted-foreground transition-base shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            {!hideBack && <button onClick={onClose} aria-label="Quay lại danh sách tài liệu" className="h-8 w-8 rounded-lg hover:bg-surface-muted flex items-center justify-center text-muted-foreground transition-base shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <ArrowLeft size={16} />
-            </button>
+            </button>}
             <FileTypeIcon kind={sourceType === "url" ? "url" : undefined} name={sourceType !== "url" ? sourceName : undefined} size={17} />
             <h2 className="text-base font-semibold truncate" title={sourceName}>{sourceName}</h2>
           </div>

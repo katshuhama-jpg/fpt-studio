@@ -301,8 +301,8 @@ export default function KnowledgeBaseView({
           <Users size={15} className="shrink-0 mt-0.5 text-muted-foreground" />
           <p className="flex-1 text-muted-foreground">
             <span className="font-medium text-foreground">Ai được Nhân sự số trả lời bằng tri thức này?</span>{" "}
-            Mọi người trò chuyện với Nhân sự số này, kể cả khách trên các kênh của Nhân sự số. Để giới hạn, hãy chỉnh đối tượng ở Publish / Channels của Nhân sự số.{" "}
-            {onOpenChannels && <button onClick={onOpenChannels} className="font-medium text-primary hover:underline">Mở Channels</button>}
+            Mọi người trò chuyện với Nhân sự số này, kể cả khách trên các kênh của Nhân sự số. Để giới hạn, hãy chỉnh đối tượng ở Kênh triển khai của Nhân sự số.{" "}
+            {onOpenChannels && <button onClick={onOpenChannels} className="font-medium text-primary hover:underline">Mở Kênh triển khai</button>}
           </p>
           <button onClick={() => setNoteDismissed(true)} aria-label="Ẩn ghi chú" className="h-6 w-6 rounded-md flex items-center justify-center text-muted-foreground hover:bg-background transition-base shrink-0">
             <X size={14} />
