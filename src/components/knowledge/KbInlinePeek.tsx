@@ -33,9 +33,9 @@ export function KbInlinePeek({ kbId, onOpenDoc, onOpenFull }: {
 }) {
   const docs = knowledgeDocumentStore.list(kbId)
     .filter(d => !d.isFolder)
-    .sort((a, b) => b.updatedAt - a.updatedAt);
+    // Documents that can be opened come first, newest first; the rest keep their status pill.
+    .sort((a, b) => Number(b.status === "done") - Number(a.status === "done") || b.updatedAt - a.updatedAt);
   const shown = docs.slice(0, PEEK_LIMIT);
-  const summary = kbDocSummary(kbId);
 
   return (
     <div className="ml-5 mt-1 mb-1 border-l border-border pl-3 flex flex-col gap-1 animate-fade-up">
@@ -43,7 +43,6 @@ export function KbInlinePeek({ kbId, onOpenDoc, onOpenFull }: {
         <p className="text-xs text-muted-foreground py-1">Chưa có tài liệu nào. Mở trong Tri thức để tải tài liệu lên.</p>
       ) : (
         <>
-          <p className="text-xs text-muted-foreground tabular-nums py-0.5">{summary.text}</p>
           <ul className="flex flex-col gap-0.5">
             {shown.map(doc => {
               const ready = doc.status === "done";

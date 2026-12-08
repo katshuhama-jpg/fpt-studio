@@ -6349,7 +6349,9 @@ function KnowledgeInner({ agentId, onRegisterAdd }: { agentId: string; onRegiste
         // No 4-item cap / "Xem tất cả" (Round 4 Prompt G) — the whole connected-knowledge list
         // renders here, scrolling internally when long instead of pushing the rest of the
         // Configuration sidebar down.
-        <div className="flex flex-col gap-1.5 max-h-72 overflow-y-auto pr-0.5">
+        // No inner scroll cap: an expanded knowledge base (phương án B) needs its full height, and
+        // the Configuration panel already scrolls as a whole.
+        <div className="flex flex-col gap-1.5">
           {[...rows.filter(r => r.own), ...rows.filter(r => !r.own)].map((row, i, all) => (
             <Fragment key={row.key}>
             {(i === 0 || !!all[i - 1].own !== !!row.own) && (row.own || all.some(r => r.own)) && (
