@@ -28,6 +28,9 @@ import OrgSetupWizard from "./pages/organization/OrgSetupWizard";
 import SuperAdminOrgs from "./pages/superadmin/SuperAdminOrgs";
 import { ConflictsProvider } from "./pages/organization/conflictsStore";
 import PlaceholderPage from "./pages/PlaceholderPage";
+import ProactiveDWList from "./pages/ProactiveDWList";
+import ProactiveDWCreate from "./pages/ProactiveDWCreate";
+import ProactiveDWDetail from "./pages/ProactiveDWDetail";
 import KnowledgeList from "./pages/KnowledgeList";
 import KnowledgeDetail from "./pages/KnowledgeDetail";
 import Skills from "./pages/Skills";
@@ -133,6 +136,9 @@ const App = () => (
               <Route path="/agents/new" element={<AgentBuilder />} />
               <Route path="/agents/:id" element={<AgentBuilder />} />
               <Route path="/agents/:id/tasks/:taskId" element={<TaskEditor />} />
+              <Route path="/proactive-dw" element={<ProactiveDWList />} />
+              <Route path="/proactive-dw/new" element={<ProactiveDWCreate />} />
+              <Route path="/proactive-dw/:id" element={<ProactiveDWDetail />} />
               <Route path="/external-agents" element={<ExternalAgentsList />} />
               <Route path="/external-agents/guides/integration" element={<ExternalAgentIntegrationGuide />} />
               <Route path="/external-agents/guides/per-user-connector" element={<Navigate to="/external-agents/guides/integration#per-user-connector" replace />} />
