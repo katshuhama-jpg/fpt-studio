@@ -28,11 +28,11 @@ export default function ProactiveDWList() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Proactive DW</h1>
           <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-            Digital Worker tự bắt đầu việc theo mục tiêu được giao: Nhận mục tiêu, tự bắt đầu việc, tự lên kế hoạch và theo việc đến cùng. Con người giữ quyền duyệt và dừng.
+            Digital Worker tự bắt đầu việc theo mục tiêu được giao: Nhận mục tiêu, tự bắt đầu việc, tự lên kế hoạch và theo việc đến cùng. Con người giữ quyền duyệt và dừng. Ở đây là phần thiết lập và giám sát; giao mục tiêu và làm việc với DW diễn ra ở Workspace.
           </p>
         </div>
         <Button onClick={() => nav("/proactive-dw/new")}>
-          <Icon icon={Add01Icon} /> Thêm Proactive DW
+          <Icon icon={Add01Icon} /> Bật Proactive cho DW
         </Button>
       </div>
 
@@ -48,7 +48,7 @@ export default function ProactiveDWList() {
           <Icon icon={AlarmClockIcon} size={24} className="text-muted-foreground" />
           <div className="font-medium">Chưa có Proactive DW nào</div>
           <div className="text-sm text-muted-foreground">Thêm DW đầu tiên và giao cho nó một mục tiêu.</div>
-          <Button className="mt-2" onClick={() => nav("/proactive-dw/new")}>Thêm Proactive DW</Button>
+          <Button className="mt-2" onClick={() => nav("/proactive-dw/new")}>Bật Proactive cho DW</Button>
         </div>
       ) : (
         <div className="bg-card border rounded-lg">

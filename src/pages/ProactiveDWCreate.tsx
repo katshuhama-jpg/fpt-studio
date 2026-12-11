@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowLeft01Icon, ArrowRight01Icon, Shield01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
@@ -7,17 +7,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/proactive/parts";
 import {
-  CHANNELS, EXISTING_DWS, OWNERS, START_LABEL, TEMPLATES, WHO_LABEL, proactiveStore, suggestTemplates,
+  CHANNELS, EXISTING_DWS, OWNERS, START_LABEL, TEMPLATES, WHO_LABEL, proactiveStore,
   type ChannelId, type ExistingDW, type NewDWInput, type StartKind, type TemplateId, type WhoRule,
 } from "@/components/proactive/proactiveStore";
 
 // Mỗi bước trả lời một câu hỏi. Tên bước ngắn, câu hỏi đầy đủ nằm ở đầu thẻ.
 const STEPS = [
-  { tab: "Mục tiêu", q: "Bạn muốn DW lo việc gì?", hint: "Chỉ cần nói kết quả bạn muốn. DW sẽ tự lên kế hoạch và tự bắt đầu việc." },
+  { tab: "DW", q: "Bật Proactive cho DW nào?", hint: "Ở Console bạn chỉ thiết lập: DW nào được tự bắt đầu việc, theo cách nào và trong giới hạn nào. Giao mục tiêu và làm việc hằng ngày với DW diễn ra ở Workspace." },
   { tab: "Cách làm", q: "DW làm việc này theo cách nào?", hint: "Sổ tay là cách làm của DW: Việc nào thì bắt đầu khi nào và làm những bước gì." },
   { tab: "Kênh", q: "DW liên lạc qua đâu?", hint: "DW có tài khoản riêng. Chọn nơi DW được nhắn và nhận tin." },
   { tab: "Quyền", q: "Ai được nhờ DW?", hint: "Guardrails quy định DW không được làm gì. Phần này quy định ai được hỏi, giao việc và góp ý cho DW." },
@@ -27,11 +26,6 @@ const TEMPLATE_IDS = (Object.keys(TEMPLATES) as TemplateId[]).filter(t => t !== 
 const WHO_RULES = Object.keys(WHO_LABEL) as WhoRule[];
 const START_KINDS = Object.keys(START_LABEL) as StartKind[];
 const DATA_SCOPES = ["Knowledge của phòng", "Connector đã cấp cho DW", "Bảng công việc của nhóm"];
-const GOAL_EXAMPLES = [
-  "Mọi đơn đặt hàng được nhà cung cấp xác nhận đúng hạn",
-  "Không yêu cầu nào của khách hàng chờ quá 4 giờ",
-  "Không hồ sơ ứng viên nào chờ quá 2 ngày",
-];
 const choice = (on: boolean) => cn(
   "rounded-md border p-3 text-left focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
   on ? "border-primary bg-primary-soft" : "bg-background hover:bg-surface-muted",
@@ -51,18 +45,9 @@ export default function ProactiveDWCreate() {
   });
   const set = (p: Partial<NewDWInput>) => setForm(f => ({ ...f, ...p }));
 
-  const best = useMemo(() => suggestTemplates(form.goal, 1)[0], [form.goal]);
-  const suggested: TemplateId | null = best?.hits.length ? best.id : null;
   const existing = EXISTING_DWS.find(e => e.id === form.existing);
-  const template: TemplateId = picked ?? suggested ?? existing?.suggest ?? "blank";
+  const template: TemplateId = picked ?? existing?.suggest ?? "blank";
   const tpl = TEMPLATES[template];
-  // DW đang có hợp với mục tiêu được đưa lên đầu.
-  const existingSorted = useMemo(
-    () => [...EXISTING_DWS].sort((a, b) => Number(b.suggest === suggested) - Number(a.suggest === suggested)),
-    [suggested],
-  );
-
-  const goalMissing = tried && !form.goal.trim();
   const modeMissing = tried && !mode;
   const existingMissing = tried && mode === "existing" && !form.existing;
   const nameMissing = tried && mode === "new" && !form.name.trim();
@@ -71,14 +56,18 @@ export default function ProactiveDWCreate() {
   const chooseMode = (m: "existing" | "new") => {
     if (m === mode) return;
     setMode(m);
-    set(m === "new"
-      ? { existing: undefined, name: suggested ? TEMPLATES[suggested].name : "", team: suggested ? TEMPLATES[suggested].team : "" }
-      : { name: "", team: "" });
+    setPicked(null);
+    set({ existing: undefined, name: "", team: "" });
+  };
+  // Chọn loại công việc cho DW mới: điền sẵn tên và đơn vị nếu còn trống.
+  const pickType = (t: TemplateId) => {
+    setPicked(t);
+    set({ name: form.name.trim() ? form.name : TEMPLATES[t].name, team: form.team.trim() ? form.team : TEMPLATES[t].team });
   };
 
   const next = () => {
     if (step === 0) {
-      const ok = form.goal.trim() && mode && (mode === "existing" ? form.existing : form.name.trim());
+      const ok = mode && (mode === "existing" ? form.existing : form.name.trim());
       if (!ok) { setTried(true); return; }
     }
     if (step < STEPS.length - 1) { setStep(step + 1); return; }
@@ -95,8 +84,8 @@ export default function ProactiveDWCreate() {
         <Button variant="ghost" size="sm" className="-ml-3 text-muted-foreground" onClick={() => nav("/proactive-dw")}>
           <Icon icon={ArrowLeft01Icon} /> Proactive DW
         </Button>
-        <h1 className="text-2xl font-semibold tracking-tight mt-2">Thêm Proactive DW</h1>
-        <p className="text-sm text-muted-foreground mt-1">Proactive DW là Digital Worker tự bắt đầu việc theo mục tiêu được giao. Bạn trả lời năm câu hỏi, mỗi bước một câu.</p>
+        <h1 className="text-2xl font-semibold tracking-tight mt-2">Bật Proactive cho DW</h1>
+        <p className="text-sm text-muted-foreground mt-1">Proactive DW là Digital Worker tự bắt đầu việc theo mục tiêu được giao. Console là nơi thiết lập, Workspace là nơi giao mục tiêu và làm việc với DW.</p>
       </div>
 
       <ol className="flex flex-wrap items-center gap-2" aria-label="Các bước">
@@ -126,33 +115,14 @@ export default function ProactiveDWCreate() {
         {step === 0 && (
           <>
             <div className="flex flex-col gap-2">
-              <Label htmlFor="dw-goal" className="sr-only">Mục tiêu</Label>
-              <Textarea
-                id="dw-goal" rows={2} autoFocus value={form.goal} aria-invalid={goalMissing}
-                placeholder="Ví dụ: Không yêu cầu nào của khách hàng chờ quá 4 giờ"
-                onChange={e => set({ goal: e.target.value })}
-              />
-              {goalMissing && <p className="text-sm text-destructive">Hãy viết một câu về việc bạn muốn DW lo.</p>}
-              {!form.goal.trim() && (
-                <div className="flex flex-col items-start gap-1">
-                  <span className="text-sm text-muted-foreground">Chưa biết viết gì? Bấm một câu mẫu:</span>
-                  {GOAL_EXAMPLES.map(g => (
-                    <Button key={g} variant="link" size="sm" className="h-auto p-0" onClick={() => set({ goal: g })}>{g}</Button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <div className="text-sm font-medium">Giao việc này cho DW nào?</div>
-              <div className="grid md:grid-cols-2 gap-2" role="radiogroup" aria-label="Giao việc này cho DW nào">
+              <div className="grid md:grid-cols-2 gap-2" role="radiogroup" aria-label="Bật Proactive cho DW nào">
                 <button type="button" role="radio" aria-checked={mode === "existing"} onClick={() => chooseMode("existing")} className={choice(mode === "existing")}>
                   <div className={cn("text-sm font-medium", mode === "existing" && "text-primary")}>Một DW đang có</div>
                   <div className="text-sm text-muted-foreground mt-1">DW giữ nguyên hướng dẫn, Knowledge và Connector, chỉ thêm khả năng tự bắt đầu việc.</div>
                 </button>
                 <button type="button" role="radio" aria-checked={mode === "new"} onClick={() => chooseMode("new")} className={choice(mode === "new")}>
                   <div className={cn("text-sm font-medium", mode === "new" && "text-primary")}>Một DW mới</div>
-                  <div className="text-sm text-muted-foreground mt-1">Tạo DW riêng cho việc này.</div>
+                  <div className="text-sm text-muted-foreground mt-1">Tạo một DW mới và bật Proactive ngay từ đầu.</div>
                 </button>
               </div>
               {modeMissing && <p className="text-sm text-destructive">Hãy chọn một trong hai.</p>}
@@ -161,7 +131,7 @@ export default function ProactiveDWCreate() {
             {mode === "existing" && (
               <div className="flex flex-col gap-2">
                 <div className="flex flex-col" role="radiogroup" aria-label="DW đang có">
-                  {existingSorted.map(e => {
+                  {EXISTING_DWS.map(e => {
                     const on = form.existing === e.id;
                     return (
                       <button
@@ -175,7 +145,7 @@ export default function ProactiveDWCreate() {
                           <span className={cn("block text-sm font-medium", on && "text-primary")}>{e.name}</span>
                           <span className="block text-sm text-muted-foreground">{e.team} - Người phụ trách: {e.owner}</span>
                         </span>
-                        {e.suggest === suggested && <span className="chip chip-success">Hợp với mục tiêu</span>}
+                        <span className="flex flex-wrap gap-1">{e.has.map(h => <span key={h} className="chip chip-muted">{h}</span>)}</span>
                       </button>
                     );
                   })}
@@ -198,6 +168,17 @@ export default function ProactiveDWCreate() {
                   </div>
                 </div>
                 <div className="flex flex-col gap-2 md:max-w-sm">
+                  <Label>Loại công việc</Label>
+                  <Select value={picked ?? "blank"} onValueChange={v => pickType(v as TemplateId)}>
+                    <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {TEMPLATE_IDS.map(t => <SelectItem key={t} value={t}>{TEMPLATES[t].label}</SelectItem>)}
+                      <SelectItem value="blank">Khác</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-sm text-muted-foreground">Dùng để gợi ý Sổ tay mẫu ở bước sau.</p>
+                </div>
+                <div className="flex flex-col gap-2 md:max-w-sm">
                   <Label>Người phụ trách</Label>
                   <Select value={form.owner} onValueChange={v => set({ owner: v })}>
                     <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
@@ -214,13 +195,13 @@ export default function ProactiveDWCreate() {
           <>
             <div className="bg-muted rounded-md p-4 text-sm flex flex-col gap-1">
               <div className="font-medium">
-                {template === "blank" ? "Chưa có Sổ tay mẫu nào khớp với mục tiêu này" : `Sổ tay mẫu: ${tpl.label}`}
+                {template === "blank" ? "Chưa có Sổ tay mẫu cho DW này" : `Sổ tay mẫu: ${tpl.label}`}
               </div>
               <div className="text-muted-foreground">
-                {picked ? "Bạn đã tự chọn mẫu này."
-                  : suggested ? `Được gợi ý vì mục tiêu của bạn nhắc đến: ${best.hits.join(", ")}.`
-                  : existing ? `Được gợi ý theo ${existing.name}.`
-                  : "DW bắt đầu với một luồng cơ bản. Bạn viết thêm luồng sau khi tạo, hoặc chọn một mẫu gần giống bên dưới."}
+                {template === "blank" ? "DW bắt đầu với một luồng cơ bản. Bạn viết thêm luồng sau khi tạo, hoặc chọn một mẫu gần giống bên dưới."
+                  : existing && !picked ? `Được gợi ý theo việc ${existing.name} đang làm.`
+                  : mode === "new" ? `Được gợi ý theo loại công việc bạn chọn.`
+                  : "Bạn đã tự chọn mẫu này."}
               </div>
             </div>
 
@@ -245,7 +226,7 @@ export default function ProactiveDWCreate() {
               <Select value={template} onValueChange={v => setPicked(v as TemplateId)}>
                 <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {TEMPLATE_IDS.map(t => <SelectItem key={t} value={t}>{TEMPLATES[t].label}{t === suggested ? " (gợi ý)" : ""}</SelectItem>)}
+                  {TEMPLATE_IDS.map(t => <SelectItem key={t} value={t}>{TEMPLATES[t].label}</SelectItem>)}
                   <SelectItem value="blank">Sổ tay trống, tự viết từ đầu</SelectItem>
                 </SelectContent>
               </Select>
@@ -315,7 +296,6 @@ export default function ProactiveDWCreate() {
             </div>
             <div className="bg-muted rounded-md p-4 text-sm flex flex-col gap-1">
               <div className="font-medium">Xem lại trước khi tạo</div>
-              <div><span className="text-muted-foreground">Mục tiêu:</span> {form.goal}</div>
               <div><span className="text-muted-foreground">DW:</span> {form.name}{form.team ? ` - ${form.team}` : ""}{mode === "existing" ? " (DW đang có)" : " (DW mới)"}</div>
               <div><span className="text-muted-foreground">Người phụ trách:</span> {form.owner}</div>
               <div><span className="text-muted-foreground">Sổ tay mẫu:</span> {template === "blank" ? "Sổ tay trống" : tpl.label}</div>
@@ -323,7 +303,7 @@ export default function ProactiveDWCreate() {
             </div>
             <div className="flex gap-2 text-sm text-muted-foreground">
               <Icon icon={Shield01Icon} className="mt-0.5" />
-              <p>Governance: Guardrails, phân quyền dữ liệu và lưu vết áp dụng cho việc DW tự bắt đầu giống như khi làm việc trong chat.</p>
+              <p>Sau khi bật, người phụ trách giao mục tiêu, xem Bảng việc và trả lời DW ở Workspace. Governance: Guardrails, phân quyền dữ liệu và lưu vết áp dụng cho việc DW tự bắt đầu giống như khi làm việc trong chat.</p>
             </div>
           </>
         )}
@@ -334,7 +314,7 @@ export default function ProactiveDWCreate() {
           {step === 0 ? "Hủy" : "Quay lại"}
         </Button>
         <Button onClick={next}>
-          {step === STEPS.length - 1 ? "Tạo và chạy thử" : "Tiếp tục"} {step < STEPS.length - 1 && <Icon icon={ArrowRight01Icon} />}
+          {step === STEPS.length - 1 ? "Bật và chạy thử" : "Tiếp tục"} {step < STEPS.length - 1 && <Icon icon={ArrowRight01Icon} />}
         </Button>
       </div>
     </div>
