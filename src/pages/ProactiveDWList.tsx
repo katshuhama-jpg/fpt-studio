@@ -28,11 +28,11 @@ export default function ProactiveDWList() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Proactive DW</h1>
           <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-            Digital Worker Always-on: Nhận mục tiêu, tự bắt đầu việc, tự lên kế hoạch và theo việc đến cùng. Con người giữ quyền duyệt và dừng.
+            Digital Worker tự bắt đầu việc theo mục tiêu được giao: Nhận mục tiêu, tự bắt đầu việc, tự lên kế hoạch và theo việc đến cùng. Con người giữ quyền duyệt và dừng.
           </p>
         </div>
         <Button onClick={() => nav("/proactive-dw/new")}>
-          <Icon icon={Add01Icon} /> Tạo DW Always-on
+          <Icon icon={Add01Icon} /> Thêm Proactive DW
         </Button>
       </div>
 
@@ -46,9 +46,9 @@ export default function ProactiveDWList() {
       {dws.length === 0 ? (
         <div className="bg-card border rounded-lg p-12 flex flex-col items-center text-center gap-2">
           <Icon icon={AlarmClockIcon} size={24} className="text-muted-foreground" />
-          <div className="font-medium">Chưa có DW Always-on nào</div>
-          <div className="text-sm text-muted-foreground">Tạo DW đầu tiên và giao cho nó một mục tiêu.</div>
-          <Button className="mt-2" onClick={() => nav("/proactive-dw/new")}>Tạo DW Always-on</Button>
+          <div className="font-medium">Chưa có Proactive DW nào</div>
+          <div className="text-sm text-muted-foreground">Thêm DW đầu tiên và giao cho nó một mục tiêu.</div>
+          <Button className="mt-2" onClick={() => nav("/proactive-dw/new")}>Thêm Proactive DW</Button>
         </div>
       ) : (
         <div className="bg-card border rounded-lg">
