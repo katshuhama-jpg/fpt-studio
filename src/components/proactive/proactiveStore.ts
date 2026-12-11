@@ -172,10 +172,12 @@ function scrumFlows(): Flow[] {
   ];
 }
 
-export type TemplateId = "buy" | "hr" | "mkt" | "sm";
-export const TEMPLATES: Record<TemplateId, { label: string; name: string; team: string; goal: string; flows: [string, string, string][] }> = {
+export type TemplateId = "buy" | "hr" | "mkt" | "sm" | "cs" | "it" | "sales" | "blank";
+export type Template = { label: string; name: string; team: string; goal: string; keywords: string[]; flows: [string, string, string][] };
+export const TEMPLATES: Record<TemplateId, Template> = {
   buy: {
     label: "Mua hàng", name: "Mua hàng DW", team: "Phòng Mua hàng", goal: "Mọi đơn đặt hàng được nhà cung cấp xác nhận đúng hạn.",
+    keywords: ["mua hang","don hang","don dat hang","nha cung cap","giao hang","po"],
     flows: [
       ["Đơn chưa được xác nhận", "Mỗi sáng 08:30", "Nhắc nhà cung cấp. Tự hẹn đầu giờ chiều xem lại. Vẫn chưa có thì báo người mua hàng."],
       ["Thư mới từ nhà cung cấp", "Có thư mới", "Đọc, đối chiếu với đơn, cập nhật trạng thái. Đổi giá hoặc ngày giao thì hỏi trước."],
@@ -185,6 +187,7 @@ export const TEMPLATES: Record<TemplateId, { label: string; name: string; team: 
   },
   hr: {
     label: "Tuyển dụng", name: "Tuyển dụng DW", team: "Phòng Nhân sự", goal: "Không hồ sơ ứng viên nào chờ quá 2 ngày mà chưa được phản hồi.",
+    keywords: ["tuyen dung","ung vien","ho so","phong van","nhan su","cv"],
     flows: [
       ["Hồ sơ ứng viên mới", "Có hồ sơ mới", "Đối chiếu với yêu cầu tuyển dụng. Thiếu giấy tờ thì báo người tuyển dụng."],
       ["Hồ sơ chờ quá 2 ngày", "Tự đi rà, 3 giờ một lần", "Nhắc người đang giữ hồ sơ. Sau 1 ngày chưa xử lý thì báo người phụ trách."],
@@ -194,6 +197,7 @@ export const TEMPLATES: Record<TemplateId, { label: string; name: string; team: 
   },
   mkt: {
     label: "Content & Social", name: "Content & Social DW", team: "Phòng Marketing", goal: "Giữ lịch nội dung đều và phát hiện sớm phản hồi bất thường trên fanpage.",
+    keywords: ["noi dung","fanpage","bai dang","binh luan","marketing","social","content"],
     flows: [
       ["Báo cáo fanpage tuần", "Thứ Hai 08:00", "Tổng hợp số liệu, nêu ba điểm đáng chú ý, gửi Marketing Manager."],
       ["Bình luận phàn nàn tăng nhanh", "Có chuyện xảy ra", "Gom ý chính, soạn câu trả lời mẫu. Trả lời công khai thì hỏi trước."],
@@ -203,6 +207,7 @@ export const TEMPLATES: Record<TemplateId, { label: string; name: string; team: 
   },
   sm: {
     label: "Scrum Master", name: "Scrum Master DW", team: "Nhóm sản phẩm", goal: "Giữ nhịp sprint: Không việc nào bị bỏ quên quá 2 ngày.",
+    keywords: ["sprint","scrum","backlog","build","phat hanh","daily","du an"],
     flows: [
       ["Bản tin đầu ngày", "Mỗi sáng 08:30", "Chọn tối đa ba việc cần chú ý, mỗi việc kèm một đề xuất."],
       ["Daily buổi sáng", "Mỗi sáng 08:45", "Hỏi từng người, đăng tóm tắt vào kênh nhóm."],
@@ -210,8 +215,60 @@ export const TEMPLATES: Record<TemplateId, { label: string; name: string; team: 
       ["Việc bị bỏ quên", "Tự đi rà, 3 giờ một lần", "Nhắn người giữ việc quá 2 ngày chưa cập nhật."],
     ],
   },
+  cs: {
+    label: "Chăm sóc khách hàng", name: "Chăm sóc khách hàng DW", team: "Phòng Chăm sóc khách hàng", goal: "Không yêu cầu nào của khách hàng chờ quá 4 giờ mà chưa có người nhận.",
+    keywords: ["khach hang", "yeu cau", "khieu nai", "ticket", "phan hoi", "ho tro khach", "cham soc"],
+    flows: [
+      ["Yêu cầu mới của khách hàng", "Có yêu cầu mới", "Phân loại, trả lời câu hỏi thường gặp theo Knowledge. Việc ngoài Knowledge thì chuyển đúng người."],
+      ["Yêu cầu chờ quá 4 giờ", "Tự đi rà, 1 giờ một lần", "Nhắc người đang giữ. Sau 1 lần nhắc chưa xử lý thì báo trưởng nhóm."],
+      ["Khiếu nại tăng bất thường", "Có chuyện xảy ra", "Gom nguyên nhân chính, báo người phụ trách kèm đề xuất. Trả lời công khai thì hỏi trước."],
+      ["Báo cáo chất lượng tuần", "Thứ Sáu 16:00", "Tổng hợp số yêu cầu, thời gian phản hồi, ba vấn đề lặp lại nhiều nhất."],
+    ],
+  },
+  it: {
+    label: "IT Helpdesk", name: "IT Helpdesk DW", team: "Phòng IT", goal: "Mọi yêu cầu hỗ trợ IT có người nhận trong 30 phút và không bị bỏ quên.",
+    keywords: ["it", "helpdesk", "ho tro", "tai khoan", "may tinh", "su co", "cap quyen", "phan mem"],
+    flows: [
+      ["Yêu cầu hỗ trợ mới", "Có yêu cầu mới", "Phân loại, hướng dẫn theo Knowledge. Cấp quyền hoặc đổi cấu hình thì hỏi trước."],
+      ["Yêu cầu chưa ai nhận", "Tự đi rà, 30 phút một lần", "Nhắc nhóm trực. Vẫn chưa ai nhận thì báo trưởng nhóm."],
+      ["Sự cố ảnh hưởng nhiều người", "Có chuyện xảy ra", "Gom các yêu cầu cùng nguyên nhân, báo người trực và cập nhật cho người bị ảnh hưởng."],
+      ["Tổng hợp hỗ trợ tuần", "Thứ Sáu 16:00", "Số yêu cầu theo loại, thời gian xử lý, việc lặp lại nên viết thành hướng dẫn."],
+    ],
+  },
+  sales: {
+    label: "Theo dõi cơ hội bán hàng", name: "Sales Follow-up DW", team: "Phòng Kinh doanh", goal: "Không cơ hội bán hàng nào quá 5 ngày mà không có bước tiếp theo.",
+    keywords: ["ban hang", "co hoi", "kinh doanh", "bao gia", "sales", "lead", "khach tiem nang", "hop dong"],
+    flows: [
+      ["Cơ hội không có bước tiếp theo", "Tự đi rà, mỗi sáng", "Nhắc người phụ trách cơ hội kèm gợi ý bước tiếp theo."],
+      ["Khách trả lời thư", "Có thư mới", "Tóm tắt, cập nhật cơ hội, soạn nháp trả lời. Gửi thư cho khách thì hỏi trước."],
+      ["Chuẩn bị trước buổi gặp khách", "Trước buổi gặp 1 ngày", "Gom lịch sử trao đổi, việc đang mở và ba điểm cần nói."],
+      ["Báo cáo cơ hội tuần", "Thứ Hai 08:00", "Tổng hợp cơ hội theo giai đoạn và cơ hội đang đứng yên."],
+    ],
+  },
+  blank: {
+    label: "Vị trí trống", name: "", team: "", goal: "", keywords: [],
+    flows: [["Có người giao việc mới", "Được giao việc", "Kiểm tra quyền giao việc, tạo thẻ trên Bảng việc, lên kế hoạch."]],
+  },
 };
-export const OWNERS = ["Dũng (Trưởng phòng Mua hàng)", "Lan (Delivery Manager)", "Hà (Marketing Manager)", "Mai (Trưởng nhóm Tuyển dụng)"];
+export const OWNERS = ["Dũng (Trưởng phòng Mua hàng)", "Lan (Delivery Manager)", "Hà (Marketing Manager)", "Mai (Trưởng nhóm Tuyển dụng)", "Vy (Trưởng nhóm Chăm sóc khách hàng)", "Khoa (Trưởng nhóm IT)"];
+
+// Nhân sự số đang có trong Space (dữ liệu minh họa), dùng khi bật Always-on cho một DW có sẵn.
+export type ExistingDW = { id: string; name: string; team: string; owner: string; has: string[]; suggest: TemplateId };
+export const EXISTING_DWS: ExistingDW[] = [
+  { id: "e1", name: "Trợ lý Mua hàng", team: "Phòng Mua hàng", owner: OWNERS[0], has: ["3 Knowledge", "2 Connector", "Guardrails"], suggest: "buy" },
+  { id: "e2", name: "Trợ lý Tuyển dụng", team: "Phòng Nhân sự", owner: OWNERS[3], has: ["2 Knowledge", "1 Connector", "Guardrails"], suggest: "hr" },
+  { id: "e3", name: "Trợ lý Chăm sóc khách hàng", team: "Phòng Chăm sóc khách hàng", owner: OWNERS[4], has: ["5 Knowledge", "2 Connector", "Guardrails"], suggest: "cs" },
+  { id: "e4", name: "Trợ lý IT nội bộ", team: "Phòng IT", owner: OWNERS[5], has: ["4 Knowledge", "1 Connector"], suggest: "it" },
+];
+
+const plain = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+// Gợi ý vị trí theo câu mục tiêu: đếm từ khóa khớp. Trả về tối đa `max` vị trí, kèm từ khớp để giải thích.
+export function suggestTemplates(goal: string, max = 3): { id: TemplateId; hits: string[] }[] {
+  const g = plain(goal);
+  const all = (Object.keys(TEMPLATES) as TemplateId[]).filter(t => t !== "blank")
+    .map(id => ({ id, hits: g.trim() ? TEMPLATES[id].keywords.filter(k => new RegExp(`(^|[^a-z0-9])${k}([^a-z0-9]|$)`).test(g)) : [] }));
+  return all.sort((a, b) => b.hits.length - a.hits.length).slice(0, max);
+}
 
 function templateFlows(t: TemplateId): Flow[] {
   return TEMPLATES[t].flows.map(([name, when, text], i) => F(`n${i}`, name, when, TEMPLATES[t].goal, [[text, "", "auto"]], "Báo người phụ trách."));
@@ -283,6 +340,7 @@ export type NewDWInput = {
   template: TemplateId; name: string; team: string; goal: string; owner: string;
   channels: Record<ChannelId, boolean>; ask: WhoRule; assign: WhoRule; comment: WhoRule;
   starts: Record<StartKind, boolean>; trialLen: string;
+  existing?: string; // id trong EXISTING_DWS khi bật Always-on cho DW đã có
 };
 
 export const proactiveStore = {
@@ -335,7 +393,7 @@ export const proactiveStore = {
     const id = `dw-${Date.now().toString(36)}`;
     const ownerName = input.owner.split(" (")[0];
     const dw: ProactiveDW = {
-      id, name: input.name.trim() || TEMPLATES[input.template].name, team: input.team.trim() || TEMPLATES[input.template].team,
+      id, name: input.name.trim() || TEMPLATES[input.template].name || "DW mới", team: input.team.trim() || TEMPLATES[input.template].team || "Chưa có đơn vị",
       owner: input.owner, goal: input.goal.trim() || TEMPLATES[input.template].goal,
       paused: false, trial: true, trialLen: input.trialLen, onboardStep: 5, channels: input.channels,
       tasks: [], flows: templateFlows(input.template),

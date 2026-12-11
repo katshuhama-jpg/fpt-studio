@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowLeft01Icon, ArrowRight01Icon, Shield01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
@@ -11,26 +11,31 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/proactive/parts";
 import {
-  CHANNELS, OWNERS, START_LABEL, TEMPLATES, WHO_LABEL, proactiveStore,
-  type ChannelId, type NewDWInput, type StartKind, type TemplateId, type WhoRule,
+  CHANNELS, EXISTING_DWS, OWNERS, START_LABEL, TEMPLATES, WHO_LABEL, proactiveStore, suggestTemplates,
+  type ChannelId, type ExistingDW, type NewDWInput, type StartKind, type TemplateId, type WhoRule,
 } from "@/components/proactive/proactiveStore";
 
 const STEPS = ["Giao vị trí", "Sổ tay", "Kênh và quyền dữ liệu", "Quyền với DW", "Nhịp và chạy thử"];
-const TEMPLATE_IDS = Object.keys(TEMPLATES) as TemplateId[];
+const TEMPLATE_IDS = (Object.keys(TEMPLATES) as TemplateId[]).filter(t => t !== "blank");
 const WHO_RULES = Object.keys(WHO_LABEL) as WhoRule[];
 const START_KINDS = Object.keys(START_LABEL) as StartKind[];
 const DATA_SCOPES = ["Knowledge của phòng", "Connector đã cấp cho DW", "Bảng công việc của nhóm"];
 
-function fromTemplate(t: TemplateId): Pick<NewDWInput, "template" | "name" | "team" | "goal"> {
-  return { template: t, name: TEMPLATES[t].name, team: TEMPLATES[t].team, goal: TEMPLATES[t].goal };
-}
+const GOAL_EXAMPLES = [
+  "Mọi đơn đặt hàng được nhà cung cấp xác nhận đúng hạn",
+  "Không yêu cầu nào của khách hàng chờ quá 4 giờ",
+  "Không hồ sơ ứng viên nào chờ quá 2 ngày",
+];
 
 export default function ProactiveDWCreate() {
   const nav = useNavigate();
   const [step, setStep] = useState(0);
   const [tried, setTried] = useState(false);
+  const [mode, setMode] = useState<"existing" | "new">("new");
+  const [showAll, setShowAll] = useState(false);
+  const [nameTouched, setNameTouched] = useState(false);
   const [form, setForm] = useState<NewDWInput>({
-    ...fromTemplate("buy"), owner: OWNERS[0],
+    template: "blank", name: "", team: "", goal: "", owner: OWNERS[0],
     channels: { workspace: true, teams: true, outlook: false, fptchat: false },
     ask: "scope", assign: "pick", comment: "owner",
     starts: { time: true, event: true, self: true, scan: true }, trialLen: "2 tuần",
@@ -39,11 +44,42 @@ export default function ProactiveDWCreate() {
   const nameMissing = tried && !form.name.trim();
   const goalMissing = tried && !form.goal.trim();
 
+  const ranked = useMemo(() => suggestTemplates(form.goal, TEMPLATE_IDS.length), [form.goal]);
+  const matched = ranked[0]?.hits.length > 0;
+  const shown = useMemo(() => {
+    const base = showAll ? ranked : matched ? ranked.filter(r => r.hits.length > 0).slice(0, 3) : ranked.slice(0, 3);
+    const withPicked = base.some(r => r.id === form.template) || form.template === "blank" ? base : [...base, ranked.find(r => r.id === form.template)!];
+    return [...withPicked, { id: "blank" as TemplateId, hits: [] as string[] }];
+  }, [ranked, matched, showAll, form.template]);
+
+  // Chọn vị trí: điền tên và đơn vị theo mẫu nếu người dùng chưa tự sửa; không ghi đè mục tiêu đã viết.
+  const pickTemplate = (id: TemplateId) => {
+    const t = TEMPLATES[id];
+    set({
+      template: id,
+      ...(mode === "new" && !nameTouched ? { name: t.name, team: t.team } : {}),
+      ...(!form.goal.trim() ? { goal: t.goal } : {}),
+    });
+  };
+  const applyGoal = (goal: string) => {
+    const best = suggestTemplates(goal, 1)[0];
+    const t = best?.hits.length ? best.id : form.template;
+    set({ goal, template: t, ...(mode === "new" && !nameTouched ? { name: TEMPLATES[t].name, team: TEMPLATES[t].team } : {}) });
+  };
+  const pickExisting = (e: ExistingDW) => {
+    set({ existing: e.id, name: e.name, team: e.team, owner: e.owner, template: form.goal.trim() && matched ? form.template : e.suggest });
+  };
+  const switchMode = (m: "existing" | "new") => {
+    if (m === mode) return;
+    setMode(m); setTried(false); setNameTouched(false);
+    set(m === "new" ? { existing: undefined, name: TEMPLATES[form.template].name, team: TEMPLATES[form.template].team } : { name: "", team: "" });
+  };
+
   const next = () => {
-    if (step === 0 && (!form.name.trim() || !form.goal.trim())) { setTried(true); return; }
+    if (step === 0 && (!form.name.trim() || !form.goal.trim() || (mode === "existing" && !form.existing))) { setTried(true); return; }
     if (step < STEPS.length - 1) { setStep(step + 1); return; }
     const id = proactiveStore.create(form);
-    toast.success(`Đã tạo ${form.name.trim()}`, { description: `DW bắt đầu chạy thử có giám sát trong ${form.trialLen}.` });
+    toast.success(mode === "existing" ? `Đã bật Always-on cho ${form.name.trim()}` : `Đã tạo ${form.name.trim()}`, { description: `DW bắt đầu chạy thử có giám sát trong ${form.trialLen}.` });
     nav(`/proactive-dw/${id}?tab=onboard`);
   };
 
@@ -82,36 +118,111 @@ export default function ProactiveDWCreate() {
           <>
             <div>
               <h2 className="text-lg font-semibold">Giao vị trí</h2>
-              <p className="text-sm text-muted-foreground mt-1">Chọn một mẫu vị trí rồi chỉnh lại. Mục tiêu là điều DW chịu trách nhiệm, viết bằng lời thường.</p>
+              <p className="text-sm text-muted-foreground mt-1">Nói mục tiêu trước, vị trí được gợi ý theo mục tiêu. Không cần tự dò trong danh sách mẫu.</p>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-              {TEMPLATE_IDS.map(t => (
+
+            <div className="grid md:grid-cols-2 gap-2" role="radiogroup" aria-label="Bắt đầu từ đâu">
+              {([["existing", "Bật Always-on cho DW đã có", "Dùng lại hướng dẫn, Knowledge, Connector và người phụ trách của DW đó."],
+                ["new", "Tạo DW mới", "Bắt đầu từ một vị trí mẫu hoặc vị trí trống."]] as const).map(([m, title, desc]) => (
                 <button
-                  key={t} type="button" aria-pressed={form.template === t} onClick={() => set(fromTemplate(t))}
+                  key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => switchMode(m)}
                   className={cn(
-                    "rounded-md border p-3 text-left text-sm font-medium focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                    form.template === t ? "border-primary bg-primary-soft text-primary" : "bg-background hover:bg-surface-muted",
+                    "rounded-md border p-3 text-left focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                    mode === m ? "border-primary bg-primary-soft" : "bg-background hover:bg-surface-muted",
                   )}
                 >
-                  {TEMPLATES[t].label}
+                  <div className={cn("text-sm font-medium", mode === m && "text-primary")}>{title}</div>
+                  <div className="text-sm text-muted-foreground mt-1">{desc}</div>
                 </button>
               ))}
             </div>
+
+            {mode === "existing" && (
+              <div className="flex flex-col gap-2">
+                <Label>Chọn Nhân sự số</Label>
+                <div className="flex flex-col" role="radiogroup" aria-label="Nhân sự số đang có">
+                  {EXISTING_DWS.map(e => (
+                    <button
+                      key={e.id} type="button" role="radio" aria-checked={form.existing === e.id} onClick={() => pickExisting(e)}
+                      className={cn(
+                        "py-3 px-3 border-b last:border-b-0 flex flex-wrap items-center justify-between gap-2 text-left rounded-md focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                        form.existing === e.id ? "bg-primary-soft" : "hover:bg-surface-muted",
+                      )}
+                    >
+                      <span>
+                        <span className={cn("block text-sm font-medium", form.existing === e.id && "text-primary")}>{e.name}</span>
+                        <span className="block text-sm text-muted-foreground">{e.team} - {e.owner}</span>
+                      </span>
+                      <span className="flex flex-wrap gap-1">{e.has.map(h => <span key={h} className="chip chip-muted">{h}</span>)}</span>
+                    </button>
+                  ))}
+                </div>
+                {tried && !form.existing && <p className="text-sm text-destructive">Hãy chọn một Nhân sự số.</p>}
+              </div>
+            )}
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="dw-goal">Mục tiêu được giao</Label>
+              <Textarea
+                id="dw-goal" rows={2} value={form.goal} aria-invalid={goalMissing}
+                placeholder="DW này chịu trách nhiệm điều gì? Viết một câu bằng lời thường."
+                onChange={e => set({ goal: e.target.value })}
+              />
+              {goalMissing && <p className="text-sm text-destructive">DW cần một mục tiêu để tự lên kế hoạch.</p>}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm text-muted-foreground">Ví dụ:</span>
+                {GOAL_EXAMPLES.map(g => (
+                  <button
+                    key={g} type="button" onClick={() => applyGoal(g)}
+                    className="chip chip-outline hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label>{matched ? "Vị trí gợi ý theo mục tiêu" : "Vị trí thường dùng"}</Label>
+                <Button variant="ghost" size="sm" onClick={() => setShowAll(v => !v)}>{showAll ? "Chỉ xem gợi ý" : "Xem tất cả vị trí"}</Button>
+              </div>
+              <div className="grid md:grid-cols-2 gap-2" role="radiogroup" aria-label="Vị trí">
+                {shown.map(({ id, hits }) => {
+                  const t = TEMPLATES[id];
+                  const on = form.template === id;
+                  return (
+                    <button
+                      key={id} type="button" role="radio" aria-checked={on} onClick={() => pickTemplate(id)}
+                      className={cn(
+                        "rounded-md border p-3 text-left flex flex-col gap-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                        on ? "border-primary bg-primary-soft" : "bg-background hover:bg-surface-muted",
+                      )}
+                    >
+                      <span className="flex flex-wrap items-center justify-between gap-2">
+                        <span className={cn("text-sm font-medium", on && "text-primary")}>{t.label}</span>
+                        {hits.length > 0 && <span className="chip chip-success">Hợp với mục tiêu</span>}
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        {id === "blank" ? "Tự viết Sổ tay từ đầu. Hợp khi chưa có vị trí mẫu nào giống." : `Sổ tay có sẵn: ${t.flows.map(f => f[0]).join(", ")}.`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {!matched && form.goal.trim() && <p className="text-sm text-muted-foreground">Chưa có vị trí mẫu nào khớp rõ với mục tiêu này. Hãy chọn vị trí gần nhất hoặc Vị trí trống.</p>}
+            </div>
+
             <div className="grid md:grid-cols-2 gap-4">
               <div className="flex flex-col gap-2">
                 <Label htmlFor="dw-name">Tên DW</Label>
-                <Input id="dw-name" className="h-9" value={form.name} aria-invalid={nameMissing} onChange={e => set({ name: e.target.value })} />
+                <Input id="dw-name" className="h-9" value={form.name} disabled={mode === "existing"} aria-invalid={nameMissing} onChange={e => { setNameTouched(true); set({ name: e.target.value }); }} />
                 {nameMissing && <p className="text-sm text-destructive">Hãy đặt tên cho DW.</p>}
               </div>
               <div className="flex flex-col gap-2">
                 <Label htmlFor="dw-team">Thuộc đơn vị</Label>
-                <Input id="dw-team" className="h-9" value={form.team} onChange={e => set({ team: e.target.value })} />
+                <Input id="dw-team" className="h-9" value={form.team} disabled={mode === "existing"} onChange={e => { setNameTouched(true); set({ team: e.target.value }); }} />
               </div>
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="dw-goal">Mục tiêu được giao</Label>
-              <Textarea id="dw-goal" rows={2} value={form.goal} aria-invalid={goalMissing} onChange={e => set({ goal: e.target.value })} />
-              {goalMissing && <p className="text-sm text-destructive">DW cần một mục tiêu để tự lên kế hoạch.</p>}
             </div>
             <div className="flex flex-col gap-2 md:max-w-sm">
               <Label>Người phụ trách</Label>
@@ -236,7 +347,7 @@ export default function ProactiveDWCreate() {
           {step === 0 ? "Hủy" : "Quay lại"}
         </Button>
         <Button onClick={next}>
-          {step === STEPS.length - 1 ? "Tạo và chạy thử" : "Tiếp tục"} {step < STEPS.length - 1 && <Icon icon={ArrowRight01Icon} />}
+          {step === STEPS.length - 1 ? (mode === "existing" ? "Bật Always-on và chạy thử" : "Tạo và chạy thử") : "Tiếp tục"} {step < STEPS.length - 1 && <Icon icon={ArrowRight01Icon} />}
         </Button>
       </div>
     </div>
