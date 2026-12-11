@@ -1,4 +1,5 @@
 import type React from "react";
+import { useProactiveAgents } from "@/components/proactive/proactiveStore";
 import { ContactChips } from "@/components/identity/ContactButton";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
@@ -297,7 +298,7 @@ function ConversationalCard({ a, canExport }: { a: typeof agents[number]; canExp
             {a.emoji}
           </div>
           <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-sm truncate mb-0.5">{a.name}</h3>
+            <h3 className="font-semibold text-sm mb-0.5 flex items-center gap-2 min-w-0"><span className="truncate">{a.name}</span><ProactiveBadge agentId={a.id} /></h3>
             <AgentVersionLines agentId={a.id} />
           </div>
           <AgentShareChip agentId={a.id} />
@@ -424,7 +425,7 @@ function AutomationCard({ a, canExport }: { a: typeof agents[number]; canExport:
             {a.emoji}
           </div>
           <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-sm truncate mb-0.5">{a.name}</h3>
+            <h3 className="font-semibold text-sm mb-0.5 flex items-center gap-2 min-w-0"><span className="truncate">{a.name}</span><ProactiveBadge agentId={a.id} /></h3>
             <AgentVersionLines agentId={a.id} />
           </div>
           <AgentShareChip agentId={a.id} />
@@ -638,6 +639,11 @@ function CreateExtras({ kind, setPrompt, onBlank, canCreate }: { kind: CreateKin
       </div>
     </>
   );
+}
+
+function ProactiveBadge({ agentId }: { agentId: string }) {
+  const cfg = useProactiveAgents()[agentId];
+  return cfg?.on ? <span className="chip chip-primary shrink-0 font-medium">Proactive</span> : null;
 }
 
 export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "process" }) {

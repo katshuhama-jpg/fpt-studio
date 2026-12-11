@@ -5,7 +5,7 @@ import { BuildCapNotice } from "@/components/usage/BuildCapNotice";
 
 import { HugeiconsIcon } from "@hugeicons/react"
 import { KbInlinePeek, KbDocPreviewDrawer, kbDocSummary } from "@/components/knowledge/KbInlinePeek";
-import { Target02Icon, IdentityCardIcon, SquareLock01Icon, Activity01Icon, Add01Icon, AiBrain01Icon, Alert01Icon, Analytics01Icon, ArrowRight01Icon, Attachment01Icon, BlockedIcon, BookOpen01Icon, Cancel01Icon, BoltIcon, PauseIcon, CheckListIcon, CheckmarkCircle01Icon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon, Clock01Icon, CogIcon, ConnectIcon, CpuIcon, Database01Icon, Delete01Icon, Download01Icon, Edit01Icon, EyeIcon, FileEditIcon, FileQuestionMarkIcon, FlaskConicalIcon, LicenseIcon, FloppyDiskIcon, FlowCircleIcon, Globe02Icon, HistoryIcon, LayerAddIcon, MessageAdd01Icon, Chat01Icon, MoreHorizontalIcon, NoteIcon, PencilEdit01Icon, PlayCircleIcon, Plug01Icon, PuzzleIcon, Robot01Icon, Rocket01Icon, Search01Icon, SentIcon, Shield01Icon, SlidersHorizontalIcon, SmartPhone01Icon, SparklesIcon, StarIcon, TimeScheduleIcon, Touchpad01Icon, Upload01Icon, UserCheck01Icon, UserCircleIcon, UserMultipleIcon, TextBoldIcon, TextItalicIcon, TextStrikethroughIcon, Heading01Icon, Heading02Icon, LeftToRightListBulletIcon, LeftToRightListNumberIcon, CodeIcon, Copy01Icon, SourceCodeIcon, GridViewIcon, Share08Icon, ApiIcon, TelegramIcon, WhatsappIcon, MessengerIcon, Building02Icon, UserIcon, QrCode01Icon, ExternalLinkIcon, InformationCircleIcon, MinusSignIcon, CircleArrowReload01Icon, UserGroupIcon, ArrowLeftDoubleIcon, Notification01Icon } from "@hugeicons/core-free-icons";
+import { AlarmClockIcon, Target02Icon, IdentityCardIcon, SquareLock01Icon, Activity01Icon, Add01Icon, AiBrain01Icon, Alert01Icon, Analytics01Icon, ArrowRight01Icon, Attachment01Icon, BlockedIcon, BookOpen01Icon, Cancel01Icon, BoltIcon, PauseIcon, CheckListIcon, CheckmarkCircle01Icon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon, Clock01Icon, CogIcon, ConnectIcon, CpuIcon, Database01Icon, Delete01Icon, Download01Icon, Edit01Icon, EyeIcon, FileEditIcon, FileQuestionMarkIcon, FlaskConicalIcon, LicenseIcon, FloppyDiskIcon, FlowCircleIcon, Globe02Icon, HistoryIcon, LayerAddIcon, MessageAdd01Icon, Chat01Icon, MoreHorizontalIcon, NoteIcon, PencilEdit01Icon, PlayCircleIcon, Plug01Icon, PuzzleIcon, Robot01Icon, Rocket01Icon, Search01Icon, SentIcon, Shield01Icon, SlidersHorizontalIcon, SmartPhone01Icon, SparklesIcon, StarIcon, TimeScheduleIcon, Touchpad01Icon, Upload01Icon, UserCheck01Icon, UserCircleIcon, UserMultipleIcon, TextBoldIcon, TextItalicIcon, TextStrikethroughIcon, Heading01Icon, Heading02Icon, LeftToRightListBulletIcon, LeftToRightListNumberIcon, CodeIcon, Copy01Icon, SourceCodeIcon, GridViewIcon, Share08Icon, ApiIcon, TelegramIcon, WhatsappIcon, MessengerIcon, Building02Icon, UserIcon, QrCode01Icon, ExternalLinkIcon, InformationCircleIcon, MinusSignIcon, CircleArrowReload01Icon, UserGroupIcon, ArrowLeftDoubleIcon, Notification01Icon } from "@hugeicons/core-free-icons";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AgentToolsTab from "@/components/tool-builder/AgentToolsTab";
 import { ProcessCanvas } from "@/pages/ProcessBuilder";
@@ -45,6 +45,7 @@ import {
   type PublishAudience,
 } from "@/components/configure/agentPublishStore";
 import { getAgentKind, type AgentKind } from "@/components/configure/agentKindStore";
+import { ProactiveTab } from "@/components/proactive/ProactiveTab";
 import { AGENTS, getAgent, deleteAgent } from "@/components/configure/agentStore";
 import IdentityTab from "@/components/identity/IdentityTab";
 import { KpiBuildTab } from "@/components/kpi/KpiBuildTab";
@@ -179,6 +180,7 @@ const developNav = [
   { id: "guardrails",   label: "Guardrails",     icon: Shield01Icon },
   { id: "knowledge",    label: "Knowledge",      icon: NoteIcon },
   { id: "triggers",     label: "Triggers",       icon: TimeScheduleIcon },
+  { id: "proactive",    label: "Proactive",      icon: AlarmClockIcon, isNew: true },
   { id: "versions",     label: "Phiên bản",      icon: HistoryIcon },
   { id: "advanced",     label: "Cài đặt nâng cao", icon: SlidersHorizontalIcon },
   { id: "sub-agents",   label: "Nhân sự số con",     icon: UserMultipleIcon, comingSoon: true, hidden: true },
@@ -204,7 +206,7 @@ const INSIGHTS_SUBTABS = [
   { id: "history", label: "History", icon: HistoryIcon },
 ];
 
-const BUILD_SECTIONS = ["flow", "identity", "kpi", "instructions", "knowledge", "guardrails", "skills", "triggers", "connectors", "versions", "advanced"];
+const BUILD_SECTIONS = ["flow", "identity", "kpi", "instructions", "knowledge", "guardrails", "skills", "triggers", "proactive", "connectors", "versions", "advanced"];
 const INSIGHTS_SECTIONS = INSIGHTS_SUBTABS.map(s => s.id);
 /** Điều kiện publish tạm ẩn (TOVA-7522 không gồm mục này). */
 const SHOW_PUBLISH_EVAL_GATE = false;
@@ -1067,6 +1069,9 @@ export default function AgentBuilder() {
               )}
               {tab === "build" && section === "triggers" && (
                 <TriggersTab agentId={id ?? "new"} onChange={() => setTriggerTick(t => t + 1)} />
+              )}
+              {tab === "build" && section === "proactive" && !isProcess && (
+                <ProactiveTab agentId={id ?? "new"} agentName={agent.name} readOnly={viewOnly} onOpenTriggers={() => setParams({ tab: "build", section: "triggers" })} onOpenChannels={() => setTab("channels")} />
               )}
               {tab === "evaluate" && isProcess && <ProcessEvalTab agentId={id ?? "new"} readOnly={viewOnly} />}
               {tab === "evaluate" && !isProcess && <EvaluationTab agentId={id ?? "new"} agentName={agent.name} section={section as EvalSection} readOnly={viewOnly} onRefineWithAI={() => setParams({ tab: "build", section: "instructions", buildMode: "ai" })} />}

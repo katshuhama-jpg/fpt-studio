@@ -63,7 +63,7 @@ export type ProactiveDW = {
 
 const S = (text: string, state: StepState): TaskStep => ({ text, state });
 
-function scrumTasks(): ProactiveTask[] {
+export function scrumTasks(): ProactiveTask[] {
   return [
     {
       id: "t0", title: "Tổng hợp phản hồi sau sprint review", col: "new", selfStarted: false,
@@ -270,7 +270,7 @@ export function suggestTemplates(goal: string, max = 3): { id: TemplateId; hits:
   return all.sort((a, b) => b.hits.length - a.hits.length).slice(0, max);
 }
 
-function templateFlows(t: TemplateId): Flow[] {
+export function templateFlows(t: TemplateId): Flow[] {
   return TEMPLATES[t].flows.map(([name, when, text], i) => F(`n${i}`, name, when, TEMPLATES[t].goal, [[text, "", "auto"]], "Báo người phụ trách."));
 }
 
@@ -422,4 +422,43 @@ export function countsOf(dw: ProactiveDW) {
   if (dw.paused) return { today: 0, waiting: 0 };
   if (dw.tasks.length) return { today: dw.tasks.length, waiting: dw.tasks.filter(t => t.col === "waiting").length };
   return { today: dw.todayFallback, waiting: dw.waitFallback };
+}
+
+
+/* ---------- Proactive như một phần của Nhân sự số (trang /agents/:id, mục Build > Proactive) ---------- */
+export type AgentProactive = {
+  on: boolean; template: TemplateId; trialLen: string; trial: boolean;
+  starts: Record<StartKind, boolean>; ask: WhoRule; assign: WhoRule; comment: WhoRule;
+};
+const AKEY = "proactive-agent:v1";
+const DEFAULT_CFG: AgentProactive = {
+  on: false, template: "blank", trialLen: "2 tuần", trial: true,
+  starts: { time: true, event: true, self: true, scan: true }, ask: "scope", assign: "pick", comment: "owner",
+};
+function loadAgents(): Record<string, AgentProactive> {
+  try {
+    const raw = sessionStorage.getItem(AKEY);
+    if (raw) return JSON.parse(raw) as Record<string, AgentProactive>;
+  } catch { /* ignore */ }
+  // Một DW bật sẵn để danh sách có ví dụ.
+  return { "procurement-agent": { ...DEFAULT_CFG, on: true, trial: false, template: "buy" } };
+}
+let agentCfg = loadAgents();
+const agentListeners = new Set<() => void>();
+export const proactiveAgentStore = {
+  subscribe(l: () => void) { agentListeners.add(l); return () => { agentListeners.delete(l); }; },
+  all: () => agentCfg,
+  get(agentId: string, agentName = ""): AgentProactive {
+    if (agentCfg[agentId]) return agentCfg[agentId];
+    const best = suggestTemplates(agentName, 1)[0];
+    return { ...DEFAULT_CFG, template: best?.hits.length ? best.id : "blank" };
+  },
+  set(agentId: string, agentName: string, p: Partial<AgentProactive>) {
+    agentCfg = { ...agentCfg, [agentId]: { ...proactiveAgentStore.get(agentId, agentName), ...p } };
+    try { sessionStorage.setItem(AKEY, JSON.stringify(agentCfg)); } catch { /* ignore */ }
+    agentListeners.forEach(l => l());
+  },
+};
+export function useProactiveAgents() {
+  return useSyncExternalStore(proactiveAgentStore.subscribe, proactiveAgentStore.all, proactiveAgentStore.all);
 }
