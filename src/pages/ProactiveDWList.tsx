@@ -31,9 +31,14 @@ export default function ProactiveDWList() {
             Digital Worker tự bắt đầu việc theo mục tiêu được giao: Nhận mục tiêu, tự bắt đầu việc, tự lên kế hoạch và theo việc đến cùng. Con người giữ quyền duyệt và dừng. Ở đây là phần thiết lập và giám sát; giao mục tiêu và làm việc với DW diễn ra ở Workspace.
           </p>
         </div>
-        <Button onClick={() => nav("/proactive-dw/new")}>
-          <Icon icon={Add01Icon} /> Bật Proactive cho DW
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" asChild>
+            <a href="/prototypes/proactive-dw-workspace.html" target="_blank" rel="noreferrer">Xem demo Workspace</a>
+          </Button>
+          <Button onClick={() => nav("/proactive-dw/new")}>
+            <Icon icon={Add01Icon} /> Bật Proactive cho DW
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

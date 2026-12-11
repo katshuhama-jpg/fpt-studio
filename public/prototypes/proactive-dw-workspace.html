@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FPT AI EOS Workspace - Proactive DW (demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff; --fg: #0a0a0a; --muted: #f5f5f5; --muted-fg: #737373; --border: #e5e5e5;
+    --primary: #203BDC; --primary-fg: #ffffff; --primary-soft: #eef1fd;
+    --success: #15803d; --success-soft: #ecfdf3; --warning: #b45309; --warning-soft: #fff7e6;
+    --danger: #dc2626; --danger-soft: #fef2f2; --side: #fafafa;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.5; color: var(--fg); background: var(--bg); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid rgba(32, 59, 220, .35); outline-offset: 1px; }
+  .app { display: grid; grid-template-columns: 264px 1fr; height: 100%; }
+  .side { background: var(--side); border-right: 1px solid var(--border); padding: 16px 12px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
+  .brand { font-weight: 600; font-size: 16px; padding: 0 8px; }
+  .brand small { display: block; font-weight: 400; color: var(--muted-fg); font-size: 14px; }
+  .side h2 { font-size: 14px; font-weight: 500; color: var(--muted-fg); margin: 0 0 4px; padding: 0 8px; }
+  .nav { display: flex; flex-direction: column; gap: 2px; }
+  .nav button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left; border: 0; background: transparent; padding: 8px; border-radius: 6px; font-weight: 500; }
+  .nav button:hover { background: var(--muted); }
+  .nav button[aria-current="true"] { background: var(--primary-soft); color: var(--primary); }
+  .nav button[disabled] { color: var(--muted-fg); cursor: not-allowed; }
+  .count { font-size: 12px; background: var(--warning-soft); color: var(--warning); border-radius: 999px; padding: 0 8px; font-variant-numeric: tabular-nums; }
+  .role { margin-top: auto; border-top: 1px solid var(--border); padding: 12px 8px 0; display: flex; flex-direction: column; gap: 6px; }
+  .role label { font-weight: 500; }
+  select, input[type=text], textarea { border: 1px solid var(--border); border-radius: 6px; background: var(--bg); padding: 0 10px; height: 36px; width: 100%; }
+  textarea { height: auto; padding: 8px 10px; resize: vertical; }
+  .hint { color: var(--muted-fg); margin: 0; }
+  .main { display: flex; flex-direction: column; min-width: 0; height: 100%; }
+  .head { border-bottom: 1px solid var(--border); padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .head h1 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tabs { display: inline-flex; background: var(--muted); border-radius: 8px; padding: 3px; height: 36px; }
+  .tabs button { border: 0; background: transparent; border-radius: 6px; padding: 0 12px; font-weight: 500; color: var(--muted-fg); }
+  .tabs button[aria-selected="true"] { background: var(--bg); color: var(--fg); }
+  .chip { display: inline-flex; align-items: center; border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 500; border: 1px solid transparent; white-space: nowrap; }
+  .chip.primary { background: var(--primary-soft); color: var(--primary); }
+  .chip.muted { background: var(--muted); color: var(--muted-fg); }
+  .chip.success { background: var(--success-soft); color: var(--success); }
+  .chip.warning { background: var(--warning-soft); color: var(--warning); }
+  .chip.danger { background: var(--danger-soft); color: var(--danger); }
+  .view { flex: 1; min-height: 0; overflow-y: auto; }
+  .btn { height: 36px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); font-weight: 500; }
+  .btn:hover { background: var(--muted); }
+  .btn.primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+  .btn.primary:hover { opacity: .92; background: var(--primary); }
+  .btn[disabled] { opacity: .5; cursor: not-allowed; }
+  .btn.sm { height: 32px; padding: 0 12px; }
+  /* chat */
+  .chat { display: flex; flex-direction: column; height: 100%; }
+  .feed { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .msg { max-width: 720px; display: flex; flex-direction: column; gap: 4px; }
+  .msg.me { align-self: flex-end; align-items: flex-end; }
+  .msg .meta { color: var(--muted-fg); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .bubble { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; background: var(--bg); }
+  .msg.me .bubble { background: var(--primary-soft); border-color: transparent; }
+  .bubble p { margin: 0 0 6px; } .bubble p:last-child { margin: 0; }
+  .bubble ul, .bubble ol { margin: 6px 0; padding-left: 20px; }
+  .bubble .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .link { border: 0; background: none; color: var(--primary); padding: 0; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+  .composer { border-top: 1px solid var(--border); padding: 12px 24px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .quick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .quick button { border: 1px solid var(--border); background: var(--bg); border-radius: 999px; padding: 2px 12px; }
+  .quick button:hover { background: var(--muted); }
+  .row { display: flex; gap: 8px; }
+  /* board */
+  .board { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .cols { display: grid; grid-template-columns: repeat(5, minmax(180px, 1fr)); gap: 12px; overflow-x: auto; }
+  .col { background: var(--muted); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 8px; min-height: 120px; }
+  .col h3 { font-size: 14px; font-weight: 500; margin: 4px 8px; display: flex; justify-content: space-between; }
+  .col h3 span { color: var(--muted-fg); font-weight: 400; }
+  .card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; text-align: left; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; width: 100%; }
+  .card:hover { border-color: var(--primary); }
+  .card b { font-weight: 500; }
+  .bar { height: 4px; border-radius: 4px; background: var(--muted); width: 100%; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--primary); }
+  .panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100%); background: var(--bg); border-left: 1px solid var(--border); box-shadow: 0 1px 2px rgba(0,0,0,.06); padding: 24px; overflow-y: auto; display: none; flex-direction: column; gap: 16px; z-index: 5; }
+  .panel.open { display: flex; }
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.3); display: none; z-index: 4; }
+  .scrim.open { display: block; }
+  .panel h2 { font-size: 18px; font-weight: 600; margin: 0; }
+  .steps { list-style: none; margin: 0; padding: 0; }
+  .steps li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .steps li:last-child { border: 0; }
+  .st-done { color: var(--success); } .st-asking { color: var(--warning); } .st-running { color: var(--primary); } .st-waiting, .st-skipped { color: var(--muted-fg); }
+  .askbox { border: 1px solid var(--border); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .note { background: var(--muted); border-radius: 6px; padding: 10px 12px; }
+  .log { margin: 0; padding: 0; list-style: none; color: var(--muted-fg); display: flex; flex-direction: column; gap: 6px; }
+  /* goal */
+  .goal { padding: 24px; max-width: 760px; display: flex; flex-direction: column; gap: 16px; }
+  .box { border: 1px solid var(--border); border-radius: 8px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .box h2 { font-size: 18px; font-weight: 600; margin: 0; }
+  .demo-note { color: var(--muted-fg); padding: 0 24px 16px; margin: 0; }
+  @media (max-width: 860px) { .app { grid-template-columns: 1fr; } .side { display: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">FPT AI EOS<small>Workspace</small></div>
+    <div>
+      <h2>Digital Worker của tôi</h2>
+      <div class="nav">
+        <button aria-current="true">Scrum Master DW <span class="count" id="sideCount"></span></button>
+        <button disabled>Content &amp; Social DW</button>
+        <button disabled>Trợ lý Mua hàng</button>
+      </div>
+    </div>
+    <div class="role">
+      <label for="role">Đang xem với vai</label>
+      <select id="role"></select>
+      <p class="hint" id="roleHint"></p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="head">
+      <div>
+        <h1>Scrum Master DW <span class="chip primary">Proactive</span></h1>
+        <p class="hint">Mục tiêu: <span id="goalText"></span></p>
+      </div>
+      <div class="tabs" role="tablist">
+        <button role="tab" data-view="chat">Trò chuyện</button>
+        <button role="tab" data-view="board">Bảng việc</button>
+        <button role="tab" data-view="goal">Mục tiêu</button>
+      </div>
+    </header>
+    <div class="view" id="view"></div>
+    <p class="demo-note">Bản demo HTML của Workspace. Tên người, số liệu và công việc là dữ liệu minh họa. Phần thiết lập (Sổ tay, Kênh, Quyền, Nhịp làm việc) nằm ở Console, menu Proactive DW.</p>
+  </main>
+</div>
+<div class="scrim" id="scrim"></div>
+<aside class="panel" id="panel" aria-label="Chi tiết việc"></aside>
+
+<script>
+// ---------- Dữ liệu minh họa ----------
+const ROLES = {
+  lan:  { name: "Lan",  title: "Delivery Manager, người phụ trách", ask: true, assign: true,  comment: true,  hint: "Lan phụ trách DW: Giao mục tiêu, giao việc, duyệt và chỉnh hướng." },
+  quan: { name: "Quân", title: "Product Owner, người duyệt",        ask: true, assign: true,  comment: true,  hint: "Quân được hỏi, giao việc và trả lời câu hỏi DW gửi cho mình." },
+  hung: { name: "Hùng", title: "Thực tập sinh",                     ask: true, assign: false, comment: false, hint: "Hùng chỉ được hỏi DW. Thử giao việc để xem DW từ chối thế nào." },
+};
+const COLS = [["new","Mới"],["doing","Đang làm"],["waiting","Chờ người"],["done","Xong"],["stopped","Dừng"]];
+const ST = { done: "Xong", running: "Đang làm", asking: "Đang hỏi", waiting: "Chờ", skipped: "Bỏ qua" };
+const S = (text, state) => ({ text, state });
+
+const state = {
+  role: "lan", view: "chat", open: null,
+  goal: "Giữ nhịp sprint: Không việc nào bị bỏ quên quá 2 ngày.",
+  tasks: [
+    { id: "t1", title: "Chuẩn bị sprint review", col: "doing", self: true, meta: "DW tự bắt đầu lúc 14:00",
+      steps: [S("Lấy danh sách việc đã xong trong sprint","done"),S("Tổng hợp số liệu sprint","done"),S("So với sprint trước","done"),S("Chọn 3 hạng mục demo","asking"),S("Soạn phần tổng quan","done"),S("Đặt lịch và phòng họp","done"),S("Viết kịch bản demo","waiting"),S("Soạn nháp báo cáo sprint","done"),S("Nhắc người còn thiếu cập nhật","done"),S("Gửi bộ tài liệu cho cả nhóm","waiting")],
+      ask: { to: "quan", q: "Buổi sprint review nên demo 3 hạng mục nào?", p: "Đăng nhập một lần, Tìm kiếm mới, Báo cáo tuần. Ba hạng mục này đã xong và được người dùng hỏi nhiều nhất.", yes: "Đồng ý đề xuất", no: "Chọn hạng mục khác" },
+      note: "Một bước đang chờ câu trả lời. Bảy bước không liên quan đã làm xong trong lúc chờ.",
+      log: ["14:00 - DW tự bắt đầu theo lịch và lên kế hoạch 10 bước.","14:05 - DW hỏi Quân ở bước 4, kèm đề xuất. Các bước khác vẫn chạy.","15:20 - 7 trên 10 bước xong."] },
+    { id: "t3", title: "Rà việc chưa cập nhật quá 2 ngày", col: "doing", self: true, meta: "DW tự đi rà lúc 13:00",
+      steps: [S("Rà bảng công việc của nhóm","done"),S("Tìm việc quá 2 ngày chưa cập nhật: Có 3 việc","done"),S("Nhắn từng người đang giữ việc","running"),S("Tổng hợp cho Lan trong bản tin sáng mai","waiting")],
+      log: ["13:00 - DW tự rà bảng công việc, thấy 3 việc chưa cập nhật.","13:05 - Đã nhắn 2 trên 3 người."] },
+    { id: "t2", title: "Lùi bản phát hành 1 ngày", col: "waiting", self: true, meta: "Chờ Lan duyệt, đã nhắc 1 lần",
+      steps: [S("Xem lại bản build lúc 16:00: Vẫn lỗi","done"),S("Soạn đề xuất lùi bản phát hành 1 ngày","done"),S("Xin Lan duyệt","asking"),S("Cập nhật lịch phát hành","waiting"),S("Báo cả nhóm","waiting")],
+      ask: { to: "lan", q: "Bản build vẫn lỗi lúc 16:00. Có lùi bản phát hành sang thứ Hai không?", p: "Lùi 1 ngày. Lỗi đang được sửa, dự kiến xong tối nay, cần thêm buổi sáng để kiểm thử lại.", yes: "Duyệt", no: "Từ chối" },
+      note: "Đổi ngày phát hành thuộc mức hỏi trước, nên DW chỉ đề xuất và chờ duyệt.",
+      log: ["10:15 - Bản build lỗi. DW nhắn người vừa đưa thay đổi lên và tự hẹn 16:00 xem lại.","16:00 - Build vẫn lỗi. DW gửi đề xuất cho Lan.","16:45 - Chưa có trả lời, DW nhắc Lan một lần."] },
+    { id: "t5", title: "Bản tin đầu ngày", col: "done", self: true, meta: "Đã gửi Lan lúc 08:30",
+      steps: [S("Gom việc đáng chú ý từ hôm qua","done"),S("Chọn 3 việc cần chú ý, kèm đề xuất","done"),S("Gửi Lan qua Workspace","done")], log: ["08:30 - DW gửi bản tin cho Lan."] },
+    { id: "t6", title: "Tóm tắt daily buổi sáng", col: "done", self: true, meta: "Đã đăng kênh nhóm lúc 09:30",
+      steps: [S("Hỏi tình hình từng người","done"),S("Tổng hợp: 2 việc vướng, 1 việc bị bỏ quên","done"),S("Đăng tóm tắt vào kênh nhóm trên Teams","done")], log: ["08:45 - DW nhắn 6 người.","09:30 - DW đăng tóm tắt và báo Lan."] },
+  ],
+  // Mỗi vai có luồng trò chuyện riêng với DW.
+  chats: {
+    lan: [
+      { from: "dw", time: "08:30", self: true, html: "<p><b>Bản tin đầu ngày</b></p><ol><li>Bản build đêm qua lỗi. Đề xuất: Để mình nhắn người vừa đưa thay đổi lên.</li><li>3 việc quá 2 ngày chưa cập nhật. Đề xuất: Mình nhắn từng người giữ việc.</li><li>Thứ Sáu có sprint review. Mình sẽ tự chuẩn bị từ 14:00.</li></ol>" },
+      { from: "dw", time: "10:15", self: true, html: "<p>Bản build lỗi. Mình đã nhắn người vừa đưa thay đổi lên và tự hẹn 16:00 xem lại.</p>" },
+      { from: "dw", time: "14:05", self: true, task: "t1", html: "<p>Mình đã bắt đầu chuẩn bị sprint review và lên kế hoạch 10 bước. Bước chọn hạng mục demo mình đang hỏi Quân, các bước khác mình vẫn làm tiếp.</p>" },
+      { from: "dw", time: "16:00", self: true, ask: "t2" },
+    ],
+    quan: [ { from: "dw", time: "14:05", self: true, ask: "t1" } ],
+    hung: [ { from: "dw", time: "13:05", self: true, html: "<p>Việc \"Sửa lỗi hiển thị ngày\" bạn đang giữ đã 3 ngày chưa cập nhật. Bạn đang vướng gì không?</p>" } ],
+  },
+};
+const now = () => new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const $ = id => document.getElementById(id);
+const task = id => state.tasks.find(t => t.id === id);
+const waitingFor = r => state.tasks.filter(t => t.ask && t.ask.to === r).length;
+
+// ---------- Hành động ----------
+function answer(id, yes) {
+  const t = task(id), who = ROLES[t.ask.to].name;
+  if (id === "t2" && !yes) {
+    t.col = "stopped"; t.meta = "Lan từ chối, giữ lịch cũ";
+    t.steps.forEach(s => { if (s.state === "asking") s.state = "done"; else if (s.state === "waiting") s.state = "skipped"; });
+    t.note = "Người duyệt từ chối. DW dừng việc này và không đổi lịch phát hành.";
+    t.log.push(now() + " - Lan từ chối. DW dừng việc, giữ lịch cũ.");
+    say(state.role, "dw", "<p>Mình đã nhận. Mình giữ lịch phát hành cũ và dừng việc này.</p>");
+  } else {
+    t.col = "done"; t.meta = id === "t1" ? "10 trên 10 bước, đã gửi cả nhóm" : "Lan đã duyệt, đã báo cả nhóm";
+    t.steps.forEach(s => s.state = "done");
+    t.note = "Có câu trả lời, DW đã tự làm nốt các bước còn lại. Không ai phải giao lại việc.";
+    t.log.push(now() + " - " + who + (yes ? " đồng ý đề xuất." : " chọn phương án khác."), "DW làm nốt các bước đang chờ và báo kết quả.");
+    say(state.role, "dw", "<p>Cảm ơn " + who + ". Mình làm nốt các bước đang chờ và sẽ báo khi xong.</p>");
+    if (state.role !== "lan") say("lan", "dw", "<p>" + who + " đã trả lời. Việc \"" + esc(t.title) + "\" đã xong, mình đã gửi kết quả cho cả nhóm.</p>", { self: true, task: id });
+  }
+  t.ask = null; render();
+}
+function say(role, from, html, extra) { state.chats[role].push(Object.assign({ from, time: now(), html }, extra || {})); }
+function send(text) {
+  text = text.trim(); if (!text) return;
+  const r = ROLES[state.role];
+  say(state.role, "me", "<p>" + esc(text) + "</p>");
+  const isQuestion = /\?\s*$/.test(text) || /^(hỏi|cho hỏi|tình hình)/i.test(text);
+  const isSteer = /^(chỉnh|thêm|đổi|bỏ)/i.test(text);
+  if (isQuestion) {
+    say(state.role, "dw", "<p>Hiện có " + state.tasks.filter(t => t.col === "doing").length + " việc đang làm và " + state.tasks.filter(t => t.col === "waiting").length + " việc chờ người. Bạn mở Bảng việc để xem từng việc.</p>");
+  } else if (isSteer) {
+    if (!r.comment) say(state.role, "dw", "<p>" + r.name + " chưa có quyền góp ý cách mình làm. Người làm được việc này: Lan, Quân. Mình đã lưu vết yêu cầu này.</p>", { refused: true });
+    else { task("t1").log.push(now() + " - " + r.name + " nhắn thêm: \"" + text + "\". DW điều chỉnh kế hoạch và làm tiếp.");
+      say(state.role, "dw", "<p>Mình đã nhận và điều chỉnh kế hoạch của việc đang làm. Không cần giao lại từ đầu.</p>", { task: "t1" }); }
+  } else if (!r.assign) {
+    say(state.role, "dw", "<p>" + r.name + " chưa có quyền giao việc cho mình. Người giao việc được: Lan, Quân, Minh Anh. Mình đã lưu vết lần từ chối này.</p>", { refused: true });
+    state.tasks.push({ id: "x" + Date.now(), title: text, col: "stopped", self: false, meta: r.name + " giao qua Workspace, DW không nhận", steps: [],
+      note: r.name + " không có quyền giao việc cho DW này. Đây là Quyền với DW, không phải Guardrails.", log: [now() + " - DW từ chối: " + r.name + " không có quyền giao việc. Đã lưu vết."] });
+  } else {
+    const id = "n" + Date.now();
+    state.tasks.push({ id, title: text, col: "doing", self: false, meta: r.name + " giao qua Workspace lúc " + now(),
+      steps: [S("Hiểu yêu cầu và gom dữ liệu liên quan","done"),S("Lên kế hoạch các bước","done"),S("Làm phần chính","running"),S("Tự kiểm tra kết quả","waiting"),S("Gửi sản phẩm hoàn chỉnh cho " + r.name,"waiting")],
+      note: "DW tự lên kế hoạch từ một câu giao việc. Bước nào cần hỏi, DW sẽ hỏi kèm đề xuất.", log: [now() + " - " + r.name + " giao việc qua Workspace.", now() + " - DW nhận việc và lên kế hoạch 5 bước."] });
+    say(state.role, "dw", "<p>Mình nhận việc. Mình đã lên kế hoạch 5 bước và bắt đầu ngay. Bước nào cần hỏi, mình sẽ hỏi kèm đề xuất.</p>", { task: id });
+  }
+  render();
+  const f = document.querySelector(".feed"); if (f) f.scrollTop = f.scrollHeight;
+}
+function setGoal(text) {
+  text = text.trim(); if (!text) return;
+  state.goal = text;
+  say("lan", "dw", "<p>Mình đã nhận mục tiêu mới: \"" + esc(text) + "\". Mình sẽ rà lại các việc đang làm theo mục tiêu này và báo trong bản tin sáng mai.</p>", { self: true });
+  state.view = "chat"; render();
+}
+
+// ---------- Hiển thị ----------
+function askHtml(t, where) {
+  const mine = t.ask.to === state.role, who = ROLES[t.ask.to].name;
+  return '<div class="' + (where === "chat" ? "" : "askbox") + '"><p class="hint">DW đang hỏi ' + who + '</p><p><b>' + esc(t.ask.q) + '</b></p><p><span class="hint">Đề xuất của DW:</span> ' + esc(t.ask.p) + '</p>' +
+    (mine ? '<div class="actions row"><button class="btn primary sm" data-ans="' + t.id + '" data-yes="1">' + t.ask.yes + '</button><button class="btn sm" data-ans="' + t.id + '">' + t.ask.no + '</button></div>'
+          : '<p class="hint">Chỉ ' + who + ' trả lời được câu này. Đổi vai ở góc trái để thử.</p>') + '</div>';
+}
+function viewChat() {
+  const r = ROLES[state.role];
+  const msgs = state.chats[state.role].map(m => {
+    if (m.ask && !task(m.ask).ask) return ""; // câu hỏi đã được trả lời
+    const body = m.ask ? askHtml(task(m.ask), "chat") : m.html + (m.task ? '<div class="actions"><button class="link" data-open="' + m.task + '">Xem việc này trên Bảng việc</button></div>' : "");
+    return '<div class="msg ' + (m.from === "me" ? "me" : "") + '"><div class="meta">' + (m.from === "me" ? r.name : "Scrum Master DW") + " - " + m.time +
+      (m.self ? ' <span class="chip primary">DW tự nhắn</span>' : "") + (m.refused ? ' <span class="chip danger">DW từ chối</span>' : "") + '</div><div class="bubble">' + body + "</div></div>";
+  }).join("");
+  const quick = state.role === "hung" ? ["Sửa ước lượng của story đăng nhập", "Tình hình sprint thế nào?"]
+    : ["Tổng hợp phản hồi sau sprint review", "Thêm số liệu lỗi vào báo cáo sprint", "Tình hình hôm nay thế nào?"];
+  return '<div class="chat"><div class="feed">' + msgs + '</div><div class="composer"><div class="quick"><span class="hint">Thử nhắn:</span>' +
+    quick.map(q => '<button data-quick="' + esc(q) + '">' + esc(q) + "</button>").join("") +
+    '</div><div class="row"><input type="text" id="msg" aria-label="Nhắn DW" placeholder="Giao một việc, hỏi tình hình hoặc chỉnh hướng việc đang làm"><button class="btn primary" id="send">Gửi</button></div></div></div>';
+}
+function viewBoard() {
+  const self = state.tasks.filter(t => t.self).length;
+  return '<div class="board"><p class="hint">' + state.tasks.length + " việc hôm nay, " + self + " việc DW tự bắt đầu. Bấm một thẻ để xem kế hoạch, trả lời câu hỏi hoặc duyệt.</p><div class=\"cols\">" +
+    COLS.map(([id, label]) => { const ts = state.tasks.filter(t => t.col === id);
+      return '<section class="col"><h3>' + label + " <span>" + ts.length + "</span></h3>" + ts.map(t => { const d = t.steps.filter(s => s.state === "done").length;
+        return '<button class="card" data-open="' + t.id + '"><span class="chip ' + (t.self ? "primary" : "muted") + '">' + (t.self ? "DW tự bắt đầu" : "Được giao") + "</span><b>" + esc(t.title) + '</b><span class="hint">' + esc(t.meta) + "</span>" +
+          (t.steps.length ? '<span class="bar"><i style="width:' + (d / t.steps.length * 100) + '%"></i></span><span class="hint">' + d + "/" + t.steps.length + " bước</span>" : "") +
+          (t.ask ? '<span class="chip warning">Chờ ' + ROLES[t.ask.to].name + "</span>" : "") + "</button>"; }).join("") + "</section>"; }).join("") + "</div></div>";
+}
+function viewGoal() {
+  const can = state.role === "lan";
+  return '<div class="goal"><div class="box"><h2>Mục tiêu đang giao cho DW</h2><p>' + esc(state.goal) + '</p><p class="hint">Bạn giao mục tiêu, không giao từng bước. DW tự bắt đầu việc, tự lên kế hoạch và theo việc đến cùng trong giới hạn đã thiết lập ở Console.</p></div>' +
+    '<div class="box"><h2>Đổi mục tiêu</h2><label for="goalIn" class="hint">Viết một câu về kết quả bạn muốn</label><textarea id="goalIn" rows="2" ' + (can ? "" : "disabled") + ">" + esc(state.goal) + '</textarea>' +
+    (can ? '<div><button class="btn primary" id="goalBtn">Giao mục tiêu</button></div>' : '<p class="hint">Chỉ người phụ trách (Lan) đổi được mục tiêu.</p>') + "</div></div>";
+}
+function panelHtml(t) {
+  return '<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2>' + esc(t.title) + '</h2><p class="hint">' + COLS.find(c => c[0] === t.col)[1] + " - " + esc(t.meta) + '</p></div><button class="btn sm" id="closePanel">Đóng</button></div>' +
+    (t.note ? '<div class="note">' + esc(t.note) + "</div>" : "") + (t.ask ? askHtml(t, "panel") : "") +
+    (t.steps.length ? "<div><b>Kế hoạch DW tự lập</b><ol class=\"steps\">" + t.steps.map(s => "<li><span>" + esc(s.text) + '</span><span class="st-' + s.state + '">' + ST[s.state] + "</span></li>").join("") + "</ol></div>" : "") +
+    '<div><b>Nhật ký</b><ul class="log">' + t.log.map(l => "<li>" + esc(l) + "</li>").join("") + "</ul></div>";
+}
+function render() {
+  $("goalText").textContent = state.goal;
+  $("roleHint").textContent = ROLES[state.role].hint;
+  const n = waitingFor(state.role); $("sideCount").textContent = n ? n + " chờ bạn" : ""; $("sideCount").style.display = n ? "" : "none";
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.view === state.view));
+  $("view").innerHTML = state.view === "chat" ? viewChat() : state.view === "board" ? viewBoard() : viewGoal();
+  const t = state.open && task(state.open);
+  $("panel").classList.toggle("open", !!t); $("scrim").classList.toggle("open", !!t);
+  if (t) $("panel").innerHTML = panelHtml(t);
+}
+
+// ---------- Sự kiện ----------
+$("role").innerHTML = Object.keys(ROLES).map(k => '<option value="' + k + '">' + ROLES[k].name + " - " + ROLES[k].title + "</option>").join("");
+$("role").addEventListener("change", e => { state.role = e.target.value; state.open = null; render(); });
+document.addEventListener("click", e => {
+  const el = e.target.closest("button"); if (!el) { if (e.target.id === "scrim") { state.open = null; render(); } return; }
+  if (el.dataset.view) { state.view = el.dataset.view; render(); }
+  else if (el.dataset.open) { state.view = "board"; state.open = el.dataset.open; render(); }
+  else if (el.dataset.ans) answer(el.dataset.ans, !!el.dataset.yes);
+  else if (el.dataset.quick) send(el.dataset.quick);
+  else if (el.id === "send") send($("msg").value);
+  else if (el.id === "goalBtn") setGoal($("goalIn").value);
+  else if (el.id === "closePanel") { state.open = null; render(); }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.id === "msg") send(e.target.value);
+  if (e.key === "Escape" && state.open) { state.open = null; render(); }
+});
+render();
+</script>
+</body>
+</html>

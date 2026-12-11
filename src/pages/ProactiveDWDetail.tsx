@@ -3,10 +3,9 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Alert02Icon, ArrowLeft01Icon, Book02Icon, Clock01Icon, InformationCircleIcon, KanbanIcon, PauseIcon, PlayIcon,
-  Search01Icon, SentIcon, Tick02Icon,
+  Search01Icon, Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -72,11 +71,16 @@ export default function ProactiveDWDetail() {
               <span className={cn("chip", st.chip)}>{st.label}</span>
             </div>
             <p className="text-sm text-muted-foreground mt-1">{dw.team} - Người phụ trách: {dw.owner}</p>
-            <p className="text-sm mt-2 max-w-3xl"><span className="text-muted-foreground">Mục tiêu được giao:</span> {dw.goal}</p>
+            <p className="text-sm mt-2 max-w-3xl"><span className="text-muted-foreground">Mục tiêu đang được giao ở Workspace:</span> {dw.goal}</p>
           </div>
+          <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" asChild>
+            <a href="/prototypes/proactive-dw-workspace.html" target="_blank" rel="noreferrer">Xem demo Workspace</a>
+          </Button>
           <Button variant="outline" onClick={togglePause}>
             <Icon icon={dw.paused ? PlayIcon : PauseIcon} /> {dw.paused ? "Bật lại" : "Tạm dừng"}
           </Button>
+          </div>
         </div>
       </div>
 
@@ -112,7 +116,7 @@ function Board({ dw }: { dw: ProactiveDW }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const open = dw.tasks.find(t => t.id === openId) ?? null;
   if (!dw.tasks.length) {
-    return <Empty icon={KanbanIcon} title="Chưa có việc nào trên Bảng việc" text="Khi DW tự bắt đầu hoặc được giao việc, mỗi việc hiện thành một thẻ ở đây. Dữ liệu mẫu đầy đủ có ở Scrum Master DW." />;
+    return <Empty icon={KanbanIcon} title="Chưa có việc nào trên Bảng việc" text="Khi DW tự bắt đầu hoặc được giao việc ở Workspace, mỗi việc hiện thành một thẻ ở đây để giám sát. Dữ liệu mẫu đầy đủ có ở Scrum Master DW." />;
   }
   const self = dw.tasks.filter(t => t.selfStarted).length;
   return (
@@ -137,10 +141,10 @@ function Board({ dw }: { dw: ProactiveDW }) {
           );
         })}
       </div>
-      <SampleNote>Bấm vào một thẻ để xem kế hoạch DW tự lập, câu hỏi đang chờ và nhật ký. Trả lời câu hỏi thì thẻ tự chuyển cột.</SampleNote>
+      <SampleNote>Bảng việc ở Console chỉ để giám sát: Bấm vào một thẻ để xem kế hoạch DW tự lập, câu hỏi đang chờ và nhật ký. Giao việc, trả lời câu hỏi và chỉnh hướng DW diễn ra ở Workspace.</SampleNote>
       <Sheet open={!!open} onOpenChange={o => !o && setOpenId(null)}>
         <SheetContent className="w-full sm:max-w-xl overflow-y-auto">
-          {open && <TaskDetail dw={dw} task={open} />}
+          {open && <TaskDetail task={open} />}
         </SheetContent>
       </Sheet>
     </div>
@@ -168,19 +172,7 @@ function TaskCard({ task, onOpen }: { task: ProactiveTask; onOpen: () => void })
   );
 }
 
-function TaskDetail({ dw, task }: { dw: ProactiveDW; task: ProactiveTask }) {
-  const [msg, setMsg] = useState("");
-  const answer = (yes: boolean) => {
-    proactiveStore.answer(dw.id, task.id, yes);
-    toast.success(yes ? "Đã trả lời DW" : "Đã gửi câu trả lời khác", { description: "DW làm tiếp ngay, không cần giao lại việc." });
-  };
-  const steer = () => {
-    if (!msg.trim()) return;
-    proactiveStore.steer(dw.id, task.id, msg.trim());
-    setMsg("");
-    toast.success("DW đã nhận và điều chỉnh kế hoạch");
-  };
-  const canSteer = task.col === "doing" || task.col === "waiting";
+function TaskDetail({ task }: { task: ProactiveTask }) {
   return (
     <div className="flex flex-col gap-6">
       <SheetHeader>
@@ -205,10 +197,7 @@ function TaskDetail({ dw, task }: { dw: ProactiveDW; task: ProactiveTask }) {
           <div className="text-sm text-muted-foreground">DW đang hỏi {task.ask.who}</div>
           <div className="text-sm font-medium">{task.ask.question}</div>
           <p className="text-sm"><span className="text-muted-foreground">Đề xuất của DW:</span> {task.ask.proposal}</p>
-          <div className="flex flex-wrap gap-2 mt-2">
-            <Button size="sm" onClick={() => answer(true)}>{task.ask.yes}</Button>
-            <Button size="sm" variant="outline" onClick={() => answer(false)}>{task.ask.no}</Button>
-          </div>
+          <p className="text-sm text-muted-foreground mt-2">{task.ask.who.split(" (")[0]} trả lời DW ở Workspace. Console chỉ hiển thị để giám sát.</p>
         </div>
       )}
 
@@ -226,19 +215,6 @@ function TaskDetail({ dw, task }: { dw: ProactiveDW; task: ProactiveTask }) {
               </li>
             ))}
           </ol>
-        </div>
-      )}
-
-      {canSteer && (
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="steer">Chỉnh hướng khi DW đang làm dở</Label>
-          <div className="flex gap-2">
-            <Input
-              id="steer" className="h-9" value={msg} placeholder="Ví dụ: Thêm số liệu lỗi sau phát hành"
-              onChange={e => setMsg(e.target.value)} onKeyDown={e => e.key === "Enter" && steer()}
-            />
-            <Button variant="secondary" size="sm" onClick={steer} disabled={!msg.trim()}><Icon icon={SentIcon} /> Gửi</Button>
-          </div>
         </div>
       )}
 
