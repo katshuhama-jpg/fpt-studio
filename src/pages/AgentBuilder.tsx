@@ -46,6 +46,7 @@ import {
 } from "@/components/configure/agentPublishStore";
 import { getAgentKind, type AgentKind } from "@/components/configure/agentKindStore";
 import { ProactiveTab } from "@/components/proactive/ProactiveTab";
+import { CorunLinksTab } from "@/components/proactive/CorunLinksTab";
 import { AGENTS, getAgent, deleteAgent } from "@/components/configure/agentStore";
 import IdentityTab from "@/components/identity/IdentityTab";
 import { KpiBuildTab } from "@/components/kpi/KpiBuildTab";
@@ -180,6 +181,7 @@ const developNav = [
   { id: "guardrails",   label: "Guardrails",     icon: Shield01Icon },
   { id: "knowledge",    label: "Knowledge",      icon: NoteIcon },
   { id: "triggers",     label: "Triggers",       icon: TimeScheduleIcon },
+  { id: "corun",        label: "Co-run",         icon: FlowCircleIcon, isNew: true },
   { id: "proactive",    label: "Proactive",      icon: AlarmClockIcon, isNew: true },
   { id: "versions",     label: "Phiên bản",      icon: HistoryIcon },
   { id: "advanced",     label: "Cài đặt nâng cao", icon: SlidersHorizontalIcon },
@@ -206,7 +208,7 @@ const INSIGHTS_SUBTABS = [
   { id: "history", label: "History", icon: HistoryIcon },
 ];
 
-const BUILD_SECTIONS = ["flow", "identity", "kpi", "instructions", "knowledge", "guardrails", "skills", "triggers", "proactive", "connectors", "versions", "advanced"];
+const BUILD_SECTIONS = ["flow", "identity", "kpi", "instructions", "knowledge", "guardrails", "skills", "triggers", "corun", "proactive", "connectors", "versions", "advanced"];
 const INSIGHTS_SECTIONS = INSIGHTS_SUBTABS.map(s => s.id);
 /** Điều kiện publish tạm ẩn (TOVA-7522 không gồm mục này). */
 const SHOW_PUBLISH_EVAL_GATE = false;
@@ -1070,8 +1072,11 @@ export default function AgentBuilder() {
               {tab === "build" && section === "triggers" && (
                 <TriggersTab agentId={id ?? "new"} onChange={() => setTriggerTick(t => t + 1)} />
               )}
+              {tab === "build" && section === "corun" && !isProcess && (
+                <CorunLinksTab agentId={id ?? "new"} agentName={agent.name} readOnly={viewOnly} onOpenProactive={() => setParams({ tab: "build", section: "proactive" })} />
+              )}
               {tab === "build" && section === "proactive" && !isProcess && (
-                <ProactiveTab agentId={id ?? "new"} agentName={agent.name} readOnly={viewOnly} onOpenTriggers={() => setParams({ tab: "build", section: "triggers" })} onOpenChannels={() => setTab("channels")} />
+                <ProactiveTab agentId={id ?? "new"} agentName={agent.name} readOnly={viewOnly} onOpenTriggers={() => setParams({ tab: "build", section: "triggers" })} onOpenChannels={() => setTab("channels")} onOpenCorun={() => setParams({ tab: "build", section: "corun" })} />
               )}
               {tab === "evaluate" && isProcess && <ProcessEvalTab agentId={id ?? "new"} readOnly={viewOnly} />}
               {tab === "evaluate" && !isProcess && <EvaluationTab agentId={id ?? "new"} agentName={agent.name} section={section as EvalSection} readOnly={viewOnly} onRefineWithAI={() => setParams({ tab: "build", section: "instructions", buildMode: "ai" })} />}

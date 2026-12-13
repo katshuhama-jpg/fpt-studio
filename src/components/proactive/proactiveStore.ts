@@ -462,3 +462,45 @@ export const proactiveAgentStore = {
 export function useProactiveAgents() {
   return useSyncExternalStore(proactiveAgentStore.subscribe, proactiveAgentStore.all, proactiveAgentStore.all);
 }
+
+/* ---------- Co-run liên kết với DW (thay cho Sổ tay): DW chọn Co-run đã tạo ở menu Co-Run ---------- */
+export type CorunWhen = "chat" | StartKind;
+export const CORUN_WHEN_LABEL: Record<CorunWhen, string> = {
+  chat: "Khi có người yêu cầu", time: "Đến giờ", event: "Có chuyện xảy ra", self: "Tự hẹn quay lại", scan: "Tự đi rà",
+};
+export type CorunLink = { corunId: string; when: CorunWhen };
+const CKEY = "dw-corun-links:v1";
+function loadLinks(): Record<string, CorunLink[]> {
+  try {
+    const raw = sessionStorage.getItem(CKEY);
+    if (raw) return JSON.parse(raw) as Record<string, CorunLink[]>;
+  } catch { /* ignore */ }
+  return { "procurement-agent": [{ corunId: "qt-procure", when: "chat" }, { corunId: "qt-invoice", when: "event" }] };
+}
+let corunLinks = loadLinks();
+const corunListeners = new Set<() => void>();
+const EMPTY_LINKS: CorunLink[] = [];
+function commitLinks(next: Record<string, CorunLink[]>) {
+  corunLinks = next;
+  try { sessionStorage.setItem(CKEY, JSON.stringify(corunLinks)); } catch { /* ignore */ }
+  corunListeners.forEach(l => l());
+}
+export const corunLinkStore = {
+  subscribe(l: () => void) { corunListeners.add(l); return () => { corunListeners.delete(l); }; },
+  all: () => corunLinks,
+  list: (agentId: string) => corunLinks[agentId] ?? EMPTY_LINKS,
+  setLinked(agentId: string, corunIds: string[]) {
+    const cur = corunLinkStore.list(agentId);
+    commitLinks({ ...corunLinks, [agentId]: corunIds.map(id => cur.find(l => l.corunId === id) ?? { corunId: id, when: "chat" as CorunWhen }) });
+  },
+  setWhen(agentId: string, corunId: string, when: CorunWhen) {
+    commitLinks({ ...corunLinks, [agentId]: corunLinkStore.list(agentId).map(l => (l.corunId === corunId ? { ...l, when } : l)) });
+  },
+  unlink(agentId: string, corunId: string) {
+    commitLinks({ ...corunLinks, [agentId]: corunLinkStore.list(agentId).filter(l => l.corunId !== corunId) });
+  },
+};
+export function useCorunLinks(agentId: string) {
+  useSyncExternalStore(corunLinkStore.subscribe, corunLinkStore.all, corunLinkStore.all);
+  return corunLinkStore.list(agentId);
+}

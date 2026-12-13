@@ -10,21 +10,20 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { Icon } from "./parts";
 import {
-  COL_LABEL, START_LABEL, TEMPLATES, WHO_LABEL, proactiveAgentStore, scrumTasks, useProactiveAgents,
-  type StartKind, type TemplateId, type WhoRule,
+  COL_LABEL, START_LABEL, WHO_LABEL, proactiveAgentStore, scrumTasks, useCorunLinks, useProactiveAgents,
+  type StartKind, type WhoRule,
 } from "./proactiveStore";
 
 const START_KINDS = Object.keys(START_LABEL) as StartKind[];
 const WHO_RULES = Object.keys(WHO_LABEL) as WhoRule[];
-const TEMPLATE_IDS = (Object.keys(TEMPLATES) as TemplateId[]).filter(t => t !== "blank");
 const WHO_ROWS = [["ask", "Ai được hỏi DW"], ["assign", "Ai được giao việc cho DW"], ["comment", "Ai được góp ý cách DW làm"]] as const;
 const SAMPLE_TASKS = scrumTasks();
 const COL_CHIP = { new: "chip-muted", doing: "chip-primary", waiting: "chip-warning", done: "chip-success", stopped: "chip-danger" } as const;
 
 /** Mục Build > Proactive của một Nhân sự số: bật khả năng tự bắt đầu việc và thiết lập giới hạn.
  *  Giao mục tiêu và làm việc hằng ngày với DW diễn ra ở Workspace. */
-export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onOpenChannels }: {
-  agentId: string; agentName: string; readOnly?: boolean; onOpenTriggers: () => void; onOpenChannels: () => void;
+export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onOpenChannels, onOpenCorun }: {
+  agentId: string; agentName: string; readOnly?: boolean; onOpenTriggers: () => void; onOpenChannels: () => void; onOpenCorun: () => void;
 }) {
   useProactiveAgents();
   const cfg = proactiveAgentStore.get(agentId, agentName);
@@ -36,7 +35,8 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
       description: on ? `DW chạy thử có giám sát trong ${cfg.trialLen}: Việc gì cũng hỏi trước khi làm.` : "DW chỉ làm việc khi có người nhắn hoặc theo Triggers đã đặt.",
     });
   };
-  const tpl = TEMPLATES[cfg.template];
+  const links = useCorunLinks(agentId);
+  const autoLinks = links.filter(l => l.when !== "chat").length;
 
   return (
     <div className="p-6 md:p-8 max-w-[960px] mx-auto flex flex-col gap-6">
@@ -69,11 +69,20 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="h-9 w-fit rounded-lg bg-muted p-[3px]">
             <TabsTrigger value="setup" className="rounded-md h-full">Thiết lập</TabsTrigger>
-            <TabsTrigger value="handbook" className="rounded-md h-full">Sổ tay</TabsTrigger>
             <TabsTrigger value="board" className="rounded-md h-full">Bảng việc</TabsTrigger>
           </TabsList>
 
           <TabsContent value="setup" className="mt-6 data-[state=active]:flex flex-col gap-4">
+            <section className="bg-card text-card-foreground border rounded-lg p-6 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h3 className="text-sm font-medium">DW làm theo Co-run nào</h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {links.length === 0 ? "DW chưa liên kết Co-run nào. Khi tự bắt đầu việc, DW tự lên kế hoạch theo Instructions."
+                    : `Đã liên kết ${links.length} Co-run, trong đó ${autoLinks} Co-run DW được tự chạy.`}
+                </p>
+              </div>
+              <Button variant="outline" onClick={onOpenCorun}>{links.length === 0 ? "Liên kết Co-run" : "Xem Co-run đã liên kết"}</Button>
+            </section>
             <section className="bg-card text-card-foreground border rounded-lg p-6">
               <h3 className="text-sm font-medium">DW được tự bắt đầu việc khi nào</h3>
               <div className="flex flex-col mt-2">
@@ -113,39 +122,12 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
               <div>
                 <h3 className="text-sm font-medium">Chạy thử có giám sát</h3>
                 <p className="text-sm text-muted-foreground mt-1">
-                  {cfg.trial ? `Đang chạy thử ${cfg.trialLen}: Việc gì DW cũng hỏi người phụ trách trước khi làm.` : "Đã chạy chính thức. DW làm theo mức tự làm ghi trong Sổ tay."}
+                  {cfg.trial ? `Đang chạy thử ${cfg.trialLen}: Việc gì DW cũng hỏi người phụ trách trước khi làm.` : "Đã chạy chính thức. DW làm theo các bước và điểm duyệt của Co-run."}
                 </p>
               </div>
               <Button variant="outline" disabled={readOnly} onClick={() => { set({ trial: !cfg.trial }); toast.success(cfg.trial ? "DW đã chạy chính thức" : "DW quay lại chạy thử"); }}>
                 {cfg.trial ? "Kết thúc chạy thử" : "Quay lại chạy thử"}
               </Button>
-            </section>
-          </TabsContent>
-
-          <TabsContent value="handbook" className="mt-6 data-[state=active]:flex flex-col gap-4">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <p className="text-sm text-muted-foreground max-w-xl">Sổ tay là cách làm của DW: Việc nào thì bắt đầu khi nào và làm những bước gì.</p>
-              <div className="flex flex-col gap-2 w-64">
-                <Label>Sổ tay mẫu</Label>
-                <Select value={cfg.template} disabled={readOnly} onValueChange={v => set({ template: v as TemplateId })}>
-                  <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {TEMPLATE_IDS.map(t => <SelectItem key={t} value={t}>{TEMPLATES[t].label}</SelectItem>)}
-                    <SelectItem value="blank">Sổ tay trống</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <section className="bg-card text-card-foreground border rounded-lg px-6">
-              {tpl.flows.map(([name, when, text]) => (
-                <div key={name} className="py-4 border-b last:border-b-0 grid md:grid-cols-[240px_1fr] gap-2">
-                  <div>
-                    <div className="text-sm font-medium">{name}</div>
-                    <div className="text-sm text-muted-foreground">Bắt đầu: {when}</div>
-                  </div>
-                  <p className="text-sm">{text}</p>
-                </div>
-              ))}
             </section>
           </TabsContent>
 
