@@ -181,8 +181,8 @@ const developNav = [
   { id: "guardrails",   label: "Guardrails",     icon: Shield01Icon },
   { id: "knowledge",    label: "Knowledge",      icon: NoteIcon },
   { id: "triggers",     label: "Triggers",       icon: TimeScheduleIcon },
-  { id: "corun",        label: "Co-run",         icon: FlowCircleIcon, isNew: true },
-  { id: "proactive",    label: "Proactive",      icon: AlarmClockIcon, isNew: true },
+  { id: "corun",        label: "Co-run",         icon: FlowCircleIcon, hidden: true },
+  { id: "proactive",    label: "Proactive",      icon: AlarmClockIcon, hidden: true },
   { id: "versions",     label: "Phiên bản",      icon: HistoryIcon },
   { id: "advanced",     label: "Cài đặt nâng cao", icon: SlidersHorizontalIcon },
   { id: "sub-agents",   label: "Nhân sự số con",     icon: UserMultipleIcon, comingSoon: true, hidden: true },
@@ -208,7 +208,7 @@ const INSIGHTS_SUBTABS = [
   { id: "history", label: "History", icon: HistoryIcon },
 ];
 
-const BUILD_SECTIONS = ["flow", "identity", "kpi", "instructions", "knowledge", "guardrails", "skills", "triggers", "corun", "proactive", "connectors", "versions", "advanced"];
+const BUILD_SECTIONS = ["flow", "identity", "kpi", "instructions", "knowledge", "guardrails", "skills", "triggers", "connectors", "versions", "advanced"];
 const INSIGHTS_SECTIONS = INSIGHTS_SUBTABS.map(s => s.id);
 /** Điều kiện publish tạm ẩn (TOVA-7522 không gồm mục này). */
 const SHOW_PUBLISH_EVAL_GATE = false;
