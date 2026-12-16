@@ -6,7 +6,7 @@ import {
   Add01Icon, Search01Icon, FilterIcon, Chat01Icon,
   SparklesIcon, Cancel01Icon, BoltIcon, TimeScheduleIcon, UserMultipleIcon, FlowCircleIcon,
   Shield01Icon, Image01Icon, Camera01Icon, BulbIcon, Book02Icon, Rocket01Icon, FlashIcon,
-  FileEditIcon, FileImportIcon, MoreHorizontalIcon,
+  FileEditIcon, FileImportIcon, MoreHorizontalIcon, AiUserIcon,
 } from "@hugeicons/core-free-icons";
 import { useCanShareAgent } from "@/components/configure/ShareAgentModal";
 import { useAgentShareVersion, agentShareStore } from "@/components/configure/agentShareStore";
@@ -34,12 +34,24 @@ import { agentModelStore } from "@/components/configure/agentModelStore";
 import { getCurrentTenantId, subscribeTenantChange } from "@/lib/spaceStore";
 import { ExportAgentDialog, ImportAgentDialog } from "@/components/configure/AgentTransferDialogs";
 import { isInSpace } from "@/components/configure/agentTransfer";
+import { PageHead, ViewToggle, ProdTable, ProdGrid, type ListView, type ProdRow } from "@/components/prodshell/ListViews";
 
 /* ─── Data ─────────────────────────────────────────────────────────────── */
 
 const tabs = ["Tất cả Nhân sự số", "Published", "Draft", "Removed", "Chờ duyệt", "Bị từ chối", "Shared with me"] as const;
 /** Display labels — "Published/Draft" read as "Đang live/Bản nháp" to match the card lines. */
 const TAB_LABEL: Partial<Record<typeof tabs[number], string>> = { Published: "Đang live", Draft: "Bản nháp", Removed: "Đã gỡ", "Shared with me": "Được thêm vào" };
+/** Trang Nhân sự số theo Production: bốn tab chính; tab quản trị chỉ hiện khi có mục. */
+const DW_MAIN_TABS: readonly string[] = ["Tất cả Nhân sự số", "Published", "Draft", "Shared with me"];
+const DW_TAB_LABEL: Partial<Record<typeof tabs[number], string>> = { "Tất cả Nhân sự số": "Tất cả", Published: "Đã xuất bản", Draft: "Bản nháp", Removed: "Đã gỡ", "Shared with me": "Được thêm vào" };
+const DW_STATUS: Record<"Published" | "Draft" | "Removed", ProdRow["status"]> = {
+  Published: { label: "Đang hoạt động", tone: "success" }, Draft: { label: "Bản nháp", tone: "muted" }, Removed: { label: "Đã gỡ", tone: "warning" },
+};
+function viUpdated(u: string): string {
+  const m = /^(\d+)([mhdw]) ago$/.exec(u);
+  if (!m) return "vừa xong";
+  return `${m[1]} ${{ m: "phút", h: "giờ", d: "ngày", w: "tuần" }[m[2]]} trước`;
+}
 const kindFilters = ["All", "Nhân sự số", "Nhân sự số tự động"] as const;
 
 /** Gợi ý mô tả khi tạo Nhân sự số Quy trình (AI dựng sẵn các bước). */
@@ -674,6 +686,7 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
   const [activeTab, setActiveTab] = useState<typeof tabs[number]>("Tất cả Nhân sự số");
   const [kindFilter, setKindFilter] = useState<typeof kindFilters[number]>("All");
   const [search, setSearch] = useState("");
+  const [view, setView] = useState<ListView>("list");
   const [showTemplates, setShowTemplates] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [createKind, setCreateKind] = useState<CreateKind>(isProcPage ? "process" : "productivity");
@@ -725,6 +738,20 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
   const allProcessCount = visibleAgents.filter(a => a.kind === "process").length;
   const singleKindView = isProcPage || kindFilter !== "All";
 
+  const dwRows: ProdRow[] = isProcPage ? [] : searched.filter(notProcess).map(a => {
+    const pub = agentPublishStore.get(a.id);
+    const model = agentModelStore.label(a.id);
+    return {
+      id: a.id, to: `/agents/${a.id}`, emoji: a.emoji, bg: a.bg, name: a.name, desc: a.desc,
+      status: DW_STATUS[agentTabStatus(a)],
+      scope: agentShareStore.get(a.id).general === "space" ? "Cả Space" : undefined,
+      tag: pub.version || undefined,
+      cols: [pub.version || "Chưa có", model, a.convs.toLocaleString("vi-VN"), viUpdated(a.updated)],
+      updated: viUpdated(a.updated), foot: model,
+      menu: <AgentCardMenu a={a} canExport={canExportAgent(a)} />,
+    };
+  });
+
   const clearFilters = () => {
     setKindFilter("All");
     setSearch("");
@@ -767,14 +794,9 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
       )}
 
       {/* Page header - như production: tiêu đề bên trái, nút Tạo nhân sự số bên phải */}
-      <div className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-xl font-semibold tracking-tight mb-1">{isProcPage ? "Co-Run" : "Nhân sự số"}</h1>
-          <p className="text-sm text-muted-foreground">
-            {isProcPage ? "Quy trình nhiều bước, nhiều người, chạy nhiều ngày: Nhân sự số làm phần việc lặp lại, con người duyệt và xử lý ngoại lệ." : "Quản lý mọi nhân sự số trong workspace - dựng, kiểm thử, triển khai và giám sát."}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
+      <PageHead icon={isProcPage ? FlowCircleIcon : AiUserIcon} title={isProcPage ? "Co-Run" : "Nhân sự số"}
+        sub={isProcPage ? "Quy trình nhiều bước, nhiều người, chạy nhiều ngày: Nhân sự số làm phần việc lặp lại, con người duyệt và xử lý ngoại lệ." : "Quản lý mọi nhân sự số trong workspace - dựng, kiểm thử, triển khai và giám sát."}
+        actions={<>
         {(
           <button type="button" onClick={() => canCreateAgent && setImportOpen(true)} disabled={!canCreateAgent}
             title={!canCreateAgent ? "Bạn không có quyền tạo Nhân sự số." : isProcPage ? "Tạo Co-Run từ file đã export" : "Tạo Nhân sự số từ file đã export"}
@@ -788,11 +810,10 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
             title={!canCreateAgent ? "Bạn không có quyền tạo Nhân sự số." : undefined}
             className="btn-primary shrink-0 disabled:opacity-40 disabled:cursor-not-allowed">
             <HugeiconsIcon icon={Add01Icon} size={14} />
-            {isProcPage ? "Tạo Co-Run" : "Tạo Nhân sự số"}
+            {isProcPage ? "Tạo Co-Run" : "Tạo nhân sự số"}
           </button>
         )}
-        </div>
-      </div>
+        </>} />
       <ImportAgentDialog open={importOpen} onOpenChange={setImportOpen} onImported={() => setDelTick(x => x + 1)} kind={isProcPage ? "process" : "agent"} />
 
       {isBlankSpace && !canCreateAgent ? (
@@ -863,9 +884,9 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
 
       {!isBlankSpace && (<>
       {/* ── Tabs + search toolbar ─────────────────────────────────────── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3 border-b border-border pb-3">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4 border-b border-border pb-3">
         <div className="flex items-center gap-1 flex-wrap">
-          {tabs.map(t => (
+          {(isProcPage ? tabs : tabs.filter(t => DW_MAIN_TABS.includes(t) || tabCounts[t] > 0)).map(t => (
             <button
               key={t}
               onClick={() => setActiveTab(t)}
@@ -875,7 +896,7 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
                   : "text-muted-foreground hover:bg-surface-muted"
               }`}
             >
-              {isProcPage && t === "Tất cả Nhân sự số" ? "Tất cả" : (TAB_LABEL[t] ?? t)}
+              {isProcPage ? (t === "Tất cả Nhân sự số" ? "Tất cả" : (TAB_LABEL[t] ?? t)) : (DW_TAB_LABEL[t] ?? t)}
               {tabCounts[t] > 0 && (
                 <span className={`text-xs px-1.5 py-0.5 rounded-full ${
                   activeTab === t
@@ -898,50 +919,27 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
               className="h-9 w-56 pl-8 pr-3 rounded-lg bg-surface-muted border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
             />
           </div>
-          <button className="h-9 w-9 rounded-lg border border-border bg-surface hover:bg-surface-muted flex items-center justify-center transition-base">
-            <HugeiconsIcon icon={FilterIcon} size={14} />
-          </button>
+          {isProcPage ? (
+            <button className="h-9 w-9 rounded-lg border border-border bg-surface hover:bg-surface-muted flex items-center justify-center transition-base">
+              <HugeiconsIcon icon={FilterIcon} size={14} />
+            </button>
+          ) : <ViewToggle view={view} onChange={setView} />}
         </div>
       </div>
 
-      {/* ── Kind filter ───────────────────────────────────────────────── */}
-      <div className={`${isProcPage ? "hidden" : "flex"} items-center gap-1 mb-6`}>
-        {kindFilters.map(k => (
-          <button
-            key={k}
-            onClick={() => setKindFilter(k)}
-            className={`px-3 h-7 rounded-full text-xs font-medium transition-base ${
-              kindFilter === k
-                ? "bg-foreground text-background"
-                : "border border-border text-muted-foreground hover:bg-surface-muted"
-            }`}
-          >
-            {k}
-          </button>
-        ))}
-      </div>
-
-      {/* ── Agents sections ───────────────────────────────────────────── */}
-      {showConversational && (
+      {/* ── Nhân sự số: bảng hoặc lưới như Production ───────────────────── */}
+      {!isProcPage && (
         <div className="mb-8">
-          {!singleKindView && (
-            <h2 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
-              Nhân sự số
-              <span className="text-xs font-normal text-muted-foreground">{conversationalAgents.length}</span>
-            </h2>
-          )}
-          {conversationalAgents.length === 0 ? (
+          {dwRows.length === 0 ? (
             <GroupEmptyState
-              message={allConversationalCount === 0
+              message={visibleAgents.length === 0
                 ? (canCreateAgent ? "Chưa có Nhân sự số nào - Bấm Tạo nhân sự số để tạo." : "Chưa có Nhân sự số nào được chia sẻ với bạn.")
-                : "Không có Nhân sự số nào khớp với từ khóa"}
-              onShowAll={allConversationalCount > 0 ? clearFilters : undefined}
+                : "Không có Nhân sự số nào khớp với bộ lọc"}
+              onShowAll={visibleAgents.length > 0 ? clearFilters : undefined}
             />
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {conversationalAgents.map(a => <ConversationalCard key={a.id} a={a} canExport={canExportAgent(a)} />)}
-            </div>
-          )}
+          ) : view === "list"
+            ? <ProdTable first="Nhân sự số" headers={["Phiên bản", "Mô hình", "Hội thoại 7 ngày", "Cập nhật"]} rows={dwRows} />
+            : <ProdGrid rows={dwRows} />}
         </div>
       )}
 
@@ -964,28 +962,6 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {processAgents.map(p => <ProcessCard key={p.id} p={p} onDeleted={() => setDelTick(x => x + 1)} canExport={canExportAgent(p)} />)}
-            </div>
-          )}
-        </div>
-      )}
-      {showAutomation && (
-        <div className="mb-8">
-          {!singleKindView && (
-            <h2 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
-              Nhân sự số tự động
-              <span className="text-xs font-normal text-muted-foreground">{automationAgents.length}</span>
-            </h2>
-          )}
-          {automationAgents.length === 0 ? (
-            <GroupEmptyState
-              message={allAutomationCount === 0
-                ? "Chưa có Nhân sự số tự động nào - Thêm trigger cho một Nhân sự số và nó sẽ hiện ở đây."
-                : "Không có Nhân sự số nào khớp với từ khóa"}
-              onShowAll={allAutomationCount > 0 ? clearFilters : undefined}
-            />
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {automationAgents.map(a => <AutomationCard key={a.id} a={a} canExport={canExportAgent(a)} />)}
             </div>
           )}
         </div>

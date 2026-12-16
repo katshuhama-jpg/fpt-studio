@@ -59,7 +59,7 @@ export default function ProactiveDWDetail() {
       <button onClick={() => nav("/proactive-dw")} aria-label="Về danh sách Proactive DW" className="h-8 w-8 rounded-lg hover:bg-surface-muted flex items-center justify-center text-muted-foreground transition-base shrink-0">
         <HugeiconsIcon icon={ChevronLeftIcon} size={16} />
       </button>
-      <Link to="/proactive-dw" className="hidden xl:inline text-xs text-muted-foreground hover:text-foreground transition-base shrink-0">Proactive DW</Link>
+      <Link to="/proactive-dw" className="hidden xl:inline text-sm text-muted-foreground hover:text-foreground transition-base shrink-0">Proactive DW</Link>
     </>
   );
 
@@ -84,19 +84,19 @@ export default function ProactiveDWDetail() {
     <div className="flex flex-col h-full bg-background">
       <div className="h-14 border-b border-border bg-surface flex items-center px-4 gap-3 shrink-0">
         {back}
-        <span className="hidden xl:inline text-xs text-muted-foreground/50 shrink-0">/</span>
+        <span className="hidden xl:inline w-px h-5 bg-border shrink-0" aria-hidden />
         <div className="flex items-center gap-2 min-w-[140px] max-w-[320px] shrink">
           <div className="w-7 h-7 rounded-md bg-surface-muted border border-border flex items-center justify-center text-base shrink-0">{PDW_EMOJI[dw.type] ?? "🤖"}</div>
           <span className="font-semibold text-sm truncate">{dw.name}</span>
         </div>
 
-        <div className="flex-1 flex items-center justify-center">
-          <div className="flex items-center gap-1">
+        <div className="flex-1 flex items-center justify-center self-stretch">
+          <div className="flex items-stretch gap-1 h-full">
             {GROUPS.map(g => (
               <button key={g.id} onClick={() => go(g.items[0].id)} title={g.label} aria-label={g.label}
-                style={{ paddingLeft: "10px", paddingRight: "10px", height: "32px", gap: "10px" }}
-                className={`rounded-lg text-sm font-medium flex items-center whitespace-nowrap shrink-0 transition-base ${group.id === g.id ? "bg-primary-soft text-primary" : "text-muted-foreground hover:text-foreground hover:bg-surface-muted"}`}>
-                <HugeiconsIcon icon={g.icon} size={18} className="shrink-0" /> <span className="hidden xl:inline">{g.label}</span>
+                aria-current={group.id === g.id ? "page" : undefined}
+                className={`px-3 gap-2 text-sm font-medium flex items-center whitespace-nowrap shrink-0 transition-base border-b-2 -mb-px ${group.id === g.id ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
+                <HugeiconsIcon icon={g.icon} size={16} strokeWidth={1.5} className="shrink-0" /> <span className="hidden xl:inline">{g.label}</span>
               </button>
             ))}
           </div>
@@ -122,9 +122,9 @@ export default function ProactiveDWDetail() {
         <aside className="border-r border-border shrink-0 flex flex-col h-full w-[240px]" style={{ background: "hsl(var(--card))" }}>
           <nav className="flex-1 min-h-0 overflow-y-auto px-2 pt-2 pb-1 flex flex-col" style={{ gap: "4px" }}>
             {group.items.map(it => (
-              <button key={it.id} onClick={() => go(it.id)} style={{ height: "36px", fontSize: "14px" }}
+              <button key={it.id} onClick={() => go(it.id)} style={{ height: "32px", fontSize: "13px" }}
                 className={`w-full flex items-center rounded-lg px-2.5 transition-base shrink-0 ${tab === it.id ? "bg-primary-soft text-primary font-medium" : "text-foreground hover:bg-surface-muted"}`}>
-                <HugeiconsIcon icon={it.icon} size={18} className="shrink-0" />
+                <HugeiconsIcon icon={it.icon} size={16} strokeWidth={1.5} className="shrink-0" />
                 <span className="flex-1 text-left truncate ml-2.5">{it.label}</span>
                 {count[it.id] > 0 && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[hsl(var(--warning-soft))] text-[hsl(var(--warning-strong))] font-medium shrink-0">{count[it.id]}</span>}
               </button>

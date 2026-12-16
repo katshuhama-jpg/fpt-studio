@@ -112,6 +112,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { handoffStore } from "@/components/configure/handoffStore";
 import { RefChip, RefChipTooltip } from "@/components/configure/refChip";
 import { instructionDraftStore } from "@/components/configure/instructionDraftStore";
+import { BuildChecklist } from "@/components/prodshell/BuildChecklist";
+import { ModelSection } from "@/components/prodshell/ModelSection";
 import { findBrokenRefs, splitByRefs, type BrokenRef, type Category } from "@/components/configure/instructionRefs";
 import { isAccessibleTo as isSkillAccessibleTo, type Sharing as SkillSharing } from "@/components/configure/skillSharing";
 import { knowledgeBaseStore, CURRENT_USER as KB_CURRENT_USER, isViewOnly as isKbViewOnly, isAccessibleTo as isKbAccessibleTo, type KnowledgeBase } from "@/components/knowledge/knowledgeBaseStore";
@@ -175,15 +177,15 @@ const developNav = [
   { id: "identity",     label: "Identity",       icon: IdentityCardIcon, hidden: true },
   { id: "instructions", label: "Instructions", icon: FileEditIcon },
   { id: "kpi",          label: "KPI",            icon: Target02Icon, hidden: true },
-  { id: "model",        label: "Model",         icon: CpuIcon,          hidden: true },
-  { id: "skills",       label: "Skills",         icon: PuzzleIcon },
+  { id: "model",        label: "Model",         icon: CpuIcon },
+  { id: "skills",       label: "Kỹ năng",        icon: PuzzleIcon },
+  { id: "knowledge",    label: "Tri thức",       icon: NoteIcon },
   { id: "guardrails",   label: "Guardrails",     icon: Shield01Icon },
-  { id: "knowledge",    label: "Knowledge",      icon: NoteIcon },
-  { id: "triggers",     label: "Triggers",       icon: TimeScheduleIcon },
+  { id: "triggers",     label: "Trigger",        icon: TimeScheduleIcon, soon: true },
   { id: "corun",        label: "Co-run",         icon: FlowCircleIcon, hidden: true },
   { id: "proactive",    label: "Proactive",      icon: AlarmClockIcon, hidden: true },
-  { id: "versions",     label: "Phiên bản",      icon: HistoryIcon },
   { id: "advanced",     label: "Cài đặt nâng cao", icon: SlidersHorizontalIcon },
+  { id: "versions",     label: "Phiên bản",      icon: HistoryIcon },
   { id: "sub-agents",   label: "Nhân sự số con",     icon: UserMultipleIcon, comingSoon: true, hidden: true },
 ];
 
@@ -207,7 +209,7 @@ const INSIGHTS_SUBTABS = [
   { id: "history", label: "History", icon: HistoryIcon },
 ];
 
-const BUILD_SECTIONS = ["flow", "kpi", "instructions", "knowledge", "guardrails", "skills", "triggers", "connectors", "versions", "advanced"];
+const BUILD_SECTIONS = ["flow", "kpi", "instructions", "model", "knowledge", "guardrails", "skills", "triggers", "connectors", "versions", "advanced"];
 const INSIGHTS_SECTIONS = INSIGHTS_SUBTABS.map(s => s.id);
 /** Điều kiện publish tạm ẩn (TOVA-7522 không gồm mục này). */
 const SHOW_PUBLISH_EVAL_GATE = false;
@@ -471,8 +473,8 @@ export default function AgentBuilder() {
         <button onClick={() => navigate(isProcess ? "/workflows" : "/agents")} className="h-8 w-8 rounded-lg hover:bg-surface-muted flex items-center justify-center text-muted-foreground transition-base shrink-0">
           <HugeiconsIcon icon={ChevronLeftIcon} size={16} />
         </button>
-        <Link to={isProcess ? "/workflows" : "/agents"} className={`hidden ${isProcess ? "2xl:inline" : "xl:inline"} text-xs text-muted-foreground hover:text-foreground transition-base shrink-0`}>{isProcess ? "Co-Run" : "Nhân sự số"}</Link>
-        <span className={`hidden ${isProcess ? "2xl:inline" : "xl:inline"} text-xs text-muted-foreground/50 shrink-0`}>/</span>
+        <Link to={isProcess ? "/workflows" : "/agents"} className={`hidden ${isProcess ? "2xl:inline" : "lg:inline"} text-sm text-muted-foreground hover:text-foreground transition-base shrink-0`}>{isProcess ? "Co-Run" : "Nhân sự số"}</Link>
+        <span aria-hidden className={`hidden ${isProcess ? "2xl:inline" : "lg:inline"} h-5 w-px bg-border shrink-0`} />
         {/* Name keeps a minimum width so it never gets squeezed out by the tabs/status on narrow screens (G12). */}
         <div className={`flex items-center gap-2 ${isProcess ? "min-w-[180px]" : "min-w-[140px]"} max-w-[260px] shrink`}>
           <div className="w-7 h-7 rounded-md bg-surface-muted border border-border flex items-center justify-center text-base shrink-0">{agent.emoji}</div>
@@ -490,7 +492,7 @@ export default function AgentBuilder() {
               <HugeiconsIcon icon={FlowCircleIcon} size={10} /> <span className="hidden 2xl:inline">Quy trình</span>
             </span>
           )}
-          {!isProcess && kind === "automation" && (
+          {false && !isProcess && kind === "automation" && (
             <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 shrink-0">
               <HugeiconsIcon icon={BoltIcon} size={10} /> Automation
             </span>
@@ -498,27 +500,27 @@ export default function AgentBuilder() {
         </div>
 
         {/* Center tabs */}
-        <div className="flex-1 flex items-center justify-center">
-          <div className="flex items-center gap-1">
+        <div className="flex-1 flex items-center justify-center self-stretch">
+          <div className="flex items-stretch gap-1 h-full">
             {(isProcess ? [
               { id: "flow",       label: "Quy trình",  Icon: FlowCircleIcon },
-              { id: "evaluate",   label: "Evaluate",   Icon: FlaskConicalIcon },
-              { id: "channels",   label: "Channels",   Icon: GridViewIcon },
-              { id: "insights",   label: "Insights",   Icon: Analytics01Icon },
+              { id: "evaluate",   label: "Kiểm thử",   Icon: FlaskConicalIcon },
+              { id: "channels",   label: "Kênh triển khai",   Icon: GridViewIcon },
+              { id: "insights",   label: "Phân tích",   Icon: Analytics01Icon },
             ] : [
-              { id: "build",    label: "Build",    Icon: PencilEdit01Icon },
-              { id: "evaluate", label: "Evaluate", Icon: FlaskConicalIcon },
-              { id: "channels", label: "Channels", Icon: GridViewIcon },
-              { id: "insights", label: "Insights", Icon: Analytics01Icon },
+              { id: "build",    label: "Dựng nhân sự số", Icon: PencilEdit01Icon },
+              { id: "evaluate", label: "Kiểm thử", Icon: FlaskConicalIcon },
+              { id: "channels", label: "Kênh triển khai", Icon: GridViewIcon },
+              { id: "insights", label: "Phân tích", Icon: Analytics01Icon },
             ]).map(({ id, label, Icon }) => {
               const on = id === "flow" || id === "guardrails" ? tab === "build" && section === id : tab === id;
               return (
               <button key={id} onClick={() => (id === "flow" || id === "guardrails" ? setParams({ tab: "build", section: id }) : setTab(id as Tab))} title={label} aria-label={label}
-                style={{ paddingLeft: "10px", paddingRight: "10px", height: "32px", gap: "10px" }}
-                className={`rounded-lg text-sm font-medium flex items-center whitespace-nowrap shrink-0 transition-base ${
-                  on ? "bg-primary-soft text-primary" : "text-muted-foreground hover:text-foreground hover:bg-surface-muted"
+                aria-current={on ? "page" : undefined}
+                className={`px-3 gap-2 text-sm font-medium flex items-center whitespace-nowrap shrink-0 transition-base border-b-2 -mb-px ${
+                  on ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"
                 }`}>
-                <HugeiconsIcon icon={Icon} size={18} className="shrink-0" /> <span className="hidden xl:inline">{label}</span>
+                <HugeiconsIcon icon={Icon} size={16} strokeWidth={1.5} className="shrink-0" /> <span className="hidden xl:inline">{label}</span>
               </button>
               );
             })}
@@ -920,7 +922,7 @@ export default function AgentBuilder() {
                 key={it.id}
                 onClick={() => !it.comingSoon && setSection(it.id)}
                 disabled={it.comingSoon}
-                style={{ height: "36px", fontSize: "14px" }}
+                style={{ height: "32px", fontSize: "13px" }}
                 className={`w-full flex items-center rounded-lg px-2.5 transition-base shrink-0 ${
                   section === it.id && !it.comingSoon
                     ? "bg-primary-soft text-primary font-medium"
@@ -929,8 +931,9 @@ export default function AgentBuilder() {
                     : "text-foreground hover:bg-surface-muted"
                 }`}
               >
-                <HugeiconsIcon icon={it.icon} size={18} className="shrink-0" />
+                <HugeiconsIcon icon={it.icon} size={16} strokeWidth={1.5} className="shrink-0" />
                 <span className="flex-1 text-left truncate ml-2.5">{it.label}</span>
+                {it.soon && <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-surface-muted text-muted-foreground shrink-0 whitespace-nowrap">Sắp có</span>}
                 <RevokedDot count={revokedCountFor(it.id)} />
                 {it.isNew && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[hsl(var(--success-soft))] text-[hsl(var(--success-strong))] font-medium shrink-0">Mới</span>}
                 {it.comingSoon && (
@@ -973,13 +976,24 @@ export default function AgentBuilder() {
           </nav>
 
           {/* Collapse — Build-tab only, pinned at the bottom of the nav. */}
+          {tab === "build" && !isProcess && (
+            <BuildChecklist items={[
+              { label: "Đã có Instructions", done: !!(instructionDraftStore.get(id ?? "new") ?? agent.instructions) },
+              { label: "Đã chọn model", done: true },
+              { label: "Đã gắn công cụ", done: agentConnectorStore.list(id ?? "new").length > 0 },
+              { label: "Đã gắn kỹ năng", done: agentSkillStore.list(id ?? "new").length + agentSkillStore.listAttachedConsoleSkillIds(id ?? "new").length > 0 },
+              { label: "Đã thêm tri thức", done: knowledgeStore.listAttachedConsoleKbIds(id ?? "new").length > 0 },
+              { label: "Đã cấu hình guardrails", done: agentGuardrailStore.list(id ?? "new").length > 0 },
+              { label: "Đã chạy thử", done: previewView === "chat" },
+            ]} />
+          )}
           {tab === "build" && (
-          <div className="shrink-0 px-3 py-3 border-t border-border space-y-2">
+          <div className="shrink-0 px-2 py-2 border-t border-border">
             {!viewOnly && <button
               onClick={() => setBuildMode("ai")}
-              className="w-full h-8 rounded-lg border border-border bg-surface text-muted-foreground hover:bg-surface-muted text-xs font-medium flex items-center justify-center gap-1.5 transition-base"
+              className="w-full h-8 rounded-lg text-muted-foreground hover:bg-surface-muted hover:text-foreground text-[13px] flex items-center gap-2.5 px-2.5 transition-base"
             >
-              <HugeiconsIcon icon={ChevronLeftIcon} size={12} /> Collapse sidebar
+              <HugeiconsIcon icon={ArrowLeftDoubleIcon} size={16} strokeWidth={1.5} /> Thu gọn thanh điều hướng
             </button>}
           </div>
           )}
@@ -1050,6 +1064,7 @@ export default function AgentBuilder() {
             <div className={`flex-1 overflow-y-auto bg-background ${isProcess && tab === "build" && section === "flow" ? "hidden" : ""}`}>
               {tab === "build" && section === "instructions" && <GeneralTab key={id ?? "new"} agentId={id ?? "new"} onRefineWithAI={refineAvailable ? () => setBuildMode(m => (m === "ai" ? "manual" : "ai")) : undefined} refineOpen={buildMode === "ai"} onChatToTest={() => { setBuildMode("manual"); setPreviewView("chat"); }} previewCollapsed={previewCollapsed} onReopenPreview={() => setPreviewCollapsed(false)} />}
               {tab === "build" && section === "identity" && !isProcess && <IdentityTab agentId={id ?? "new"} readOnly={viewOnly} published={published} />}
+              {tab === "build" && section === "model" && <ModelSection agentId={id ?? "new"} readOnly={viewOnly} />}
               {tab === "build" && section === "knowledge" && <KnowledgeTab agentId={id ?? "new"} />}
               {tab === "build" && section === "guardrails" && <GuardrailsAgentTab agentId={id ?? "new"} />}
               {tab === "build" && section === "skills" && <SkillsAgentTab agentId={id ?? "new"} />}
@@ -1845,7 +1860,7 @@ function GeneralTab({ agentId, onRefineWithAI, refineOpen, onChatToTest, preview
           {/* Toggle: Preview / Markdown */}
           <div className="flex items-center bg-surface-muted rounded-lg p-0.5 border border-border">
             {([
-              { id: "preview",  label: "Preview",  icon: EyeIcon },
+              { id: "preview",  label: "Xem trước",  icon: EyeIcon },
               { id: "markdown", label: "Markdown", icon: FileEditIcon },
             ] as const).map(({ id, label, icon: Icon }) => (
               <button key={id}
@@ -1868,7 +1883,7 @@ function GeneralTab({ agentId, onRefineWithAI, refineOpen, onChatToTest, preview
           </button>}
           <button onClick={() => onChatToTest?.()}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-surface hover:bg-surface-muted text-sm text-foreground transition-base whitespace-nowrap shrink-0">
-            <HugeiconsIcon icon={Chat01Icon} size={13} className="text-muted-foreground" /> Chat to Test
+            <HugeiconsIcon icon={Chat01Icon} size={13} className="text-muted-foreground" /> Chat thử
           </button>
         </div>
       </div>
@@ -4259,7 +4274,7 @@ function NewConfigPanel({ agentId, model, onModelChange, onConnectionsChange }: 
       ),
     },
     {
-      id: "skills", icon: PuzzleIcon, label: "Skills",
+      id: "skills", icon: PuzzleIcon, label: "Kỹ năng",
       onAdd: (pos: {top:number;left:number}) => skillsAddRef.current?.(pos),
       content: (
         <SkillsInner agentId={agentId} onRegisterAdd={(fn) => { skillsAddRef.current = fn; }} />
@@ -4273,7 +4288,7 @@ function NewConfigPanel({ agentId, model, onModelChange, onConnectionsChange }: 
       ),
     },
     {
-      id: "triggers", icon: TimeScheduleIcon, label: "Triggers",
+      id: "triggers", icon: TimeScheduleIcon, label: "Trigger",
       onAdd: () => triggersAddRef.current?.(),
       disabled: perUserConnector(agentId) !== null,
       content: (
@@ -4405,7 +4420,7 @@ function PreviewPanel({ agentId, view, onViewChange, onConnectionsChange, onClos
             view === "config" ? "bg-primary-soft text-primary" : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          Configuration
+          Cấu hình
         </button>
         <button
           onClick={() => setView("chat")}
@@ -4413,7 +4428,7 @@ function PreviewPanel({ agentId, view, onViewChange, onConnectionsChange, onClos
             view === "chat" ? "bg-primary-soft text-primary" : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          Test run
+          Chạy thử
         </button>
         <div className="flex-1" />
         <button

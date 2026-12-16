@@ -3,13 +3,15 @@ import { Link, useNavigate } from "react-router-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, AlarmClockIcon, Search01Icon, Task01Icon, Target02Icon } from "@hugeicons/core-free-icons";
 import { SampleNote } from "@/components/proactive/parts";
+import { PageHead, ViewToggle, ProdTable, ProdGrid, type ListView, type ProdRow } from "@/components/prodshell/ListViews";
 import { missingOf, STATUS, usePdws, type Pdw, type PdwStatus } from "@/components/proactive/pdwStore";
 
 /** Same tile as the Nhân sự số cards: one emoji per loại công việc. */
 export const PDW_EMOJI: Record<string, string> = { buy: "🛒", hr: "🤝", mkt: "📣", sm: "🗂️", cs: "💬", it: "🔧", sales: "🎯" };
+const TONE: Record<PdwStatus, ProdRow["status"]["tone"]> = { official: "success", trial: "warning", paused: "muted" };
 const DOT: Record<PdwStatus, string> = { official: "bg-[hsl(var(--success))]", trial: "bg-[hsl(var(--warning))]", paused: "bg-muted-foreground" };
 const TABS: { id: "all" | PdwStatus; label: string }[] = [
-  { id: "all", label: "Tất cả Proactive DW" }, { id: "official", label: "Chính thức" }, { id: "trial", label: "Thử việc" }, { id: "paused", label: "Tạm dừng" },
+  { id: "all", label: "Tất cả" }, { id: "official", label: "Chính thức" }, { id: "trial", label: "Thử việc" }, { id: "paused", label: "Tạm dừng" },
 ];
 
 /** Card anatomy copied from the Nhân sự số list (tile, name, status line, description, stat row, last line). */
@@ -58,12 +60,23 @@ export default function ProactiveDWList() {
   const dws = usePdws();
   const [tab, setTab] = useState<"all" | PdwStatus>("all");
   const [search, setSearch] = useState("");
+  const [view, setView] = useState<ListView>("list");
   const waiting = dws.reduce((n, d) => n + d.tasks.filter(t => t.col === "waiting").length, 0);
   const krs = dws.flatMap(d => d.kpis.filter(k => k.on && k.ok !== null));
   const pending = dws.reduce((n, d) => n + d.accounts.filter(a => a.state === "pending").length, 0);
   const count = (id: "all" | PdwStatus) => (id === "all" ? dws.length : dws.filter(d => d.status === id).length);
   const q = search.trim().toLowerCase();
   const shown = dws.filter(d => (tab === "all" || d.status === tab) && (!q || d.name.toLowerCase().includes(q) || d.title.toLowerCase().includes(q)));
+  const rows: ProdRow[] = shown.map(d => {
+    const m = d.kpis.filter(k => k.on && k.ok !== null);
+    const mgr = d.manager.split(" (")[0];
+    return {
+      id: d.id, to: `/proactive-dw/${d.id}`, emoji: PDW_EMOJI[d.type] ?? "🤖", name: d.name, desc: d.objective,
+      status: { label: STATUS[d.status].label, tone: TONE[d.status] }, tag: d.title,
+      cols: [mgr, d.tasks.filter(t => t.col === "waiting").length, m.length ? `${m.filter(k => k.ok).length}/${m.length}` : "Chưa có", d.created],
+      updated: d.created, foot: `Quản lý: ${mgr}`,
+    };
+  });
   const create = (
     <button type="button" onClick={() => nav("/proactive-dw/new")} className="btn-primary shrink-0">
       <HugeiconsIcon icon={Add01Icon} size={14} /> Tạo Proactive DW
@@ -72,13 +85,9 @@ export default function ProactiveDWList() {
 
   return (
     <div className="px-8 py-8 max-w-[1280px] mx-auto animate-fade-up">
-      <div className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-xl font-semibold tracking-tight mb-1">Proactive DW</h1>
-          <p className="text-sm text-muted-foreground">DW làm việc như một nhân sự: Có tài khoản riêng, người quản lý, Mục tiêu và KR. Luôn được tạo từ một JD.</p>
-        </div>
-        {dws.length > 0 && create}
-      </div>
+      <PageHead icon={AlarmClockIcon} title="Proactive DW"
+        sub="DW làm việc như một nhân sự: Có tài khoản riêng, người quản lý, Mục tiêu và KR. Luôn được tạo từ một JD."
+        actions={dws.length > 0 ? create : undefined} />
 
       {dws.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border py-12 flex flex-col items-center text-center gap-2">
@@ -112,7 +121,7 @@ export default function ProactiveDWList() {
           </div>
         </div>
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6 border-b border-border pb-3">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4 border-b border-border pb-3">
           <div className="flex items-center gap-1 flex-wrap">
             {TABS.map(t => (
               <button key={t.id} onClick={() => setTab(t.id)}
@@ -122,10 +131,13 @@ export default function ProactiveDWList() {
               </button>
             ))}
           </div>
-          <div className="relative">
-            <HugeiconsIcon icon={Search01Icon} size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <input placeholder="Tìm Proactive DW…" value={search} onChange={e => setSearch(e.target.value)} aria-label="Tìm Proactive DW"
-              className="h-9 w-56 pl-8 pr-3 rounded-lg bg-surface-muted border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/30" />
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <HugeiconsIcon icon={Search01Icon} size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <input placeholder="Tìm Proactive DW…" value={search} onChange={e => setSearch(e.target.value)} aria-label="Tìm Proactive DW"
+                className="h-9 w-56 pl-8 pr-3 rounded-lg bg-surface-muted border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/30" />
+            </div>
+            <ViewToggle view={view} onChange={setView} />
           </div>
         </div>
 
@@ -135,7 +147,9 @@ export default function ProactiveDWList() {
             <button type="button" onClick={() => { setTab("all"); setSearch(""); }} className="h-8 px-3 rounded-lg border border-border bg-surface hover:bg-surface-muted text-sm font-medium">Xem tất cả Proactive DW</button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{shown.map(d => <PdwCard key={d.id} d={d} />)}</div>
+          view === "list"
+            ? <ProdTable first="Proactive DW" headers={["Người quản lý", "Việc chờ người", "KR đạt", "Ngày tạo"]} rows={rows} />
+            : <ProdGrid rows={rows} />
         )}
         <div className="mt-6"><SampleNote>Dữ liệu mẫu để minh họa. Tên người, tài khoản và số liệu đều là giả định.</SampleNote></div>
       </>)}
