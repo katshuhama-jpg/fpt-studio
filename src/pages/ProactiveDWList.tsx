@@ -1,84 +1,144 @@
-import { useNavigate } from "react-router-dom";
-import { Add01Icon, AlarmClockIcon } from "@hugeicons/core-free-icons";
-import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
-import { Icon, SampleNote, Stat } from "@/components/proactive/parts";
-import { missingOf, STATUS, usePdws } from "@/components/proactive/pdwStore";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Add01Icon, AlarmClockIcon, Search01Icon, Task01Icon, Target02Icon } from "@hugeicons/core-free-icons";
+import { SampleNote } from "@/components/proactive/parts";
+import { missingOf, STATUS, usePdws, type Pdw, type PdwStatus } from "@/components/proactive/pdwStore";
+
+/** Same tile as the Nhân sự số cards: one emoji per loại công việc. */
+export const PDW_EMOJI: Record<string, string> = { buy: "🛒", hr: "🤝", mkt: "📣", sm: "🗂️", cs: "💬", it: "🔧", sales: "🎯" };
+const DOT: Record<PdwStatus, string> = { official: "bg-[hsl(var(--success))]", trial: "bg-[hsl(var(--warning))]", paused: "bg-muted-foreground" };
+const TABS: { id: "all" | PdwStatus; label: string }[] = [
+  { id: "all", label: "Tất cả Proactive DW" }, { id: "official", label: "Chính thức" }, { id: "trial", label: "Thử việc" }, { id: "paused", label: "Tạm dừng" },
+];
+
+/** Card anatomy copied from the Nhân sự số list (tile, name, status line, description, stat row, last line). */
+function PdwCard({ d }: { d: Pdw }) {
+  const waiting = d.tasks.filter(t => t.col === "waiting").length;
+  const measured = d.kpis.filter(k => k.on && k.ok !== null);
+  const miss = missingOf(d);
+  return (
+    <Link to={`/proactive-dw/${d.id}`} className="group rounded-xl border border-border bg-surface hover:border-primary/30 hover:shadow-elev transition-base">
+      <div className="p-5">
+        <div className="flex items-start gap-3 mb-3">
+          <div className="w-11 h-11 rounded-xl flex items-center justify-center text-lg shrink-0 bg-primary-soft">{PDW_EMOJI[d.type] ?? "🤖"}</div>
+          <div className="flex-1 min-w-0">
+            <h3 className="font-semibold text-sm truncate mb-0.5">{d.name}</h3>
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${DOT[d.status]}`} />
+              <span className="truncate">{STATUS[d.status].label} - {d.title}</span>
+            </div>
+          </div>
+        </div>
+        <p className="text-xs text-muted-foreground leading-relaxed mb-4 line-clamp-2 min-h-[32px]">{d.objective}</p>
+        <div className="grid grid-cols-2 gap-3 pt-3 border-t border-border">
+          <div className="flex items-center gap-1.5">
+            <HugeiconsIcon icon={Task01Icon} size={12} className="text-muted-foreground" />
+            <span className="text-xs"><b className="font-display">{waiting}</b><span className="text-muted-foreground ml-1">việc chờ người</span></span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <HugeiconsIcon icon={Target02Icon} size={12} className="text-muted-foreground" />
+            <span className="text-xs">
+              {measured.length ? <><b className="font-display">{measured.filter(k => k.ok).length}/{measured.length}</b><span className="text-muted-foreground ml-1">KR đạt</span></> : <span className="text-muted-foreground">KR chưa có số liệu</span>}
+            </span>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 mt-3 text-xs text-muted-foreground">
+          <span className="truncate">Quản lý: {d.manager.split(" (")[0]}</span>
+          <span>·</span>
+          <span className="truncate">{miss.length ? miss[0] : `Tạo ${d.created}`}</span>
+        </div>
+      </div>
+    </Link>
+  );
+}
 
 export default function ProactiveDWList() {
   const nav = useNavigate();
   const dws = usePdws();
+  const [tab, setTab] = useState<"all" | PdwStatus>("all");
+  const [search, setSearch] = useState("");
   const waiting = dws.reduce((n, d) => n + d.tasks.filter(t => t.col === "waiting").length, 0);
-  const kpiBad = dws.reduce((n, d) => n + d.kpis.filter(k => k.ok === false).length, 0);
+  const krs = dws.flatMap(d => d.kpis.filter(k => k.on && k.ok !== null));
+  const pending = dws.reduce((n, d) => n + d.accounts.filter(a => a.state === "pending").length, 0);
+  const count = (id: "all" | PdwStatus) => (id === "all" ? dws.length : dws.filter(d => d.status === id).length);
+  const q = search.trim().toLowerCase();
+  const shown = dws.filter(d => (tab === "all" || d.status === tab) && (!q || d.name.toLowerCase().includes(q) || d.title.toLowerCase().includes(q)));
+  const create = (
+    <button type="button" onClick={() => nav("/proactive-dw/new")} className="btn-primary shrink-0">
+      <HugeiconsIcon icon={Add01Icon} size={14} /> Tạo Proactive DW
+    </button>
+  );
 
   return (
-    <div className="p-6 md:p-8 max-w-[1280px] mx-auto flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="px-8 py-8 max-w-[1280px] mx-auto animate-fade-up">
+      <div className="mb-6 flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Proactive DW</h1>
-          <p className="text-sm text-muted-foreground mt-1 max-w-3xl">
-            DW làm việc như một nhân sự: Có tài khoản chat riêng, tài khoản làm việc riêng, người quản lý, Mục tiêu và KR. Proactive DW luôn được tạo từ một JD.
-          </p>
+          <h1 className="font-display text-xl font-semibold tracking-tight mb-1">Proactive DW</h1>
+          <p className="text-sm text-muted-foreground">DW làm việc như một nhân sự: Có tài khoản riêng, người quản lý, Mục tiêu và KR. Luôn được tạo từ một JD.</p>
         </div>
-        <Button onClick={() => nav("/proactive-dw/new")}><Icon icon={Add01Icon} /> Tạo Proactive DW từ JD</Button>
+        {dws.length > 0 && create}
       </div>
 
       {dws.length === 0 ? (
-        <div className="bg-card border rounded-lg p-12 flex flex-col items-center text-center gap-2">
-          <Icon icon={AlarmClockIcon} size={24} className="text-muted-foreground" />
+        <div className="rounded-xl border border-dashed border-border py-12 flex flex-col items-center text-center gap-2">
+          <HugeiconsIcon icon={AlarmClockIcon} size={24} strokeWidth={1.5} className="text-muted-foreground" />
           <div className="font-medium">Chưa có Proactive DW nào</div>
-          <div className="text-sm text-muted-foreground">Nhập JD hoặc chọn loại công việc để tạo DW đầu tiên.</div>
-          <Button className="mt-2" onClick={() => nav("/proactive-dw/new")}>Tạo Proactive DW từ JD</Button>
+          <div className="text-sm text-muted-foreground mb-2">Tải JD lên hoặc chọn loại công việc để tạo DW đầu tiên.</div>
+          {create}
         </div>
-      ) : (
-        <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <Stat label="Proactive DW" value={dws.length} />
-            <Stat label="Đang thử việc" value={dws.filter(d => d.status === "trial").length} />
-            <Stat label="Việc chờ người trả lời" value={waiting} />
-            <Stat label="KR chưa đạt" value={kpiBad} />
+      ) : (<>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+          <div className="rounded-xl border border-border p-4">
+            <div className="text-xs text-muted-foreground">Proactive DW chính thức</div>
+            <div className="mt-2 text-xl font-semibold font-display">{count("official")} <span className="text-sm font-normal text-muted-foreground">/ {dws.length}</span></div>
+            <div className="mt-1.5 text-[11.5px] text-muted-foreground">{count("trial")} DW đang thử việc</div>
           </div>
-          <section className="bg-card text-card-foreground border rounded-lg">
-            <Table className="text-sm">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="text-muted-foreground font-medium">DW</TableHead>
-                  <TableHead className="text-muted-foreground font-medium">Người quản lý</TableHead>
-                  <TableHead className="text-muted-foreground font-medium">Trạng thái</TableHead>
-                  <TableHead className="text-muted-foreground font-medium text-right">Chờ người</TableHead>
-                  <TableHead className="text-muted-foreground font-medium text-right">KR đạt</TableHead>
-                  <TableHead className="text-muted-foreground font-medium">Còn thiếu</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {dws.map(d => {
-                  const measured = d.kpis.filter(k => k.ok !== null);
-                  const miss = missingOf(d);
-                  return (
-                    <TableRow key={d.id} className="cursor-pointer" onClick={() => nav(`/proactive-dw/${d.id}`)}>
-                      <TableCell>
-                        <div className="font-medium">{d.name}</div>
-                        <div className="text-sm text-muted-foreground">{d.title} - {d.team}</div>
-                      </TableCell>
-                      <TableCell>{d.manager}</TableCell>
-                      <TableCell><span className={cn("chip whitespace-nowrap", STATUS[d.status].chip)}>{STATUS[d.status].label}</span></TableCell>
-                      <TableCell className="text-right tabular-nums">{d.tasks.filter(t => t.col === "waiting").length}</TableCell>
-                      <TableCell className="text-right tabular-nums">{measured.length ? `${measured.filter(k => k.ok).length}/${measured.length}` : "Chưa có số liệu"}</TableCell>
-                      <TableCell className="text-muted-foreground">{miss.length ? miss[0] : "Đủ"}</TableCell>
-                      <TableCell className="text-right">
-                        <Button variant="outline" size="sm" onClick={e => { e.stopPropagation(); nav(`/proactive-dw/${d.id}`); }}>Mở</Button>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </section>
-          <SampleNote>Dữ liệu mẫu để minh họa. Tên người, tài khoản và số liệu đều là giả định.</SampleNote>
-        </>
-      )}
+          <div className="rounded-xl border border-border p-4">
+            <div className="text-xs text-muted-foreground">Việc chờ người trả lời</div>
+            <div className="mt-2 text-xl font-semibold font-display">{waiting}</div>
+            <div className="mt-1.5 text-[11.5px] text-muted-foreground">Trả lời DW ở Workspace</div>
+          </div>
+          <div className="rounded-xl border border-border p-4">
+            <div className="text-xs text-muted-foreground">KR đạt kỳ này</div>
+            {krs.length ? <div className="mt-2 text-xl font-semibold font-display">{krs.filter(k => k.ok).length} <span className="text-sm font-normal text-muted-foreground">/ {krs.length}</span></div>
+              : <div className="mt-2 text-base font-medium text-muted-foreground">Chưa có</div>}
+            <div className="mt-1.5 text-[11.5px] text-muted-foreground">Tổng các Proactive DW trong Space</div>
+          </div>
+          <div className="rounded-xl border border-border p-4">
+            <div className="text-xs text-muted-foreground">Tài khoản chờ IT cấp</div>
+            <div className="mt-2 text-xl font-semibold font-display">{pending}</div>
+            <div className="mt-1.5 text-[11.5px] text-muted-foreground">DW cần đủ tài khoản để làm việc chính thức</div>
+          </div>
+        </div>
+
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6 border-b border-border pb-3">
+          <div className="flex items-center gap-1 flex-wrap">
+            {TABS.map(t => (
+              <button key={t.id} onClick={() => setTab(t.id)}
+                className={`px-3 h-8 rounded-lg text-sm font-medium transition-base flex items-center gap-1.5 ${tab === t.id ? "bg-primary-soft text-primary" : "text-muted-foreground hover:bg-surface-muted"}`}>
+                {t.label}
+                {count(t.id) > 0 && <span className={`text-xs px-1.5 py-0.5 rounded-full ${tab === t.id ? "bg-primary/10 text-primary" : "bg-surface-sunken text-muted-foreground"}`}>{count(t.id)}</span>}
+              </button>
+            ))}
+          </div>
+          <div className="relative">
+            <HugeiconsIcon icon={Search01Icon} size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <input placeholder="Tìm Proactive DW…" value={search} onChange={e => setSearch(e.target.value)} aria-label="Tìm Proactive DW"
+              className="h-9 w-56 pl-8 pr-3 rounded-lg bg-surface-muted border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/30" />
+          </div>
+        </div>
+
+        {shown.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border py-10 flex flex-col items-center text-center gap-3">
+            <div className="text-sm text-muted-foreground">Không có Proactive DW nào khớp với bộ lọc</div>
+            <button type="button" onClick={() => { setTab("all"); setSearch(""); }} className="h-8 px-3 rounded-lg border border-border bg-surface hover:bg-surface-muted text-sm font-medium">Xem tất cả Proactive DW</button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{shown.map(d => <PdwCard key={d.id} d={d} />)}</div>
+        )}
+        <div className="mt-6"><SampleNote>Dữ liệu mẫu để minh họa. Tên người, tài khoản và số liệu đều là giả định.</SampleNote></div>
+      </>)}
     </div>
   );
 }

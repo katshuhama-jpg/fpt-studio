@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Analytics01Icon, ChevronLeftIcon, FlowCircleIcon, IdentityCardIcon, PencilEdit01Icon, SquareLock01Icon } from "@hugeicons/core-free-icons";
+import { PDW_EMOJI } from "@/pages/ProactiveDWList";
 import {
   Add01Icon, Alert02Icon, ArrowLeft01Icon, Clock01Icon, Delete02Icon, InformationCircleIcon, KanbanIcon, PauseIcon, PlayIcon,
   Search01Icon, Target02Icon, Tick02Icon,
@@ -17,14 +20,12 @@ import { Progress } from "@/components/ui/progress";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { AGENTS } from "@/components/configure/agentStore";
 import { Icon, SampleNote, Stat } from "@/components/proactive/parts";
 import { COLS, COL_LABEL, type ProactiveTask, type StepState } from "@/components/proactive/proactiveStore";
 import { CHAT_LABEL, missingOf, pdwStore, STATUS, usePdws, type Pdw } from "@/components/proactive/pdwStore";
 
-const TABS = [["board", "Bảng việc"], ["kpi", "Mục tiêu và KR"], ["profile", "Hồ sơ"], ["accounts", "Tài khoản"], ["corun", "Co-run"]] as const;
 const CORUNS = AGENTS.filter(a => a.kind === "process");
 
 const STEP_STATE: Record<StepState, { label: string; cls: string }> = {
@@ -36,80 +37,134 @@ const STEP_STATE: Record<StepState, { label: string; cls: string }> = {
 };
 const NOTE_TONE = { info: "bg-muted text-foreground", success: "bg-muted text-success", danger: "bg-muted text-destructive" } as const;
 
+const DOT = { official: "bg-[hsl(var(--success))]", trial: "bg-[hsl(var(--warning))]", paused: "bg-muted-foreground" } as const;
+/** Same shell as the Nhân sự số builder: top bar (back, name, centre tabs, actions) + 240px left nav. */
+const GROUPS = [
+  { id: "setup", label: "Thiết lập", icon: PencilEdit01Icon, items: [
+    { id: "profile", label: "Hồ sơ", icon: IdentityCardIcon }, { id: "accounts", label: "Tài khoản", icon: SquareLock01Icon }, { id: "corun", label: "Co-run", icon: FlowCircleIcon } ] },
+  { id: "track", label: "Theo dõi", icon: Analytics01Icon, items: [
+    { id: "board", label: "Bảng việc", icon: KanbanIcon }, { id: "kpi", label: "Mục tiêu và KR", icon: Target02Icon } ] },
+] as const;
+
 export default function ProactiveDWDetail() {
   const { id = "" } = useParams();
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
   const dw = usePdws().find(d => d.id === id);
   const tab = params.get("tab") ?? "board";
+  const group = GROUPS.find(g => g.items.some(i => i.id === tab)) ?? GROUPS[1];
+  const go = (t: string) => setParams({ tab: t }, { replace: true });
+
+  const back = (
+    <>
+      <button onClick={() => nav("/proactive-dw")} aria-label="Về danh sách Proactive DW" className="h-8 w-8 rounded-lg hover:bg-surface-muted flex items-center justify-center text-muted-foreground transition-base shrink-0">
+        <HugeiconsIcon icon={ChevronLeftIcon} size={16} />
+      </button>
+      <Link to="/proactive-dw" className="hidden xl:inline text-xs text-muted-foreground hover:text-foreground transition-base shrink-0">Proactive DW</Link>
+    </>
+  );
 
   if (!dw) {
     return (
-      <div className="p-12 flex flex-col items-center text-center gap-2">
-        <Icon icon={Search01Icon} size={24} className="text-muted-foreground" />
-        <div className="font-medium">Không tìm thấy DW này</div>
-        <div className="text-sm text-muted-foreground">DW có thể đã mất khi phiên làm việc được làm mới.</div>
-        <Button className="mt-2" onClick={() => nav("/proactive-dw")}>Về danh sách Proactive DW</Button>
+      <div className="flex flex-col h-full bg-background">
+        <div className="h-14 border-b border-border bg-surface flex items-center px-4 gap-3 shrink-0">{back}</div>
+        <div className="flex-1 flex flex-col items-center justify-center text-center px-6">
+          <p className="text-sm text-muted-foreground max-w-md mb-4">Không tìm thấy DW này. DW có thể đã mất khi phiên làm việc được làm mới.</p>
+          <Link to="/proactive-dw" className="h-9 px-4 rounded-lg border border-border bg-surface hover:bg-surface-muted text-sm font-medium transition-base flex items-center">Về danh sách Proactive DW</Link>
+        </div>
       </div>
     );
   }
   const missing = missingOf(dw);
   const paused = dw.status === "paused";
+  const waiting = dw.tasks.filter(t => t.col === "waiting").length;
+  const pendingAcc = dw.accounts.filter(a => a.state === "pending").length;
+  const count: Record<string, number> = { board: waiting, accounts: pendingAcc };
 
   return (
-    <div className="p-6 md:p-8 max-w-[1280px] mx-auto flex flex-col gap-6">
-      <div>
-        <Button variant="ghost" size="sm" className="-ml-3 text-muted-foreground" onClick={() => nav("/proactive-dw")}>
-          <Icon icon={ArrowLeft01Icon} /> Proactive DW
-        </Button>
-        <div className="flex flex-wrap items-start justify-between gap-4 mt-2">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight">{dw.name}</h1>
-              <span className={cn("chip", STATUS[dw.status].chip)}>{STATUS[dw.status].label}</span>
-            </div>
-            <p className="text-sm text-muted-foreground mt-1">{dw.title} - {dw.team} - Người quản lý: {dw.manager}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {dw.status === "trial" && (
-              <Button
-                disabled={missing.length > 0}
-                onClick={() => { pdwStore.makeOfficial(dw.id); toast.success(`${dw.name} đã làm việc chính thức`); }}
-              >
-                Kết thúc thử việc
-              </Button>
-            )}
-            <Button
-              variant="outline"
-              onClick={() => { pdwStore.togglePause(dw.id); toast.success(paused ? `Đã bật lại ${dw.name}` : `Đã tạm dừng ${dw.name}`); }}
-            >
-              <Icon icon={paused ? PlayIcon : PauseIcon} /> {paused ? "Bật lại" : "Tạm dừng"}
-            </Button>
+    <div className="flex flex-col h-full bg-background">
+      <div className="h-14 border-b border-border bg-surface flex items-center px-4 gap-3 shrink-0">
+        {back}
+        <span className="hidden xl:inline text-xs text-muted-foreground/50 shrink-0">/</span>
+        <div className="flex items-center gap-2 min-w-[140px] max-w-[320px] shrink">
+          <div className="w-7 h-7 rounded-md bg-surface-muted border border-border flex items-center justify-center text-base shrink-0">{PDW_EMOJI[dw.type] ?? "🤖"}</div>
+          <span className="font-semibold text-sm truncate">{dw.name}</span>
+        </div>
+
+        <div className="flex-1 flex items-center justify-center">
+          <div className="flex items-center gap-1">
+            {GROUPS.map(g => (
+              <button key={g.id} onClick={() => go(g.items[0].id)} title={g.label} aria-label={g.label}
+                style={{ paddingLeft: "10px", paddingRight: "10px", height: "32px", gap: "10px" }}
+                className={`rounded-lg text-sm font-medium flex items-center whitespace-nowrap shrink-0 transition-base ${group.id === g.id ? "bg-primary-soft text-primary" : "text-muted-foreground hover:text-foreground hover:bg-surface-muted"}`}>
+                <HugeiconsIcon icon={g.icon} size={18} className="shrink-0" /> <span className="hidden xl:inline">{g.label}</span>
+              </button>
+            ))}
           </div>
         </div>
-        {missing.length > 0 && (
-          <div className="bg-muted rounded-md p-3 mt-4 text-sm flex gap-2">
-            <Icon icon={Alert02Icon} className="text-warning mt-0.5" />
-            <p>Còn thiếu để DW làm việc chính thức: {missing.join(". ")}.</p>
-          </div>
-        )}
+
+        <div className="flex items-center gap-2">
+          <span className="hidden md:inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-surface-muted text-xs font-medium text-muted-foreground whitespace-nowrap" title={`Người quản lý: ${dw.manager}`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${DOT[dw.status]}`} /> {STATUS[dw.status].label}
+          </span>
+          <button onClick={() => { pdwStore.togglePause(dw.id); toast.success(paused ? `Đã bật lại ${dw.name}` : `Đã tạm dừng ${dw.name}`); }}
+            className="h-9 px-3 rounded-lg border border-border bg-surface hover:bg-surface-muted text-sm font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-base">
+            <HugeiconsIcon icon={paused ? PlayIcon : PauseIcon} size={14} /> {paused ? "Bật lại" : "Tạm dừng"}
+          </button>
+          {dw.status === "trial" && (
+            <button disabled={missing.length > 0} title={missing.length ? `Còn thiếu: ${missing.join(". ")}` : undefined}
+              onClick={() => { pdwStore.makeOfficial(dw.id); toast.success(`${dw.name} đã làm việc chính thức`); }}
+              className="btn-primary shrink-0 disabled:opacity-40 disabled:cursor-not-allowed">Kết thúc thử việc</button>
+          )}
+        </div>
       </div>
 
-      <Tabs value={tab} onValueChange={v => setParams({ tab: v }, { replace: true })}>
-        <div className="overflow-x-auto">
-          <TabsList className="h-9 w-fit rounded-lg bg-muted p-[3px]">
-            {TABS.map(([v, label]) => <TabsTrigger key={v} value={v} className="rounded-md h-full">{label}</TabsTrigger>)}
-          </TabsList>
+      <div className="flex flex-1 overflow-hidden">
+        <aside className="border-r border-border shrink-0 flex flex-col h-full w-[240px]" style={{ background: "hsl(var(--card))" }}>
+          <nav className="flex-1 min-h-0 overflow-y-auto px-2 pt-2 pb-1 flex flex-col" style={{ gap: "4px" }}>
+            {group.items.map(it => (
+              <button key={it.id} onClick={() => go(it.id)} style={{ height: "36px", fontSize: "14px" }}
+                className={`w-full flex items-center rounded-lg px-2.5 transition-base shrink-0 ${tab === it.id ? "bg-primary-soft text-primary font-medium" : "text-foreground hover:bg-surface-muted"}`}>
+                <HugeiconsIcon icon={it.icon} size={18} className="shrink-0" />
+                <span className="flex-1 text-left truncate ml-2.5">{it.label}</span>
+                {count[it.id] > 0 && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[hsl(var(--warning-soft))] text-[hsl(var(--warning-strong))] font-medium shrink-0">{count[it.id]}</span>}
+              </button>
+            ))}
+          </nav>
+          <div className="shrink-0 px-3 py-3 border-t border-border text-xs text-muted-foreground leading-relaxed">
+            <div className="font-medium text-foreground truncate">{dw.title}</div>
+            <div className="truncate">{dw.team}</div>
+            <div className="truncate">Quản lý: {dw.manager.split(" (")[0]}</div>
+          </div>
+        </aside>
+
+        <div className="flex-1 overflow-y-auto bg-background">
+          <div className="px-8 py-6 max-w-[1120px] mx-auto flex flex-col gap-6">
+            <div>
+              <h1 className="font-display text-xl font-semibold tracking-tight">{group.items.find(i => i.id === tab)?.label ?? "Bảng việc"}</h1>
+              <p className="text-sm text-muted-foreground mt-0.5">{SECTION_HINT[tab] ?? SECTION_HINT.board}</p>
+            </div>
+            {missing.length > 0 && (
+              <div className="bg-muted rounded-md p-3 text-sm flex gap-2">
+                <Icon icon={Alert02Icon} className="text-warning mt-0.5" />
+                <p>Còn thiếu để DW làm việc chính thức: {missing.join(". ")}.</p>
+              </div>
+            )}
+            {tab === "kpi" ? <Kpis dw={dw} /> : tab === "profile" ? <Profile dw={dw} /> : tab === "accounts" ? <Accounts dw={dw} /> : tab === "corun" ? <Coruns dw={dw} /> : <Board dw={dw} />}
+          </div>
         </div>
-        <TabsContent value="board" className="mt-6"><Board dw={dw} /></TabsContent>
-        <TabsContent value="kpi" className="mt-6"><Kpis dw={dw} /></TabsContent>
-        <TabsContent value="profile" className="mt-6"><Profile dw={dw} /></TabsContent>
-        <TabsContent value="accounts" className="mt-6"><Accounts dw={dw} /></TabsContent>
-        <TabsContent value="corun" className="mt-6"><Coruns dw={dw} /></TabsContent>
-      </Tabs>
+      </div>
     </div>
   );
 }
+
+const SECTION_HINT: Record<string, string> = {
+  board: "Việc DW đang làm, để giám sát. Giao việc và trả lời DW ở Workspace.",
+  kpi: "Mục tiêu của kỳ và các KR người quản lý dùng để đánh giá DW.",
+  profile: "Hồ sơ của DW và JD đã dùng để tạo.",
+  accounts: "Tài khoản chat để mọi người nhắn DW và tài khoản DW dùng để vào các hệ thống.",
+  corun: "Các Co-run trong Space mà DW làm theo.",
+};
 
 function Empty({ icon, title, text }: { icon: typeof KanbanIcon; title: string; text: string }) {
   return (

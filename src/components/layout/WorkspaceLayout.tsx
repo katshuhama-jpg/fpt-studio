@@ -158,7 +158,8 @@ export default function WorkspaceLayout() {
   });
   const inExternalAgentDetail = /^\/external-agents\/(?!guides(?:\/|$))[^/]+\/?$/.test(loc.pathname);
   const inWorkforceCanvas = /^\/workforce\/[^/]+\/?$/.test(loc.pathname);
-  const inAgentBuilder = loc.pathname.startsWith("/agents/") || inExternalAgentDetail || inWorkforceCanvas;
+  const inProactiveDetail = /^\/proactive-dw\/(?!new$)[^/]+$/.test(loc.pathname);
+  const inAgentBuilder = loc.pathname.startsWith("/agents/") || inExternalAgentDetail || inWorkforceCanvas || inProactiveDetail;
   const inOrganization = loc.pathname.startsWith("/organization");
   const handleSignOut = () => {
     clearUser();
