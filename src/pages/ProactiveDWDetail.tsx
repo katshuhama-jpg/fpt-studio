@@ -5,7 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Analytics01Icon, ChevronLeftIcon, FlowCircleIcon, IdentityCardIcon, PencilEdit01Icon, SquareLock01Icon } from "@hugeicons/core-free-icons";
 import { PDW_EMOJI } from "@/pages/ProactiveDWList";
 import {
-  Add01Icon, Alert02Icon, ArrowLeft01Icon, Clock01Icon, Delete02Icon, InformationCircleIcon, KanbanIcon, PauseIcon, PlayIcon,
+  Add01Icon, Alert02Icon, ArrowDown01Icon, ArrowLeft01Icon, ArrowRight01Icon, CheckmarkCircle02Icon, CircleIcon, Loading03Icon, Clock01Icon, Delete02Icon, InformationCircleIcon, KanbanIcon, PauseIcon, PlayIcon,
   Search01Icon, Target02Icon, Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import {
@@ -16,14 +16,13 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Progress } from "@/components/ui/progress";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { AGENTS } from "@/components/configure/agentStore";
 import { Icon, SampleNote, Stat } from "@/components/proactive/parts";
-import { COLS, COL_LABEL, type ProactiveTask, type StepState } from "@/components/proactive/proactiveStore";
+import { type ProactiveTask, type StepState, type TaskCol } from "@/components/proactive/proactiveStore";
 import { CHAT_LABEL, missingOf, pdwStore, STATUS, usePdws, type Pdw } from "@/components/proactive/pdwStore";
 
 const CORUNS = AGENTS.filter(a => a.kind === "process");
@@ -179,28 +178,35 @@ function Empty({ icon, title, text }: { icon: typeof KanbanIcon; title: string; 
 /* ---------- Bảng việc ---------- */
 function Board({ dw }: { dw: Pdw }) {
   const [openId, setOpenId] = useState<string | null>(null);
+  const [closed, setClosed] = useState<TaskCol[]>(["done", "stopped"]);
   const open = dw.tasks.find(t => t.id === openId) ?? null;
   if (!dw.tasks.length) {
-    return <Empty icon={KanbanIcon} title="Chưa có việc nào trên Bảng việc" text="Khi DW tự bắt đầu hoặc được giao việc ở Workspace, mỗi việc hiện thành một thẻ ở đây. Dữ liệu mẫu đầy đủ có ở Scrum Master DW." />;
+    return <Empty icon={KanbanIcon} title="Chưa có việc nào trên Bảng việc" text="Khi DW tự bắt đầu hoặc được giao việc ở Workspace, mỗi việc hiện thành một dòng ở đây. Dữ liệu mẫu đầy đủ có ở Scrum Master DW." />;
   }
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Stat label="Việc hôm nay" value={dw.tasks.length} />
         <Stat label="DW tự bắt đầu" value={dw.tasks.filter(t => t.selfStarted).length} hint={`Trên ${dw.tasks.length} việc`} />
-        <Stat label="Chờ người" value={dw.tasks.filter(t => t.col === "waiting").length} />
-        <Stat label="Xong" value={dw.tasks.filter(t => t.col === "done").length} />
+        <Stat label="Waiting on people" value={dw.tasks.filter(t => t.col === "waiting").length} />
+        <Stat label="Resolved" value={dw.tasks.filter(t => t.col === "done").length} />
       </div>
-      <div className="grid gap-4 md:grid-cols-3 xl:grid-cols-5">
-        {COLS.map(col => {
+      <div className="flex flex-col gap-2">
+        {GROUPS_ORDER.map(col => {
           const tasks = dw.tasks.filter(t => t.col === col);
+          if (!tasks.length) return null;
+          const isOpen = !closed.includes(col);
           return (
-            <section key={col} className="bg-muted rounded-lg p-2 flex flex-col gap-2 min-h-32" aria-label={COL_LABEL[col]}>
-              <div className="flex items-center justify-between px-2 pt-1">
-                <h2 className="text-sm font-medium">{COL_LABEL[col]}</h2>
-                <span className="text-sm text-muted-foreground tabular-nums">{tasks.length}</span>
-              </div>
-              {tasks.map(t => <TaskCard key={t.id} task={t} onOpen={() => setOpenId(t.id)} />)}
+            <section key={col} aria-label={GROUP_LABEL[col]}>
+              <button
+                type="button" aria-expanded={isOpen}
+                onClick={() => setClosed(c => (isOpen ? [...c, col] : c.filter(x => x !== col)))}
+                className="flex items-center gap-1 h-9 px-2 rounded-md text-sm text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              >
+                <span>{GROUP_LABEL[col]}</span><span aria-hidden>·</span><span className="tabular-nums">{tasks.length}</span>
+                <Icon icon={isOpen ? ArrowDown01Icon : ArrowRight01Icon} />
+              </button>
+              {isOpen && <div className="flex flex-col">{tasks.map(t => <TaskRow key={t.id} task={t} onOpen={() => setOpenId(t.id)} />)}</div>}
             </section>
           );
         })}
@@ -213,23 +219,35 @@ function Board({ dw }: { dw: Pdw }) {
   );
 }
 
-function TaskCard({ task, onOpen }: { task: ProactiveTask; onOpen: () => void }) {
+const GROUPS_ORDER: TaskCol[] = ["waiting", "doing", "new", "done", "stopped"];
+const GROUP_LABEL: Record<TaskCol, string> = { waiting: "Waiting on people", doing: "Working", new: "Idle", done: "Resolved", stopped: "Stopped" };
+const GROUP_ICON: Record<TaskCol, { icon: typeof KanbanIcon; cls: string }> = {
+  waiting: { icon: Clock01Icon, cls: "text-warning" }, doing: { icon: Loading03Icon, cls: "text-primary" },
+  new: { icon: CircleIcon, cls: "text-muted-foreground" }, done: { icon: CheckmarkCircle02Icon, cls: "text-muted-foreground" },
+  stopped: { icon: PauseIcon, cls: "text-muted-foreground" },
+};
+
+function TaskRow({ task, onOpen }: { task: ProactiveTask; onOpen: () => void }) {
   const done = task.steps.filter(s => s.state === "done").length;
+  const g = GROUP_ICON[task.col];
+  const line = task.ask ? `DW đang hỏi ${task.ask.who.split(" (")[0]}: ${task.ask.question}` : task.meta;
   return (
     <button
       type="button" onClick={onOpen}
-      className="bg-card text-card-foreground border rounded-lg p-3 text-left flex flex-col gap-2 hover:border-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="flex items-start gap-3 px-2 py-3 rounded-md text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
-      <span className={cn("chip w-fit", task.selfStarted ? "chip-primary" : "chip-muted")}>{task.selfStarted ? "DW tự bắt đầu" : "Được giao"}</span>
-      <span className="text-sm font-medium">{task.title}</span>
-      <span className="text-sm text-muted-foreground">{task.meta}</span>
-      {task.steps.length > 0 && (
+      <Icon icon={g.icon} className={cn("mt-0.5 shrink-0", g.cls)} />
+      <span className="min-w-0 flex-1 flex flex-col gap-1">
         <span className="flex items-center gap-2">
-          <Progress value={(done / task.steps.length) * 100} className="h-1" />
-          <span className="text-sm text-muted-foreground tabular-nums whitespace-nowrap">{done}/{task.steps.length}</span>
+          <span className={cn("text-sm truncate", task.col === "done" || task.col === "stopped" ? "text-muted-foreground" : "font-medium")}>{task.title}</span>
+          {task.selfStarted && <span className="chip chip-primary shrink-0">DW tự bắt đầu</span>}
+          {task.badge && <span className={cn("chip shrink-0", task.badge.tone === "danger" ? "chip-danger" : "chip-warning")}>{task.badge.text}</span>}
         </span>
+        {task.col !== "done" && task.col !== "stopped" && <span className="text-sm text-muted-foreground truncate">{line}</span>}
+      </span>
+      {task.steps.length > 0 && task.col !== "done" && (
+        <span className="text-sm text-muted-foreground tabular-nums whitespace-nowrap">{done}/{task.steps.length} bước</span>
       )}
-      {task.badge && <span className={cn("chip w-fit", task.badge.tone === "danger" ? "chip-danger" : "chip-warning")}>{task.badge.text}</span>}
     </button>
   );
 }
@@ -239,7 +257,7 @@ function TaskDetail({ task }: { task: ProactiveTask }) {
     <div className="flex flex-col gap-6">
       <SheetHeader>
         <SheetTitle>{task.title}</SheetTitle>
-        <SheetDescription>{COL_LABEL[task.col]} - {task.meta}</SheetDescription>
+        <SheetDescription>{GROUP_LABEL[task.col]} - {task.meta}</SheetDescription>
       </SheetHeader>
       <dl className="grid grid-cols-[120px_1fr] gap-y-2 text-sm">
         <dt className="text-muted-foreground">Bắt đầu vì</dt><dd>{task.how}</dd>
