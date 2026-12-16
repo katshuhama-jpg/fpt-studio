@@ -21,6 +21,23 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .app{position:absolute;inset:0;display:none}
 .app.on{display:grid;animation:fade .35s ease}
 @keyframes fade{from{opacity:0}to{opacity:1}}
+/* Trang lót use case */
+.uc{position:absolute;inset:0;z-index:60;background:#101828;color:#fff;display:none;place-items:center}
+.uc.on{display:grid;animation:fade .3s ease}
+.uc .box{width:min(880px,86%)}
+.uc .k{font-size:15px;font-weight:600;color:#9db0ff}
+.uc h2{margin:8px 0 26px;font-size:40px;line-height:1.15;font-weight:700}
+.uc .r{display:grid;grid-template-columns:190px 1fr;gap:18px;padding:16px 0;border-top:1px solid #1d2939;font-size:19px;line-height:1.5;animation:up .45s ease both}
+.uc .r:nth-of-type(2){animation-delay:.15s}.uc .r:nth-of-type(3){animation-delay:.3s}.uc .r:nth-of-type(4){animation-delay:.45s}
+.uc .r b{color:#9db0ff;font-weight:600}
+.uc .r.pro{background:#16205c;border-top:0;border-radius:10px;padding:16px 18px;margin:0 -18px}
+.uc .r.pro b{color:#fff}
+.uc .chs{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.uc .chs span{height:32px;padding:0 12px;border-radius:8px;background:#1d2939;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
+.uc .chs svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.uc .chs i{color:#9db0ff;display:flex}
+.uc .go{margin-top:28px;height:44px;padding:0 22px;border-radius:8px;background:#fff;color:#101828;font-weight:600;font-size:16px}
+.uc .go:focus-visible{outline:3px solid #9db0ff;outline-offset:2px}
 /* Màn chuyển kênh */
 .sw{position:absolute;inset:0;z-index:50;background:#101828;color:#fff;display:none;place-items:center;text-align:center}
 .sw.on{display:grid;animation:fade .3s ease}
@@ -233,6 +250,7 @@ i[data-i] svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:
 <div class="desk">
   <div class="cap"><span class="pl" id="capP">EOS Workspace</span><span class="tm" id="capT">09:00</span><span class="ds" id="capD">Anh Dũng giao việc cho Mua hàng DW bằng một câu chat</span><span class="sp"></span><button class="next hide" id="next"></button></div>
   <div class="win">
+    <div class="uc" id="uc" role="dialog" aria-labelledby="ucT"><div class="box"><div class="k" id="ucK"></div><h2 id="ucT"></h2><div class="r"><b>DW làm gì</b><span id="ucD"></span></div><div class="r pro"><b>Proactive ở đâu</b><span id="ucP"></span></div><div class="r"><b>Kênh</b><span class="chs" id="ucC"></span></div><button class="go" id="ucgo">Xem use case ›</button></div></div>
     <div class="sw" id="sw" role="status" aria-live="polite"><div><div class="k">DW chuyển kênh</div><div class="row"><span class="ch" id="swF"></span><span class="ar"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg></span><span class="ch to" id="swT"></span></div><div class="t" id="swTm"></div><div class="d" id="swD"></div></div></div>
     <!-- EOS Workspace -->
     <div class="app on" id="ws">
@@ -327,6 +345,22 @@ const NAME = { ws: "EOS Workspace", teams: "Microsoft Teams", fchat: "FPT Chat",
 const CHI = { ws: "panel", teams: "users", fchat: "chat", outlook: "mail" };
 const chip = a => `<svg viewBox="0 0 24 24">${IC[CHI[a]]}</svg>${NAME[a]}`;
 let cur = "ws";
+// Trang lót trước mỗi use case: Nói rõ use case, DW làm gì, Proactive ở đâu, diễn ra trên kênh nào.
+const UC = [
+  { t: "Giao việc bằng một câu chat", d: "Tự lập kế hoạch 7 bước, đánh dấu bước cần người duyệt và chạy ngay các bước không cần duyệt.", p: "Người dùng chỉ giao mục tiêu. DW tự chia bước, tự quyết bước nào được làm ngay.", c: ["ws"] },
+  { t: "DW thiếu thông tin để làm tiếp", d: "Hỏi đúng một câu, kèm lựa chọn trả lời nhanh. Các bước khác vẫn chạy.", p: "DW tự nhận ra mình thiếu gì và hỏi ngay, không đoán và không dừng cả việc.", c: ["ws"] },
+  { t: "Hết thời gian chờ duyệt (SLA)", d: "Nhắc người duyệt qua kênh khác: Teams, rồi FPT Chat. Được duyệt là gửi email ngay.", p: "DW tự theo dõi thời hạn và tự đổi kênh để nhắc, không ai phải nhắc DW.", c: ["ws", "teams", "fchat", "outlook"] },
+  { t: "Báo cáo theo kế hoạch", d: "Đến 11:00 gửi tiến độ vào nhóm Teams: Đã xong gì, đang làm gì, tiếp theo là gì.", p: "Báo cáo đến đúng giờ đã ghi trong kế hoạch, không cần ai hỏi.", c: ["teams"] },
+  { t: "Báo cáo khi có sự cố", d: "Báo ngay vào nhóm, kèm ảnh hưởng, việc đã làm và điều cần người quyết.", p: "DW tự phát hiện sự cố từ email trả lời và xử lý phần được phép trước khi báo.", c: ["teams"] },
+];
+const ARW = '<i><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg></i>';
+function ucard(i) {
+  const u = UC[i];
+  $("#ucK").textContent = `Use case ${i + 1} trên ${UC.length}`; $("#ucT").textContent = u.t; $("#ucD").textContent = u.d; $("#ucP").textContent = u.p;
+  $("#ucC").innerHTML = u.c.map(a => `<span>${chip(a)}</span>`).join(ARW);
+  $("#uc").classList.add("on"); $("#ucgo").focus();
+  return new Promise(r => { $("#ucgo").onclick = () => { $("#uc").classList.remove("on"); r(); }; });
+}
 // Mỗi lần câu chuyện sang kênh khác, hiện một màn chuyển để người xem biết DW đã đổi kênh.
 async function scene(app, time, desc) {
   if (app !== cur) {
@@ -380,6 +414,7 @@ async function send() {
   wsay("Em nhận việc. Em đã lập kế hoạch <b>7 bước</b> ở khung bên phải. Bước 4 gửi thư ra ngoài công ty nên <b>cần anh duyệt</b>. Các bước còn lại em chạy luôn.", false, "09:01");
   plan(); await wait(900);
   set(0, "run"); await wait(1100); set(0, "done", "Xong 09:01"); set(1, "run"); await wait(1200); set(1, "done", "Tồn kho đủ dùng đến 18/12"); set(2, "run"); await wait(900);
+  await ucard(1);
   await typing(700);
   const q = wsay(`Em cần thêm một thông tin để soạn email: Kho cần đủ hàng muộn nhất ngày nào?<div class="opts"><button class="pri" id="q1">Thứ Sáu 18/12</button><button id="q2">Thứ Hai 21/12</button></div>`, false, "09:02");
   steps[2].note = "Đang chờ thêm thông tin"; plan();
@@ -409,6 +444,7 @@ function tpost(html, time) {
   $("#tposts").appendChild(p); $("#tposts").scrollTop = 1e6;
 }
 async function toTeamsRemind() {
+  await ucard(2);
   await scene("teams", "09:34", "Hết 30 phút chờ trên Workspace, DW chuyển sang Teams để nhắc"); tconv(false); await wait(900);
   tpost(`<p>Anh Dũng ơi, em nhắc một việc đang chờ anh duyệt trên Workspace từ 09:04.</p><div class="tcard"><h4>Chờ duyệt: Gửi email cho Công ty Minh Phát</h4><dl><dt>Việc</dt><dd>Theo đơn PO-2291 đến khi có ngày giao</dd><dt>Bước</dt><dd>4 trên 7, các bước không cần duyệt đã chạy xong</dd><dt>Nếu chậm</dt><dd>Nhà cung cấp có ít thời gian trả lời trước 14:00</dd></dl><div class="act"><span class="pri">Duyệt gửi</span><span>Xem nội dung</span><span>Mở Workspace</span></div></div>`, "09:34");
   offer("Thêm 30 phút, vẫn chưa có trả lời", toFchat);
@@ -438,12 +474,14 @@ async function approve(where) {
 }
 async function toOutlook() { await scene("outlook", "10:05", "Bước 4 chạy ngay sau khi được duyệt: Email đã gửi nhà cung cấp"); offer("11:00, đến giờ báo cáo theo kế hoạch", toReport); }
 async function toReport() {
+  await ucard(3);
   await scene("teams", "11:00", "DW tự báo cáo tiến độ theo kế hoạch, không cần ai hỏi"); tconv(true); await wait(900);
   tpost(`<p>Báo cáo 11:00 việc theo đơn PO-2291 ạ.</p><div class="tcard"><h4>Tiến độ: 5 trên 7 bước xong</h4><ul><li>Đã xong: Đọc đơn, kiểm tra tồn kho, soạn và gửi email, báo kho lịch dự kiến.</li><li>Đang làm: Chờ Minh Phát trả lời, hạn 14:00.</li><li>Tiếp theo: Nếu quá 14:00 chưa có trả lời, em nhắc lần 2 và báo anh Dũng.</li></ul><div class="act"><span>Xem kế hoạch</span><span>Xem email</span></div></div>`, "11:00");
   set(6, "run", "Đã báo cáo 11:00");
   offer("11:40, nhà cung cấp trả lời và có sự cố", toIncident);
 }
 async function toIncident() {
+  await ucard(4);
   await scene("teams", "11:40", "Có sự cố, DW báo ngay kèm việc đã làm và điều cần quyết"); await wait(900);
   tpost(`<p>Cả nhà lưu ý, có sự cố với đơn PO-2291.</p><div class="tcard red"><h4>Sự cố: Nhà cung cấp chỉ giao được 180 trên 240 bộ ngày 18/12</h4><dl><dt>Nguồn</dt><dd>Email trả lời của Minh Phát lúc 11:36</dd><dt>Ảnh hưởng</dt><dd>Thiếu 60 bộ cho lệnh lắp ráp tuần 51. 60 bộ còn lại về ngày 23/12</dd><dt>Em đã làm</dt><dd>Báo kho số lượng mới. Hỏi giá 2 nhà cung cấp dự phòng cho 60 bộ</dd><dt>Cần quyết</dt><dd>Anh Dũng chọn: Chờ đến 23/12 hay mua 60 bộ từ nhà cung cấp dự phòng</dd></dl><div class="act"><span class="pri">Chờ đến 23/12</span><span>Mua từ nhà cung cấp dự phòng</span><span>Xem email</span></div></div>`, "11:40");
   set(5, "done", "Minh Phát trả lời 11:36"); set(6, "wait", "Đã báo sự cố 11:40, chờ anh Dũng quyết");
@@ -455,6 +493,7 @@ async function toWsEnd() {
   wsay("Sự cố: Minh Phát chỉ giao được 180 trên 240 bộ ngày 18/12. Em đã báo nhóm trên Teams và đang chờ anh quyết: Chờ đến 23/12 hay mua 60 bộ từ nhà cung cấp dự phòng.", false, "11:40");
   $("#wcnt").classList.add("show");
 }
+ucard(0);
 </script>
 </body>
 </html>
