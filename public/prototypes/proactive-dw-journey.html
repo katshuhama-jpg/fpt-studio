@@ -94,6 +94,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .st .ic{width:22px;height:22px;border-radius:50%;border:2px solid #d1d5db;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff}
 .st.done .ic{background:#16a34a;border-color:#16a34a}.st.run .ic{border-color:#203bdc;border-top-color:transparent;animation:spin .8s linear infinite}
 .st.wait .ic{background:#f59e0b;border-color:#f59e0b}
+.st.skip{border-color:#f87171;background:#fef2f2}.st.skip .ic{background:#dc2626;border-color:#dc2626}
 @keyframes spin{to{transform:rotate(360deg)}}
 .st .nm{font-weight:500;line-height:1.4}
 .st .mt{display:flex;gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap}
@@ -348,7 +349,8 @@ let cur = "ws";
 // Trang lót trước mỗi use case: Nói rõ use case, DW làm gì, Proactive ở đâu, diễn ra trên kênh nào.
 const UC = [
   { t: "Giao việc bằng một câu chat", d: "Tự lập kế hoạch 7 bước, đánh dấu bước cần người duyệt và chạy ngay các bước không cần duyệt.", p: "Người dùng chỉ giao mục tiêu. DW tự chia bước, tự quyết bước nào được làm ngay.", c: ["ws"] },
-  { t: "DW thiếu thông tin để làm tiếp", d: "Hỏi đúng một câu, kèm lựa chọn trả lời nhanh. Các bước khác vẫn chạy.", p: "DW tự nhận ra mình thiếu gì và hỏi ngay, không đoán và không dừng cả việc.", c: ["ws"] },
+  { t: "Một bước gọi công cụ bị lỗi", d: "Thử lại, vẫn lỗi thì tạm bỏ qua bước đó, làm bước sau nếu bước sau không cần kết quả của nó, rồi tự thử lại.", p: "Một bước lỗi không làm dừng cả việc. DW tự xét bước nào phụ thuộc bước nào để đi tiếp.", c: ["ws"] },
+  { t: "Một bước phải chờ người duyệt", d: "Để bước đó chờ, chuyển sang làm bước khác không phụ thuộc. Có duyệt thì quay lại làm tiếp.", p: "DW không ngồi chờ. Tự chọn việc làm được ngay để không mất thời gian.", c: ["ws"] },
   { t: "Hết thời gian chờ duyệt (SLA)", d: "Nhắc người duyệt qua kênh khác: Teams, rồi FPT Chat. Được duyệt là gửi email ngay.", p: "DW tự theo dõi thời hạn và tự đổi kênh để nhắc, không ai phải nhắc DW.", c: ["ws", "teams", "fchat", "outlook"] },
   { t: "Báo cáo theo kế hoạch", d: "Đến 11:00 gửi tiến độ vào nhóm Teams: Đã xong gì, đang làm gì, tiếp theo là gì.", p: "Báo cáo đến đúng giờ đã ghi trong kế hoạch, không cần ai hỏi.", c: ["teams"] },
   { t: "Báo cáo khi có sự cố", d: "Báo ngay vào nhóm, kèm ảnh hưởng, việc đã làm và điều cần người quyết.", p: "DW tự phát hiện sự cố từ email trả lời và xử lý phần được phép trước khi báo.", c: ["teams"] },
@@ -390,12 +392,12 @@ const steps = [
   { n: "Báo kho lịch nhận hàng dự kiến", need: false }, { n: "Theo dõi trả lời, nhắc khi quá hạn", need: false },
   { n: "Báo cáo nhóm lúc 11:00 và khi có sự cố", need: false },
 ].map(s => ({ ...s, state: "todo", note: "" }));
-const SX = { todo: "Chưa chạy", run: "Đang chạy", done: "Xong", wait: "Chờ anh Dũng duyệt" };
+const SX = { todo: "Chưa chạy", run: "Đang chạy", done: "Xong", wait: "Chờ anh Dũng duyệt", skip: "Tạm bỏ qua" };
 function plan() {
   const d = steps.filter(s => s.state === "done").length;
   $("#plan").innerHTML = `<p class="sub">Việc: Theo đơn PO-2291 đến khi có ngày giao. DW tự lập ${steps.length} bước. Bước có nhãn "Cần duyệt" chỉ chạy khi có người duyệt.</p>
     <b>${d}/${steps.length} bước xong</b><div class="prog"><i style="width:${d / steps.length * 100}%"></i></div>` +
-    steps.map((s, i) => `<div class="st ${s.state}"><span class="ic">${s.state === "done" ? "✓" : s.state === "wait" ? "!" : ""}</span><div><div class="nm">${i + 1}. ${s.n}</div>
+    steps.map((s, i) => `<div class="st ${s.state}"><span class="ic">${s.state === "done" ? "✓" : s.state === "wait" ? "!" : s.state === "skip" ? "↷" : ""}</span><div><div class="nm">${i + 1}. ${s.n}</div>
       <div class="mt"><span class="chipx ${s.need ? "w" : "m"}">${s.need ? "Cần duyệt" : "Tự làm"}</span><span class="sx">${s.note || SX[s.state]}</span></div></div></div>`).join("");
 }
 function set(i, state, note) { steps[i].state = state; steps[i].note = note || ""; plan(); }
@@ -413,8 +415,11 @@ async function send() {
   wsay(v, true, "09:00"); await typing(1100);
   wsay("Em nhận việc. Em đã lập kế hoạch <b>7 bước</b> ở khung bên phải. Bước 4 gửi thư ra ngoài công ty nên <b>cần anh duyệt</b>. Các bước còn lại em chạy luôn.", false, "09:01");
   plan(); await wait(900);
-  set(0, "run"); await wait(1100); set(0, "done", "Xong 09:01"); set(1, "run"); await wait(1200); set(1, "done", "Tồn kho đủ dùng đến 18/12"); set(2, "run"); await wait(900);
+  set(0, "run"); await wait(1100); set(0, "done", "Xong 09:01"); await wait(600);
   await ucard(1);
+  set(1, "run"); await wait(1500); set(1, "skip", "Hệ thống kho lỗi 2 lần. Tạm bỏ qua, thử lại 09:05");
+  wsay("Bước 2 gọi hệ thống kho bị lỗi, em đã thử 2 lần. Bước 3 không cần kết quả tồn kho nên em <b>bỏ qua bước 2 để làm tiếp</b> và sẽ thử lại lúc 09:05.", false, "09:02");
+  await wait(1200); set(2, "run"); await wait(900);
   await typing(700);
   const q = wsay(`Em cần thêm một thông tin để soạn email: Kho cần đủ hàng muộn nhất ngày nào?<div class="opts"><button class="pri" id="q1">Thứ Sáu 18/12</button><button id="q2">Thứ Hai 21/12</button></div>`, false, "09:02");
   steps[2].note = "Đang chờ thêm thông tin"; plan();
@@ -424,11 +429,15 @@ $("#wsend").onclick = send; $("#wmsg").addEventListener("keydown", e => e.key ==
 async function answer(day, q) {
   q.querySelectorAll("button").forEach(b => b.disabled = true);
   wsay(day, true, "09:03"); await typing(900);
-  set(2, "done", "Xong 09:04"); set(3, "wait");
+  set(2, "done", "Xong 09:04"); await wait(900);
+  await ucard(2);
+  set(3, "wait");
   const m = wsay(`Em soạn xong email. Bước 4 cần anh duyệt trước khi em gửi:<div class="draft"><b>Gửi: mua-ban@minhphat.example - Xác nhận ngày giao đơn PO-2291</b>Kho bên em cần đủ 240 bộ muộn nhất ${day}. Nhờ anh chị xác nhận ngày giao và số lượng trước 14:00 hôm nay.</div><div class="opts"><button class="pri" id="apv">Duyệt gửi</button><button>Sửa nội dung</button></div>`, false, "09:04");
   $("#wcnt").classList.add("show"); await wait(1000);
   set(4, "run"); await wait(1300); set(4, "done", "Đã báo kho 09:05");
-  wsay("Trong lúc chờ anh duyệt, em đã làm xong bước 5: Báo kho lịch nhận hàng dự kiến 18/12.", false, "09:05");
+  wsay("Bước 5 không phụ thuộc bước 4 nên em <b>không chờ mà làm luôn</b>: Đã báo kho lịch nhận hàng dự kiến 18/12.", false, "09:05");
+  await wait(1200); set(1, "run"); await wait(1300); set(1, "done", "Thử lại 09:05 thành công. Tồn kho đủ đến 18/12");
+  wsay("Em thử lại bước 2 và đã lấy được tồn kho: Đủ dùng đến 18/12.", false, "09:05");
   m.querySelector("#apv").onclick = () => approve("ws");
   offer("30 phút sau, anh Dũng chưa duyệt", toTeamsRemind);
 }
@@ -444,7 +453,7 @@ function tpost(html, time) {
   $("#tposts").appendChild(p); $("#tposts").scrollTop = 1e6;
 }
 async function toTeamsRemind() {
-  await ucard(2);
+  await ucard(3);
   await scene("teams", "09:34", "Hết 30 phút chờ trên Workspace, DW chuyển sang Teams để nhắc"); tconv(false); await wait(900);
   tpost(`<p>Anh Dũng ơi, em nhắc một việc đang chờ anh duyệt trên Workspace từ 09:04.</p><div class="tcard"><h4>Chờ duyệt: Gửi email cho Công ty Minh Phát</h4><dl><dt>Việc</dt><dd>Theo đơn PO-2291 đến khi có ngày giao</dd><dt>Bước</dt><dd>4 trên 7, các bước không cần duyệt đã chạy xong</dd><dt>Nếu chậm</dt><dd>Nhà cung cấp có ít thời gian trả lời trước 14:00</dd></dl><div class="act"><span class="pri">Duyệt gửi</span><span>Xem nội dung</span><span>Mở Workspace</span></div></div>`, "09:34");
   offer("Thêm 30 phút, vẫn chưa có trả lời", toFchat);
@@ -474,14 +483,14 @@ async function approve(where) {
 }
 async function toOutlook() { await scene("outlook", "10:05", "Bước 4 chạy ngay sau khi được duyệt: Email đã gửi nhà cung cấp"); offer("11:00, đến giờ báo cáo theo kế hoạch", toReport); }
 async function toReport() {
-  await ucard(3);
+  await ucard(4);
   await scene("teams", "11:00", "DW tự báo cáo tiến độ theo kế hoạch, không cần ai hỏi"); tconv(true); await wait(900);
   tpost(`<p>Báo cáo 11:00 việc theo đơn PO-2291 ạ.</p><div class="tcard"><h4>Tiến độ: 5 trên 7 bước xong</h4><ul><li>Đã xong: Đọc đơn, kiểm tra tồn kho, soạn và gửi email, báo kho lịch dự kiến.</li><li>Đang làm: Chờ Minh Phát trả lời, hạn 14:00.</li><li>Tiếp theo: Nếu quá 14:00 chưa có trả lời, em nhắc lần 2 và báo anh Dũng.</li></ul><div class="act"><span>Xem kế hoạch</span><span>Xem email</span></div></div>`, "11:00");
   set(6, "run", "Đã báo cáo 11:00");
   offer("11:40, nhà cung cấp trả lời và có sự cố", toIncident);
 }
 async function toIncident() {
-  await ucard(4);
+  await ucard(5);
   await scene("teams", "11:40", "Có sự cố, DW báo ngay kèm việc đã làm và điều cần quyết"); await wait(900);
   tpost(`<p>Cả nhà lưu ý, có sự cố với đơn PO-2291.</p><div class="tcard red"><h4>Sự cố: Nhà cung cấp chỉ giao được 180 trên 240 bộ ngày 18/12</h4><dl><dt>Nguồn</dt><dd>Email trả lời của Minh Phát lúc 11:36</dd><dt>Ảnh hưởng</dt><dd>Thiếu 60 bộ cho lệnh lắp ráp tuần 51. 60 bộ còn lại về ngày 23/12</dd><dt>Em đã làm</dt><dd>Báo kho số lượng mới. Hỏi giá 2 nhà cung cấp dự phòng cho 60 bộ</dd><dt>Cần quyết</dt><dd>Anh Dũng chọn: Chờ đến 23/12 hay mua 60 bộ từ nhà cung cấp dự phòng</dd></dl><div class="act"><span class="pri">Chờ đến 23/12</span><span>Mua từ nhà cung cấp dự phòng</span><span>Xem email</span></div></div>`, "11:40");
   set(5, "done", "Minh Phát trả lời 11:36"); set(6, "wait", "Đã báo sự cố 11:40, chờ anh Dũng quyết");
