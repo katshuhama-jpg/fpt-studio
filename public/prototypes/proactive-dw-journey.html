@@ -21,6 +21,18 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .app{position:absolute;inset:0;display:none}
 .app.on{display:grid;animation:fade .35s ease}
 @keyframes fade{from{opacity:0}to{opacity:1}}
+/* Màn chuyển kênh */
+.sw{position:absolute;inset:0;z-index:50;background:#101828;color:#fff;display:none;place-items:center;text-align:center}
+.sw.on{display:grid;animation:fade .3s ease}
+.sw.out{opacity:0;transition:opacity .3s ease}
+.sw .k{font-size:15px;font-weight:600;color:#9db0ff;margin-bottom:22px}
+.sw .row{display:flex;align-items:center;justify-content:center;gap:22px}
+.sw .ch{height:64px;padding:0 28px;border-radius:14px;display:flex;align-items:center;gap:12px;font-size:24px;font-weight:600;background:#1d2939;color:#98a2b3}
+.sw .ch.to{background:#203bdc;color:#fff;animation:up .45s .35s ease both}
+.sw .ch svg,.sw .ar svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sw .ar{color:#9db0ff;display:flex}.sw .ar svg{width:34px;height:34px}
+.sw .t{margin-top:28px;font-size:40px;font-weight:700;font-variant-numeric:tabular-nums}
+.sw .d{margin-top:10px;font-size:18px;color:#c9d1e4;max-width:760px}
 @keyframes up{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
 .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:13px;color:#fff;flex:none}
 .av.dw{background:#203bdc}.av.me{background:#8a8886}.av.sm{width:28px;height:28px;font-size:11px}
@@ -221,6 +233,7 @@ i[data-i] svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:
 <div class="desk">
   <div class="cap"><span class="pl" id="capP">EOS Workspace</span><span class="tm" id="capT">09:00</span><span class="ds" id="capD">Anh Dũng giao việc cho Mua hàng DW bằng một câu chat</span><span class="sp"></span><button class="next hide" id="next"></button></div>
   <div class="win">
+    <div class="sw" id="sw" role="status" aria-live="polite"><div><div class="k">DW chuyển kênh</div><div class="row"><span class="ch" id="swF"></span><span class="ar"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg></span><span class="ch to" id="swT"></span></div><div class="t" id="swTm"></div><div class="d" id="swD"></div></div></div>
     <!-- EOS Workspace -->
     <div class="app on" id="ws">
       <div class="wside"><div class="br">FPT AI EOS<small>Workspace</small></div><h6>Proactive DW</h6>
@@ -311,7 +324,24 @@ const Z = Number(new URLSearchParams(location.search).get('z')) || 1;
 if (Z !== 1) { const fit = () => { document.body.style.zoom = Z; $('.desk').style.height = innerHeight / Z + 'px'; }; fit(); addEventListener('resize', fit); }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const NAME = { ws: "EOS Workspace", teams: "Microsoft Teams", fchat: "FPT Chat", outlook: "Outlook" };
-function scene(app, time, desc) {
+const CHI = { ws: "panel", teams: "users", fchat: "chat", outlook: "mail" };
+const chip = a => `<svg viewBox="0 0 24 24">${IC[CHI[a]]}</svg>${NAME[a]}`;
+let cur = "ws";
+// Mỗi lần câu chuyện sang kênh khác, hiện một màn chuyển để người xem biết DW đã đổi kênh.
+async function scene(app, time, desc) {
+  if (app !== cur) {
+    const sw = $("#sw");
+    $("#swF").innerHTML = chip(cur); $("#swT").innerHTML = chip(app); $("#swTm").textContent = time; $("#swD").textContent = desc;
+    sw.classList.remove("out"); sw.classList.add("on"); cur = app;
+    await wait(350);
+    setScene(app, time, desc);
+    await wait(1900);
+    sw.classList.add("out"); await wait(300); sw.classList.remove("on", "out");
+    return;
+  }
+  setScene(app, time, desc);
+}
+function setScene(app, time, desc) {
   document.querySelectorAll(".app").forEach(a => a.classList.toggle("on", a.id === app));
   $("#capP").textContent = NAME[app]; $("#capT").textContent = time; $("#capD").textContent = desc;
 }
@@ -379,7 +409,7 @@ function tpost(html, time) {
   $("#tposts").appendChild(p); $("#tposts").scrollTop = 1e6;
 }
 async function toTeamsRemind() {
-  scene("teams", "09:34", "Hết 30 phút chờ trên Workspace, DW chuyển sang Teams để nhắc"); tconv(false); await wait(900);
+  await scene("teams", "09:34", "Hết 30 phút chờ trên Workspace, DW chuyển sang Teams để nhắc"); tconv(false); await wait(900);
   tpost(`<p>Anh Dũng ơi, em nhắc một việc đang chờ anh duyệt trên Workspace từ 09:04.</p><div class="tcard"><h4>Chờ duyệt: Gửi email cho Công ty Minh Phát</h4><dl><dt>Việc</dt><dd>Theo đơn PO-2291 đến khi có ngày giao</dd><dt>Bước</dt><dd>4 trên 7, các bước không cần duyệt đã chạy xong</dd><dt>Nếu chậm</dt><dd>Nhà cung cấp có ít thời gian trả lời trước 14:00</dd></dl><div class="act"><span class="pri">Duyệt gửi</span><span>Xem nội dung</span><span>Mở Workspace</span></div></div>`, "09:34");
   offer("Thêm 30 phút, vẫn chưa có trả lời", toFchat);
 }
@@ -390,7 +420,7 @@ function fmsg(html, me, time, extra) {
   $("#fmsgs").appendChild(d); $("#fmsgs").scrollTop = 1e6; return d;
 }
 async function toFchat() {
-  scene("fchat", "10:04", "Teams cũng chưa có trả lời, DW chuyển tiếp sang FPT Chat"); await wait(900);
+  await scene("fchat", "10:04", "Teams cũng chưa có trả lời, DW chuyển tiếp sang FPT Chat"); await wait(900);
   const m = fmsg("Anh Dũng ơi, em nhắc lần 2. Email hỏi ngày giao đơn <b>PO-2291</b> đang chờ anh duyệt từ 09:04. Em đã nhắn trên Workspace và Teams nhưng chưa thấy anh trả lời.", false, "10:04",
     `<div class="qr"><button class="pri" id="fapv">Duyệt gửi</button><button id="fview">Xem nội dung email</button></div>`);
   m.querySelector("#fapv").onclick = () => approve("fchat");
@@ -406,21 +436,21 @@ async function approve(where) {
   wsay("Đã nhắc anh qua Teams lúc 09:34 và FPT Chat lúc 10:04. Anh duyệt lúc " + t + ", em đã gửi email.", false, t);
   offer("Xem email DW vừa gửi", toOutlook);
 }
-function toOutlook() { scene("outlook", "10:05", "Bước 4 chạy ngay sau khi được duyệt: Email đã gửi nhà cung cấp"); offer("11:00, đến giờ báo cáo theo kế hoạch", toReport); }
+async function toOutlook() { await scene("outlook", "10:05", "Bước 4 chạy ngay sau khi được duyệt: Email đã gửi nhà cung cấp"); offer("11:00, đến giờ báo cáo theo kế hoạch", toReport); }
 async function toReport() {
-  scene("teams", "11:00", "DW tự báo cáo tiến độ theo kế hoạch, không cần ai hỏi"); tconv(true); await wait(900);
+  await scene("teams", "11:00", "DW tự báo cáo tiến độ theo kế hoạch, không cần ai hỏi"); tconv(true); await wait(900);
   tpost(`<p>Báo cáo 11:00 việc theo đơn PO-2291 ạ.</p><div class="tcard"><h4>Tiến độ: 5 trên 7 bước xong</h4><ul><li>Đã xong: Đọc đơn, kiểm tra tồn kho, soạn và gửi email, báo kho lịch dự kiến.</li><li>Đang làm: Chờ Minh Phát trả lời, hạn 14:00.</li><li>Tiếp theo: Nếu quá 14:00 chưa có trả lời, em nhắc lần 2 và báo anh Dũng.</li></ul><div class="act"><span>Xem kế hoạch</span><span>Xem email</span></div></div>`, "11:00");
   set(6, "run", "Đã báo cáo 11:00");
   offer("11:40, nhà cung cấp trả lời và có sự cố", toIncident);
 }
 async function toIncident() {
-  scene("teams", "11:40", "Có sự cố, DW báo ngay kèm việc đã làm và điều cần quyết"); await wait(900);
+  await scene("teams", "11:40", "Có sự cố, DW báo ngay kèm việc đã làm và điều cần quyết"); await wait(900);
   tpost(`<p>Cả nhà lưu ý, có sự cố với đơn PO-2291.</p><div class="tcard red"><h4>Sự cố: Nhà cung cấp chỉ giao được 180 trên 240 bộ ngày 18/12</h4><dl><dt>Nguồn</dt><dd>Email trả lời của Minh Phát lúc 11:36</dd><dt>Ảnh hưởng</dt><dd>Thiếu 60 bộ cho lệnh lắp ráp tuần 51. 60 bộ còn lại về ngày 23/12</dd><dt>Em đã làm</dt><dd>Báo kho số lượng mới. Hỏi giá 2 nhà cung cấp dự phòng cho 60 bộ</dd><dt>Cần quyết</dt><dd>Anh Dũng chọn: Chờ đến 23/12 hay mua 60 bộ từ nhà cung cấp dự phòng</dd></dl><div class="act"><span class="pri">Chờ đến 23/12</span><span>Mua từ nhà cung cấp dự phòng</span><span>Xem email</span></div></div>`, "11:40");
   set(5, "done", "Minh Phát trả lời 11:36"); set(6, "wait", "Đã báo sự cố 11:40, chờ anh Dũng quyết");
   offer("Xem lại toàn bộ trên Workspace", toWsEnd);
 }
-function toWsEnd() {
-  scene("ws", "11:41", "Mọi bước, lần nhắc và sự cố đều được ghi lại trên kế hoạch");
+async function toWsEnd() {
+  await scene("ws", "11:41", "Mọi bước, lần nhắc và sự cố đều được ghi lại trên kế hoạch");
   wsay("Em báo cáo nhóm lúc 11:00 trên Teams theo kế hoạch.", false, "11:00");
   wsay("Sự cố: Minh Phát chỉ giao được 180 trên 240 bộ ngày 18/12. Em đã báo nhóm trên Teams và đang chờ anh quyết: Chờ đến 23/12 hay mua 60 bộ từ nhà cung cấp dự phòng.", false, "11:40");
   $("#wcnt").classList.add("show");
