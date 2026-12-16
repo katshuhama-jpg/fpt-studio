@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proactive DW - Email quá hạn SLA, DW tự nhắn FPT Chat và Teams</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Segoe UI",Inter,system-ui,-apple-system,Arial,sans-serif;font-size:14px;color:#242424;background:#1f1f1f;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.desk{display:grid;grid-template-rows:44px 1fr;height:100vh}
+.win{grid-row:2;position:relative;overflow:hidden;background:#fff}
+.app{position:absolute;inset:0;display:none}
+.app.on{display:grid}
+/* taskbar */
+.bar{grid-row:1;background:#202020;display:flex;align-items:center;gap:6px;padding:0 12px;color:#fff}
+.tb{position:relative;height:34px;padding:0 12px;border-radius:6px;display:flex;align-items:center;gap:8px;font-size:13px;color:#e6e6e6}
+.tb:hover{background:#333}.tb.on{background:#3a3a3a}
+.tb.on:after{content:"";position:absolute;left:14px;right:14px;top:1px;height:3px;border-radius:2px;background:#8ab4ff}
+.ic{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff}
+.ic.o{background:#0f6cbd}.ic.f{background:#f27024}.ic.t{background:#5b5fc7}
+.bdg{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#d13438;color:#fff;font-size:11px;font-weight:600;display:none;align-items:center;justify-content:center}
+.bdg.show{display:inline-flex}
+.sp{flex:1}
+.skip{height:30px;padding:0 12px;border-radius:6px;background:#2f6fed;color:#fff;font-size:13px;font-weight:600}
+.skip[disabled]{opacity:.35;cursor:default}
+.clock{font-variant-numeric:tabular-nums;font-size:13px;text-align:right;line-height:1.25;min-width:96px}
+.clock b{display:block;font-size:14px;font-weight:600}
+/* toast */
+.toast{position:absolute;right:16px;bottom:16px;width:380px;background:#fff;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.28);padding:14px 16px;display:none;gap:12px;text-align:left;z-index:20;border:1px solid #e0e0e0}
+.toast.show{display:flex;animation:up .35s ease}
+@keyframes up{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+.toast .h{display:block;font-size:12px;color:#616161;margin-bottom:2px}
+.toast .n{display:block;font-weight:600}
+.toast .m{display:block;color:#424242;margin-top:2px;line-height:1.4}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:13px;color:#fff;flex:none}
+.av.dw{background:#203bdc}.av.me{background:#8a8886}.av.sm{width:28px;height:28px;font-size:11px}
+.av.g1{background:#038387}.av.g2{background:#8764b8}
+.bot{font-size:10px;font-weight:600;padding:1px 6px;border-radius:4px;background:#e8ebfa;color:#203bdc;margin-left:6px;vertical-align:middle}
+/* Outlook (theo giao diện Outlook web mới) */
+i[data-i]{display:inline-grid;place-items:center;font-style:normal}
+i[data-i] svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#outlook{grid-template-rows:46px 1fr;background:linear-gradient(180deg,#dfeaf6,#c9ddf0 60%,#bcd6ee)}
+.ohead{display:flex;align-items:center;gap:14px;padding:0 14px;color:#242424}
+.ohead .nm{font-weight:600;font-size:16px;width:180px}
+.osearch{width:340px;height:32px;border-radius:4px;background:#fff;border:1px solid #c7d3e0;color:#616161;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:14px}
+.ohead .rt{margin-left:auto;display:flex;align-items:center;gap:16px;color:#424242}
+.owrap{display:grid;grid-template-columns:48px 1fr;min-height:0}
+.orail{display:flex;flex-direction:column;align-items:center;gap:22px;padding-top:12px;color:#0f6cbd}
+.orail i svg{width:21px;height:21px}
+.orail i.on{position:relative}.orail i.on:before{content:"";position:absolute;left:-13px;top:-3px;bottom:-3px;width:3px;border-radius:2px;background:#0f6cbd}
+.ocol{display:grid;grid-template-rows:32px 46px 1fr;min-height:0;padding-right:8px}
+.otabs{display:flex;align-items:center;gap:22px;padding:0 12px;font-size:14px;color:#424242}
+.otabs b{font-weight:600;color:#242424;border-bottom:2px solid #0f6cbd;padding-bottom:3px}
+.orib{background:#fff;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.14);display:flex;align-items:center;gap:18px;padding:0 8px;margin-bottom:8px;color:#8a8886;font-size:14px;white-space:nowrap;overflow:hidden}
+.orib .new{height:32px;padding:0 14px;border-radius:4px;background:#0f6cbd;color:#fff;font-weight:600;display:flex;align-items:center;gap:8px}
+.orib span{display:flex;align-items:center;gap:6px}
+.orib span.k{color:#242424}
+.obody{display:grid;grid-template-columns:200px 340px 1fr;gap:0;min-height:0;padding-bottom:8px}
+.ofold{background:rgba(255,255,255,.72);border-radius:6px 0 0 6px;padding:10px 8px;font-size:14px;overflow:hidden}
+.ofold h5{font-size:14px;font-weight:600;padding:8px 8px}
+.ofold div{height:34px;padding:0 10px 0 26px;border-radius:4px;display:flex;align-items:center;gap:10px}
+.ofold div b{margin-left:auto;color:#0f6cbd;font-weight:600;font-size:12px}
+.ofold .sel{background:#dbe6f2;font-weight:600}
+.olist{background:#fff;border-radius:0 6px 6px 0;overflow:auto;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.olist .tabs{display:flex;gap:18px;align-items:center;padding:14px 18px 10px 52px;font-size:15px;color:#616161;border-bottom:1px solid #edebe9}
+.olist .tabs b{color:#242424;font-weight:600;border-bottom:2px solid #0f6cbd;padding-bottom:3px}
+.olist .grp{padding:10px 18px 10px 40px;font-weight:600;font-size:14px;border-bottom:1px solid #edebe9}
+.om{display:block;width:100%;text-align:left;padding:10px 14px 10px 64px;border-bottom:1px solid #edebe9;border-left:3px solid transparent;position:relative}
+.om.sel{background:#fff;outline:1px solid #0f6cbd;outline-offset:-1px;border-left-color:#0f6cbd}
+.om.unread{border-left-color:#0f6cbd}
+.om.unread .s{font-weight:600;color:#0f6cbd}.om.unread .f{font-weight:700}
+.om .r{display:flex;justify-content:space-between;gap:8px}
+.om .f{font-size:14px;display:block}.om .t{font-size:13px;color:#424242;white-space:nowrap}
+.om.unread .t{color:#0f6cbd;font-weight:600}
+.om .s{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.om .p{display:block;font-size:13px;color:#616161;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:3px;margin-top:5px}
+.tag.w{background:#fff4ce;color:#8a5a00}.tag.r{background:#fde7e9;color:#a4262c}.tag.g{background:#dff6dd;color:#107c10}
+.oread{overflow:auto;margin-left:8px;background:#fff;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.12);padding:16px 22px}
+.oread h2{font-size:18px;font-weight:600;margin-bottom:12px}
+.mail{border:1px solid #e1dfdd;border-radius:4px;padding:14px 18px;margin-bottom:10px}
+.mail .hd{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.mail .hd small{display:block;color:#616161;font-size:12px}
+.mail .hd .tm{margin-left:auto;color:#616161;font-size:12px;display:flex;align-items:center;gap:12px}
+.mail p{line-height:1.6;margin-bottom:8px}
+.sla{display:flex;align-items:center;gap:10px;border-radius:4px;padding:9px 12px;margin-bottom:10px;font-size:13px;background:#fff4ce;color:#5c4400}
+.sla.late{background:#fde7e9;color:#8e1d22}
+.sla b{font-variant-numeric:tabular-nums;margin:0 4px}
+/* FPT Chat (theo chat.fpt.com) */
+#fchat{grid-template-columns:60px 362px 1fr;font-family:Inter,"Segoe UI",system-ui,sans-serif;background:#f3f3f3}
+.frail{display:flex;flex-direction:column;align-items:center;gap:24px;padding-top:14px;color:#b9b9b9;border-right:1px solid #e6e6e6}
+.frail i svg{width:22px;height:22px}
+.frail .on{color:#1f6fff;position:relative;width:40px;height:40px;border-radius:10px;background:#fff}
+.frail .on u{position:absolute;right:-2px;top:-4px;min-width:16px;height:16px;border-radius:8px;background:#e5252a;color:#fff;font-size:10px;font-weight:700;text-decoration:none;display:grid;place-items:center}
+.frail hr{width:28px;border:0;border-top:1px solid #dcdcdc;margin:-6px 0}
+.fconv{background:#fff;border-right:1px solid #e6e6e6;overflow:hidden;padding:0 8px}
+.fconv .top{display:flex;align-items:center;gap:8px;padding:14px 4px 10px}
+.fconv .top h3{font-size:20px;font-weight:700;flex:1}
+.fconv .top i{width:36px;height:36px;border-radius:50%;background:#f1f1f1;color:#222}
+.fsearch{margin:0 4px 12px;height:36px;border-radius:8px;border:1px solid #dedede;color:#8a8a8a;padding:0 12px;display:flex;align-items:center;gap:8px;font-size:14px}
+.fpills{display:flex;gap:6px;padding:0 4px 12px;font-size:14px;white-space:nowrap;overflow:hidden}
+.fpills span{height:28px;padding:0 12px;border-radius:14px;border:1px solid #dedede;color:#555;display:flex;align-items:center}
+.fpills .on{background:#111;color:#fff;border-color:#111;font-weight:600}
+.fc{display:flex;gap:12px;padding:10px 8px;align-items:center;border-radius:8px}
+.fc.sel{background:#f1f1f1}
+.fc .av{width:46px;height:46px;font-size:14px}
+.fc .x{min-width:0;flex:1}.fc .x b{font-weight:500;font-size:16px}
+.fc.un .x b{font-weight:700}.fc.un .x p{color:#111;font-weight:600}
+.fc .x p{font-size:14px;color:#777;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.fc .tm{font-size:12px;color:#777;align-self:flex-start;margin-top:4px;text-align:right}
+.fc .tm u{display:none;margin:6px 0 0 auto;width:18px;height:18px;border-radius:9px;background:#1f6fff;color:#fff;font-size:11px;font-weight:700;text-decoration:none;place-items:center}
+.fc.un .tm u{display:grid}
+.fmain{display:grid;grid-template-rows:62px 1fr 66px;min-height:0}
+.fhd{background:#fff;border-bottom:1px solid #e6e6e6;display:flex;align-items:center;gap:10px;padding:0 18px;font-size:16px}
+.fhd .rt{margin-left:auto;display:flex;gap:22px;color:#222}
+.fmsgs{overflow:auto;padding:14px 76px 8px 68px;display:flex;flex-direction:column;gap:14px}
+.day{align-self:center;font-size:13px;font-weight:700;color:#111;background:#fff;border-radius:12px;padding:3px 12px}
+.fm{max-width:520px;animation:up .3s ease}
+.fm.me{align-self:flex-end}
+.bub{background:#fff;border-radius:12px;padding:10px 12px;line-height:1.45;font-size:15px}
+.fm.me .bub{background:#1f1f1f;color:#fff}
+.bub .tm{float:right;font-size:11px;color:#8a8a8a;margin:6px 0 0 12px}
+.fm.me .bub .tm{color:#bdbdbd}
+.bub ul{margin:6px 0 6px 20px}
+.qr{display:grid;gap:6px;margin-top:6px}
+.qr button{height:38px;border-radius:10px;font-weight:600;font-size:14px;background:#fff;color:#111}
+.qr button.pri{background:#1f1f1f;color:#fff}
+.qr button[disabled]{opacity:.45;cursor:default}
+.fin{display:flex;align-items:center;gap:8px;padding:0 76px 14px 68px}
+.fin .mn{height:46px;padding:0 18px;border-radius:12px;background:#111;color:#fff;font-weight:600;display:flex;align-items:center;gap:8px}
+.fin .box{flex:1;height:46px;border-radius:12px;background:#fff;color:#9a9a9a;display:flex;align-items:center;gap:14px;padding:0 14px;font-size:15px}
+.fin .box span{flex:1}.fin .box i{color:#222}
+.fin .lk{width:46px;height:46px;border-radius:12px;background:#fff;display:grid;place-items:center;font-size:18px}
+/* Teams (theo Teams mới) */
+#teams{grid-template-rows:46px 1fr}
+.thead{background:#ebebeb;display:flex;align-items:center;padding:0 16px;gap:22px;color:#424242}
+.tsearch{width:630px;margin:0 auto;height:32px;border-radius:6px;background:#fff;border:1px solid #d1d1d1;color:#616161;display:flex;align-items:center;gap:10px;padding:0 14px;font-size:14px}
+.tbody{display:grid;grid-template-columns:64px 342px 1fr;min-height:0}
+.trail{background:#ebebeb;display:flex;flex-direction:column;align-items:center;gap:24px;padding-top:14px;color:#424242}
+.trail i svg{width:22px;height:22px}
+.trail .on{color:#5b5fc7;position:relative}
+.trail .on:before{content:"";position:absolute;left:-21px;top:-6px;bottom:-6px;width:3px;border-radius:2px;background:#5b5fc7}
+.trail .on u{position:absolute;left:12px;top:-9px;padding:0 5px;height:16px;border-radius:8px;background:#c4314b;color:#fff;font-size:10px;font-weight:700;text-decoration:none;display:none;place-items:center}
+.trail .on u.show{display:grid}
+.tlist{background:#f5f5f5;border-right:1px solid #e0e0e0;padding:0 14px;font-size:14px;overflow:hidden}
+.tlist .top{display:flex;align-items:center;gap:16px;height:58px;color:#424242}
+.tlist .top h3{font-size:18px;font-weight:700;flex:1;color:#242424;padding-left:16px}
+.tpills{display:flex;gap:6px;padding:8px 14px 12px;font-size:12px;border-bottom:1px solid #e0e0e0;margin:0 -14px}
+.tpills span{white-space:nowrap;height:22px;padding:0 9px;border-radius:11px;border:1px solid #c7c7c7;display:flex;align-items:center;color:#424242}
+.tlist h6{font-size:14px;font-weight:400;color:#616161;padding:14px 0 6px 16px}
+.tc{display:flex;align-items:center;gap:12px;height:31px;padding:0 14px;border-radius:4px;color:#424242}
+.tc .av{width:20px;height:20px;font-size:8px}
+.tc.sel{background:#fff;font-weight:700;color:#242424;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.tc.un{font-weight:700;color:#242424}
+.tc.un:after{content:"";margin-left:auto;width:8px;height:8px;border-radius:50%;background:#5b5fc7}
+.tmain{display:grid;grid-template-rows:58px 1fr 74px;background:#fff;min-height:0}
+.thd{display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid #e0e0e0;color:#424242}
+.thd b{font-size:18px;color:#242424}.thd em{font-style:normal;color:#242424;font-weight:600;border-bottom:3px solid #5b5fc7;padding:17px 0 14px;margin-left:6px;font-size:14px}
+.thd s{text-decoration:none;margin-left:10px;font-size:14px}
+.thd .rt{margin-left:auto;display:flex;gap:20px}
+.tposts{overflow:auto;padding:16px 92px 8px 54px;display:flex;flex-direction:column;gap:16px}
+.post{display:flex;gap:10px;animation:up .3s ease;max-width:760px}
+.post .av{width:32px;height:32px;font-size:11px;margin-top:20px}
+.post .who{font-size:12px;color:#616161;margin-bottom:4px}
+.post .c>p,.post .bb{background:#f5f5f5;border-radius:6px;padding:8px 14px;line-height:1.5;display:inline-block}
+.post.me{align-self:flex-end}.post.me .who{text-align:right}.post.me .c>p{background:#e8ebfa}
+.card{border:1px solid #e0e0e0;border-radius:6px;padding:12px 14px;margin-top:8px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.card h4{font-size:15px;margin-bottom:8px;color:#c4314b}
+.card dl{display:grid;grid-template-columns:140px 1fr;row-gap:5px;font-size:13px}
+.card dt{color:#616161;font-weight:600}
+.card .act{display:flex;gap:8px;margin-top:12px}
+.card .act span{height:30px;padding:0 12px;border-radius:4px;border:1px solid #d1d1d1;display:inline-flex;align-items:center;font-size:13px;font-weight:600}
+.tin{padding:8px 92px 0 92px}
+.tin div{height:44px;border-radius:6px;background:#fff;border:1px solid #d1d1d1;color:#616161;display:flex;align-items:center;gap:16px;padding:0 14px}
+.tin div span{flex:1}
+.hide{display:none!important}
+.note{position:absolute;left:12px;top:8px;font-size:11px;color:#fff;opacity:.0}
+</style>
+</head>
+<body>
+<div class="desk">
+  <div class="win">
+    <!-- Outlook -->
+    <div class="app on" id="outlook">
+      <div class="ohead"><i data-i="grid"></i><span class="nm">Outlook</span><div class="osearch"><i data-i="search"></i>Tìm kiếm</div><div class="rt"><i data-i="bell"></i><i data-i="more"></i><span class="av me sm">LD</span></div></div>
+      <div class="owrap">
+        <div class="orail"><i data-i="mail" class="on"></i><i data-i="cal"></i><i data-i="users"></i><i data-i="check"></i><i data-i="apps"></i></div>
+        <div class="ocol">
+          <div class="otabs"><i data-i="menu"></i><span>Tệp</span><b>Trang đầu</b><span>Dạng xem</span><span>Trợ giúp</span></div>
+          <div class="orib"><button class="new"><i data-i="mail"></i>Thư mới</button><span><i data-i="trash"></i>Xóa</span><span><i data-i="box"></i>Lưu trữ</span><span><i data-i="reply"></i>Trả lời</span><span><i data-i="fwd"></i>Chuyển tiếp</span><span class="k"><i data-i="bolt"></i>Bước nhanh</span><span class="k"><i data-i="mailopen"></i>Đánh dấu tất cả là đã đọc</span><span><i data-i="flag"></i></span><span class="k"><i data-i="more"></i></span></div>
+          <div class="obody">
+            <div class="ofold">
+              <h5>Mục yêu thích</h5>
+              <div class="sel"><i data-i="inbox"></i>Hộp thư đến <b id="inboxN">1</b></div><div><i data-i="send"></i>Mục đã gửi</div><div><i data-i="edit"></i>Thư nháp</div>
+              <h5 style="margin-top:8px">dung.le@congty.example</h5>
+              <div><i data-i="trash"></i>Mục đã xóa</div><div><i data-i="box"></i>Lưu trữ</div><div><i data-i="note"></i>Ghi chú</div>
+            </div>
+            <div class="olist">
+              <div class="tabs"><b>Ưu tiên</b><span>Khác</span></div>
+              <div class="grp">Hôm nay</div>
+              <div id="olist"></div>
+            </div>
+            <div class="oread">
+              <h2>Xác nhận ngày giao đơn PO-2291</h2>
+              <div class="sla" id="sla"></div>
+              <div id="mails"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- FPT Chat -->
+    <div class="app" id="fchat">
+      <div class="frail"><span class="av me">LD</span><i data-i="chat" class="on"><u id="fN" style="display:none">1</u></i><hr><i data-i="users"></i><i data-i="bell"></i><hr><i data-i="video"></i><i data-i="check"></i><i data-i="cal"></i></div>
+      <div class="fconv">
+        <div class="top"><h3>Chats</h3><i data-i="flag"></i><i data-i="gear"></i><i data-i="edit"></i></div>
+        <div class="fsearch"><i data-i="search"></i>Tìm kiếm</div>
+        <div class="fpills"><span class="on">Tất cả</span><span>Chưa đọc</span><span>Tắt thông báo</span><span>Tag</span></div>
+        <div class="fc sel" id="fcdw"><span class="av dw">MH</span><div class="x"><b>Mua hàng DW</b><p id="fprev">Chưa có tin nhắn</p></div><span class="tm"><span id="fprevT"></span><u>2</u></span></div>
+        <div class="fc"><span class="av g1">PM</span><div class="x"><b>Phòng Mua hàng</b><p>Hà: Em gửi báo giá mới rồi ạ</p></div><span class="tm">11:20</span></div>
+        <div class="fc"><span class="av g2">TK</span><div class="x"><b>Trần Khoa</b><p>Bạn: Ok, chiều anh qua</p></div><span class="tm">10:05</span></div>
+        <div class="fc"><span class="av" style="background:#c97a1e">KB</span><div class="x"><b>Kho Bình Dương</b><p>Lan: Lịch nhận hàng tuần 51 đây ạ</p></div><span class="tm">Th 3</span></div>
+      </div>
+      <div class="fmain">
+        <div class="fhd"><span class="av dw" style="width:38px;height:38px">MH</span><b>Mua hàng DW</b><div class="rt"><i data-i="search"></i><i data-i="phone"></i><i data-i="video"></i><i data-i="check"></i><i data-i="more"></i></div></div>
+        <div class="fmsgs" id="fmsgs"><span class="day">16 tháng 12</span></div>
+        <div class="fin"><span class="mn"><i data-i="menu"></i>Menu</span><div class="box"><span>Tin nhắn</span><i data-i="img"></i><i data-i="clip"></i><i data-i="smile"></i><i data-i="plus"></i></div><span class="lk">👍</span></div>
+      </div>
+    </div>
+    <!-- Teams -->
+    <div class="app" id="teams">
+      <div class="thead"><i data-i="grid"></i><i data-i="panel"></i><div class="tsearch"><i data-i="search"></i>Tìm kiếm</div><i data-i="more"></i><span class="av me sm">LD</span></div>
+      <div class="tbody">
+        <div class="trail"><i data-i="bell"></i><i data-i="chat" class="on"><u id="tN">1</u></i><i data-i="cal"></i><i data-i="phone"></i><i data-i="cloud"></i><i data-i="apps"></i><i data-i="more"></i></div>
+        <div class="tlist">
+          <div class="top"><h3>Chat</h3><i data-i="more"></i><i data-i="search"></i><i data-i="plus"></i></div>
+          <div class="tpills"><span>Chưa đọc</span><span>Kênh</span><span>Trò chuyện</span><span>Cuộc họp</span></div>
+          <h6>Phòng Mua hàng</h6>
+          <div class="tc sel"><span class="av g1">PM</span>Theo dõi đơn hàng</div>
+          <div class="tc"><span class="av g1">PM</span>Nhà cung cấp quý 1</div>
+          <h6>Cuộc trò chuyện</h6>
+          <div class="tc un"><span class="av g2">TK</span>Trần Khoa</div>
+          <div class="tc"><span class="av" style="background:#c97a1e">PH</span>Phạm Hà</div>
+          <div class="tc un"><span class="av" style="background:#4f6bed">KB</span>Kho Bình Dương</div>
+          <div class="tc"><span class="av dw">MH</span>Mua hàng DW</div>
+        </div>
+        <div class="tmain">
+          <div class="thd"><span class="av g1" style="width:32px;height:32px">PM</span><b>Theo dõi đơn hàng</b><em>Chat</em><s>Đã chia sẻ</s><s>Ghi chú</s><div class="rt"><i data-i="phone"></i><i data-i="users"></i><i data-i="search"></i><i data-i="more"></i></div></div>
+          <div class="tposts" id="tposts">
+            <div class="post"><span class="av g2">TK</span><div class="c"><div class="who">Trần Khoa 08:40</div><p>Tuần này kho cần PO-2291 về trước thứ Sáu để kịp lắp ráp nhé cả nhà.</p></div></div>
+            <div class="post me"><div class="c"><div class="who">08:52</div><p>Ok Khoa, để DW theo đơn này.</p></div></div>
+          </div>
+          <div class="tin"><div><span>Nhập tin nhắn</span><i data-i="smile"></i><i data-i="clip"></i><i data-i="plus"></i><i data-i="send"></i></div></div>
+        </div>
+      </div>
+    </div>
+    <button class="toast" id="toast"><span class="av dw">MH</span><span><span class="h">FPT Chat - bây giờ</span><span class="n">Mua hàng DW</span><span class="m">Anh Dũng ơi, nhà cung cấp chưa trả lời email về PO-2291 sau 4 giờ. Em có đề xuất...</span></span></button>
+  </div>
+  <div class="bar">
+    <button class="tb on" data-app="outlook"><span class="ic o">O</span>Outlook</button>
+    <button class="tb" data-app="fchat"><span class="ic f">F</span>FPT Chat<span class="bdg" id="bF">1</span></button>
+    <button class="tb" data-app="teams"><span class="ic t">T</span>Teams<span class="bdg" id="bT">1</span></button>
+    <span class="sp"></span>
+    <button class="skip" id="skip">Tua đến 13:00</button>
+    <div class="clock"><b id="clk">09:02</b>Thứ Tư 16/12</div>
+  </div>
+</div>
+<script>
+// Bản mô phỏng. Tên người, nhà cung cấp, số đơn và giờ đều là dữ liệu minh họa.
+const $ = s => document.querySelector(s);
+const IC={search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',bell:'<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',grid:'<path d="M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01" stroke-width="2.6"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 8 9 6 9-6"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5a6 6 0 0 1 3.5 5.5"/>',check:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',apps:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',box:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/>',reply:'<path d="m9 6-5 5 5 5M4 11h9a7 7 0 0 1 7 7"/>',fwd:'<path d="m15 6 5 5-5 5M20 11h-9a7 7 0 0 0-7 7"/>',bolt:'<path d="M13 3 5 13h6l-1 8 8-10h-6z"/>',mailopen:'<path d="M3 10 12 4l9 6v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="m3 10 9 6 9-6"/>',flag:'<path d="M5 21V4h11l-2 4 2 4H5"/>',inbox:'<path d="M3 13 6 5h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/>',send:'<path d="M21 3 3 10l7 3 3 7z"/><path d="m10 13 4-4"/>',edit:'<path d="M12 5H5v14h14v-7"/><path d="m17 3 4 4-9 9H8v-4z"/>',note:'<path d="M5 3h14v12l-6 6H5z"/><path d="M13 21v-6h6"/>',chat:'<path d="M4 5h16v11H9l-5 4z"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',video:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',phone:'<path d="M5 4h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>',img:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m4 18 6-5 4 3 3-2 4 3"/>',clip:'<path d="m20 11-8 8a5 5 0 0 1-7-7l8-8a3.5 3.5 0 0 1 5 5l-8 8a2 2 0 0 1-3-3l7-7"/>',smile:'<circle cx="12" cy="12" r="9"/><path d="M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>',plus:'<path d="M12 5v14M5 12h14"/>',panel:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14"/>',cloud:'<path d="M7 18a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.5 1.5A3.5 3.5 0 0 1 17 18z"/>'};
+document.querySelectorAll('i[data-i]').forEach(e=>e.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 24 24">${IC[e.dataset.i]||''}</svg>`));
+// ?z=1.3 phóng to giao diện (dùng khi quay video) mà vẫn vừa một màn hình.
+const Z = Number(new URLSearchParams(location.search).get('z')) || 1;
+if (Z !== 1) { const fit = () => { document.body.style.zoom = Z; $('.desk').style.height = innerHeight / Z + 'px'; }; fit(); addEventListener('resize', fit); }
+let minutes = 9 * 60 + 2, late = false, answered = false;
+const fmt = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+const mails = [{ t: "09:02", from: "Mua hàng DW", to: "Gửi: mua-ban@minhphat.example. Cc: Lê Dũng", av: "MH",
+  body: ["Kính gửi Công ty Minh Phát,", "Đơn PO-2291 (240 bộ khung nhôm) có ngày giao dự kiến là thứ Sáu 18/12. Nhờ anh chị xác nhận giúp ngày giao và số lượng giao đợt này.", "Em cần thông tin trước 13:00 hôm nay để báo kho sắp lịch nhận hàng.", "Trân trọng,<br>Mua hàng DW - Phòng Mua hàng"] }];
+function renderMail() {
+  $("#mails").innerHTML = mails.map(m => `<div class="mail"><div class="hd"><span class="av dw">${m.av}</span><div><b>${m.from}</b><small>${m.to}</small></div><span class="tm">${m.t}</span></div>${m.body.map(p => `<p>${p}</p>`).join("")}</div>`).join("");
+  const last = mails[mails.length - 1];
+  $("#olist").innerHTML = `<button class="om sel ${mails.length > 1 ? "unread" : ""}"><span class="r"><span class="f">Mua hàng DW</span><span class="t">${last.t}</span></span><span class="s">${mails.length > 1 ? "Nhắc lần 2: " : ""}Xác nhận ngày giao đơn PO-2291</span><span class="p">${mails.length > 1 ? "Kính gửi Công ty Minh Phát, em xin nhắc lại..." : "Kính gửi Công ty Minh Phát, đơn PO-2291..."}</span><span class="tag ${late ? (answered ? "g" : "r") : "w"}">${late ? (answered ? "Đã nhắc lần 2, hẹn xem lại 15:00" : "Quá hạn trả lời") : "Chờ trả lời đến 13:00"}</span></button>
+  <button class="om"><span class="r"><span class="f">Phạm Hà</span><span class="t">08:15</span></span><span class="s">Báo giá vật tư quý 1</span><span class="p">Anh Dũng xem giúp em bảng so sánh...</span></button>
+  <button class="om"><span class="r"><span class="f">Kho Bình Dương</span><span class="t">Hôm qua</span></span><span class="s">Lịch nhận hàng tuần 51</span><span class="p">Kho gửi lịch nhận hàng dự kiến...</span></button>`;
+  const s = $("#sla");
+  s.className = "sla" + (late && !answered ? " late" : "");
+  s.innerHTML = !late ? "Mua hàng DW đang chờ nhà cung cấp trả lời. Hạn trả lời: 4 giờ làm việc, đến <b>13:00</b>."
+    : !answered ? "Đã quá hạn trả lời <b>13:00</b>. Mua hàng DW đã tự báo anh Dũng qua FPT Chat và báo nhóm trên Teams."
+    : "Mua hàng DW đã gửi nhắc lần 2 lúc <b>13:04</b> và tự hẹn <b>15:00</b> xem lại.";
+}
+function show(app) {
+  document.querySelectorAll(".app").forEach(a => a.classList.toggle("on", a.id === app));
+  document.querySelectorAll(".tb").forEach(b => b.classList.toggle("on", b.dataset.app === app));
+  if (app === "fchat") { $("#bF").classList.remove("show"); $("#toast").classList.remove("show"); $("#fcdw").classList.remove("un"); $("#fN").style.display="none"; }
+  if (app === "teams") { $("#bT").classList.remove("show"); $("#tN").classList.remove("show"); }
+}
+document.querySelectorAll(".tb").forEach(b => b.onclick = () => show(b.dataset.app));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function fmsg(html, me) {
+  const d = document.createElement("div"); d.className = "fm" + (me ? " me" : "");
+  const [txt, extra = ""] = html.split("<!--kb-->");
+  d.innerHTML = `<div class="bub">${txt}<span class="tm">${fmt(minutes)}${me ? " ✓✓" : ""}</span></div>${extra}`;
+  $("#fmsgs").appendChild(d); $("#fmsgs").scrollTop = 1e6;
+  $("#fprev").textContent = d.querySelector(".bub").textContent.slice(0, 44); $("#fprevT").textContent = fmt(minutes);
+}
+async function slaBreached() {
+  late = true; renderMail();
+  // 1. DW tự nhắn người quản lý qua FPT Chat
+  fmsg("Anh Dũng ơi, em báo việc đơn <b>PO-2291</b>. Em gửi email cho Công ty Minh Phát lúc 09:02 nhờ xác nhận ngày giao, đến 13:00 là hết 4 giờ nhưng bên đó chưa trả lời.");
+  fmsg(`Em đã kiểm tra:<ul><li>Email đã gửi thành công, không bị trả lại.</li><li>Kho cần hàng về trước thứ Sáu 18/12.</li></ul>Em đề xuất gửi email nhắc lần 2 và cc chị Vy (phụ trách đơn bên Minh Phát). Anh thấy được không ạ?<!--kb--><div class="qr"><button class="pri" id="ok">Đồng ý, gửi nhắc lần 2</button><button id="call">Để anh gọi trực tiếp</button></div>`);
+  $("#bF").classList.add("show"); $("#toast").classList.add("show"); $("#fcdw").classList.add("un"); $("#fN").style.display="grid";
+  // 2. Cùng lúc, DW báo nhóm trên Teams
+  const p = document.createElement("div"); p.className = "post"; p.id = "dwpost";
+  p.innerHTML = `<span class="av dw">MH</span><div class="c"><div class="who">Mua hàng DW 13:00</div>
+    <div class="bb"><p>Cả nhà lưu ý: Nhà cung cấp chưa xác nhận ngày giao của một đơn đang cần gấp. Em đã báo anh Dũng qua FPT Chat và đang chờ anh quyết.</p>
+    <div class="card"><h4>Quá hạn trả lời: PO-2291</h4><dl><dt>Nhà cung cấp</dt><dd>Công ty Minh Phát</dd><dt>Email gửi lúc</dt><dd>09:02, hạn trả lời 13:00</dd><dt>Ảnh hưởng</dt><dd>Kho cần hàng trước thứ Sáu 18/12</dd><dt>Người quyết</dt><dd>Lê Dũng</dd><dt>Bước tiếp theo</dt><dd id="next">Chờ anh Dũng trả lời đề xuất nhắc lần 2</dd></dl><div class="act"><span>Xem email</span><span>Xem trên Bảng việc</span></div></div></div></div>`;
+  $("#tposts").appendChild(p); $("#bT").classList.add("show"); $("#tN").classList.add("show");
+  $("#ok").onclick = () => answer(true); $("#call").onclick = () => answer(false);
+}
+async function answer(ok) {
+  if (answered) return; answered = true;
+  $("#ok").disabled = $("#call").disabled = true;
+  minutes += 3; $("#clk").textContent = fmt(minutes);
+  fmsg(ok ? "Đồng ý, gửi nhắc lần 2" : "Để anh gọi trực tiếp", true);
+  await wait(1100); minutes += 1; $("#clk").textContent = fmt(minutes);
+  if (ok) {
+    mails.push({ t: fmt(minutes), from: "Mua hàng DW", to: "Gửi: mua-ban@minhphat.example. Cc: Lê Dũng, Vy (Minh Phát)", av: "MH",
+      body: ["Kính gửi Công ty Minh Phát,", "Em xin nhắc lại email lúc 09:02 về đơn PO-2291. Kho bên em cần hàng trước thứ Sáu 18/12, nhờ anh chị xác nhận ngày giao trong hôm nay.", "Trân trọng,<br>Mua hàng DW - Phòng Mua hàng"] });
+    fmsg("Em đã gửi email nhắc lần 2 lúc " + fmt(minutes) + ", cc anh và chị Vy. Em hẹn <b>15:00</b> xem lại. Nếu vẫn chưa có trả lời, em sẽ báo anh ngay.");
+    $("#next").textContent = "Đã gửi nhắc lần 2 lúc " + fmt(minutes) + ". DW tự xem lại lúc 15:00";
+    const u = document.createElement("div"); u.className = "post";
+    u.innerHTML = `<span class="av dw">MH</span><div class="c"><div class="who">Mua hàng DW ${fmt(minutes)}</div><p>Cập nhật PO-2291: Anh Dũng đã duyệt, em đã gửi email nhắc lần 2 cho Minh Phát. Em sẽ báo lại nhóm lúc 15:00.</p></div>`;
+    $("#tposts").appendChild(u); $("#tposts").scrollTop = 1e6;
+    $("#bT").classList.add("show"); $("#tN").classList.add("show"); $("#inboxN").textContent = "2";
+  } else {
+    fmsg("Dạ vâng. Em ghi nhận anh sẽ gọi Minh Phát. Em hẹn <b>15:00</b> hỏi lại anh kết quả để cập nhật cho kho.");
+    $("#next").textContent = "Anh Dũng gọi trực tiếp. DW hỏi lại kết quả lúc 15:00";
+  }
+  renderMail();
+}
+$("#skip").onclick = async () => {
+  $("#skip").disabled = true;
+  const end = 13 * 60, step = Math.ceil((end - minutes) / 28);
+  while (minutes < end) { minutes = Math.min(end, minutes + step); $("#clk").textContent = fmt(minutes); await wait(45); }
+  await wait(400); slaBreached();
+};
+$("#toast").onclick = () => show("fchat");
+renderMail();
+</script>
+</body>
+</html>
