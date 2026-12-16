@@ -20,11 +20,7 @@ const APP_VERSION = "0.58.5";
 import { useEffect, useState } from "react";
 import fptAiLogo from "@/assets/fpt-ai-logo.png";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { AlarmClockIcon, SidebarLeft01Icon } from "@hugeicons/core-free-icons";
-
-const ProactiveIcon = ({ size = 18, className }: { size?: number; className?: string }) => (
-  <HugeiconsIcon icon={AlarmClockIcon} size={size} strokeWidth={1.5} className={className} />
-);
+import { SidebarLeft01Icon } from "@hugeicons/core-free-icons";
 
 // Tenant/TENANTS + current-Space persistence now live in @/lib/spaceStore (shared with
 // AgentBuilder's Publish modal, which needs to know if the active Space is personal).
@@ -48,7 +44,6 @@ const groups: Group[] = [
     label: "Xây dựng",
     items: [
       { to: "/agents", label: "Nhân sự số", icon: Bot },
-      { to: "/proactive-dw", label: "Proactive DW", icon: ProactiveIcon },
       { to: "/external-agents", label: "Agent bên thứ ba", icon: Globe },
       { to: "/workflows", label: "Co-run", icon: Workflow },
     ],

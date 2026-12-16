@@ -62,7 +62,7 @@ export function CorunLinksTab({ agentId, agentName, readOnly, onOpenProactive }:
           {links.map(l => {
             const c = coruns.find(x => x.id === l.corunId);
             if (!c) return null;
-            const needsProactive = l.when !== "chat" && !proactiveOn;
+            const needsProactive = (l.when === "self" || l.when === "scan") && !proactiveOn;
             return (
               <div key={l.corunId} className="py-4 border-b last:border-b-0 flex flex-wrap items-center justify-between gap-4">
                 <div className="min-w-0 flex-1">
@@ -94,7 +94,7 @@ export function CorunLinksTab({ agentId, agentName, readOnly, onOpenProactive }:
         </section>
       )}
 
-      <p className="text-sm text-muted-foreground">Cột chọn cho biết DW chạy Co-run khi nào. Ngoài "Khi có người yêu cầu", các lựa chọn còn lại là DW tự chạy và cần bật Proactive.</p>
+      <p className="text-sm text-muted-foreground">Cột chọn cho biết DW chạy Co-run khi nào. "Đến giờ" và "Có chuyện xảy ra" là Trigger, không cần Proactive. "Tự hẹn quay lại" và "Tự đi rà" cần bật Proactive. Tuyến đổi kênh khi quá thời gian chờ cũng đặt trong Co-run.</p>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-xl">

@@ -426,14 +426,55 @@ export function countsOf(dw: ProactiveDW) {
 
 
 /* ---------- Proactive như một phần của Nhân sự số (trang /agents/:id, mục Build > Proactive) ---------- */
+/** Bốn mức của một năng lực Proactive. Mỗi năng lực chỉnh mức riêng. */
+export type CapLevel = "off" | "suggest" | "report" | "auto";
+export const CAP_LEVEL_LABEL: Record<CapLevel, { name: string; desc: string }> = {
+  off: { name: "Tắt", desc: "Không dùng năng lực này" },
+  suggest: { name: "Đề xuất", desc: "DW nêu việc nên làm, con người quyết" },
+  report: { name: "Làm rồi báo", desc: "DW tự làm việc đảo ngược được trong nội bộ, báo lại sau" },
+  auto: { name: "Tự làm", desc: "DW tự làm trong phạm vi đã cấp, chỉ ghi log" },
+};
+export type CapId = "plan" | "goal" | "propose" | "switch" | "flex" | "people" | "reach" | "route" | "scan" | "learn";
+export type Capability = { id: CapId; no: number; name: string; does: string; limit: string };
+export const CAP_GROUPS: { id: string; name: string; desc: string; caps: Capability[] }[] = [
+  {
+    id: "work", name: "Tự lo việc của mình", desc: "DW tự lên plan và giữ cho việc chạy, kể cả khi một bước bị vướng.",
+    caps: [
+      { id: "plan", no: 1, name: "Tự lên plan", does: "Nhận một mục tiêu, tự chia bước và đánh dấu bước nào cần duyệt.", limit: "Bước gửi ra ngoài, không đảo ngược được hoặc liên quan tới tiền luôn cần duyệt." },
+      { id: "goal", no: 2, name: "Làm theo mục tiêu hoặc theo nguồn lực của DW", does: "Tự chọn việc tiếp theo dựa trên mục tiêu được giao và Co-run, Tri thức, kết nối, kỹ năng nó có.", limit: "Mục tiêu phải có tiêu chí xong, thời hạn và ngân sách lượt chạy." },
+      { id: "propose", no: 3, name: "Đề xuất khi nhận nhiệm vụ", does: "Trước khi làm, đưa 2 đến 3 cách làm kèm cách nó khuyên chọn.", limit: "Việc đơn giản, rủi ro thấp thì làm luôn, không hỏi." },
+      { id: "switch", no: 4, name: "Tự sang việc khác khi một việc gặp vấn đề", does: "Bước đang chờ người hoặc lỗi công cụ thì để đó, làm bước không phụ thuộc rồi quay lại.", limit: "Chỉ bỏ qua khi bước sau không cần kết quả bước trước." },
+      { id: "flex", no: 9, name: "Làm theo Co-run nhưng linh hoạt để xong việc", does: "Khi luồng không khớp tình huống thật, đề xuất đổi, thêm hoặc bỏ bước và hỏi lại người giao việc.", limit: "Bước cần duyệt trong Co-run không được bỏ. Không sửa Co-run gốc." },
+    ],
+  },
+  {
+    id: "people", name: "Tự tìm đến con người", desc: "DW biết tìm ai cho việc gì và không dừng lại sau một lần nhắn.",
+    caps: [
+      { id: "people", no: 10, name: "Biết ai là Lead, ai là người làm việc cùng", does: "Với mỗi việc, biết ai giao, ai duyệt, ai cần hỏi, ai chỉ cần báo, và chọn đúng người.", limit: "Người ngoài danh sách nhờ việc thì DW từ chối hoặc hỏi lại Lead." },
+      { id: "reach", no: 5, name: "Chủ động liên lạc với Lead và người liên quan", does: "Tự báo tiến độ theo plan, báo ngay khi có sự cố, tự xin duyệt.", limit: "Chỉ liên lạc người trong danh sách. Tin luôn ghi rõ người gửi là DW." },
+      { id: "route", no: 6, name: "Thử mọi hướng được phép để đạt mục tiêu", does: "Quá thời gian chờ mà chưa ai trả lời thì đổi kênh, nhắc lại, báo lên theo tuyến trong Co-run.", limit: "Hết tuyến thì dừng và báo người giao việc. Không có lời duyệt thì không làm." },
+      { id: "scan", no: 7, name: "Tự rà kết nối để báo cáo hoặc gợi ý", does: "Ngoài Trigger, tự xem các hệ thống đã kết nối và chỉ lên tiếng khi có điều đáng nói.", limit: "Chỉ đọc. Muốn hành động theo gợi ý thì đi qua bước duyệt." },
+    ],
+  },
+  {
+    id: "learn", name: "Tự tốt lên", desc: "DW ghi nhận góp ý của đúng người và làm khác đi từ lần sau.",
+    caps: [
+      { id: "learn", no: 8, name: "Tự cải thiện khi Lead hoặc người quản lý góp ý", does: "Ghi nhận góp ý, áp dụng cho các lần sau và đề xuất sửa cách làm của chính nó.", limit: "Thay đổi về quyền, mục tiêu, tuyến báo lên phải được duyệt. Xem lại và xoá được." },
+    ],
+  },
+];
+const START_LEVELS = Object.fromEntries(CAP_GROUPS.flatMap(g => g.caps.map(c => [c.id, "suggest"]))) as Record<CapId, CapLevel>;
+
 export type AgentProactive = {
   on: boolean; template: TemplateId; trialLen: string; trial: boolean;
   starts: Record<StartKind, boolean>; ask: WhoRule; assign: WhoRule; comment: WhoRule;
+  levels: Record<CapId, CapLevel>; dailyCap: number;
 };
-const AKEY = "proactive-agent:v1";
+const AKEY = "proactive-agent:v2";
 const DEFAULT_CFG: AgentProactive = {
   on: false, template: "blank", trialLen: "2 tuần", trial: true,
   starts: { time: true, event: true, self: true, scan: true }, ask: "scope", assign: "pick", comment: "owner",
+  levels: START_LEVELS, dailyCap: 5,
 };
 function loadAgents(): Record<string, AgentProactive> {
   try {
