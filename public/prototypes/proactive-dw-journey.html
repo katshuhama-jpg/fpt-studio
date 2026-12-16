@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proactive DW - Hành trình làm việc qua Workspace, Teams, FPT Chat và Outlook</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Segoe UI",Inter,system-ui,-apple-system,Arial,sans-serif;font-size:14px;color:#242424;background:#101828;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.desk{display:grid;grid-template-rows:44px 1fr;height:100vh}
+.cap{background:#101828;color:#fff;display:flex;align-items:center;gap:12px;padding:0 14px;font-size:14px}
+.cap .pl{height:26px;padding:0 10px;border-radius:13px;background:#203bdc;font-weight:600;display:flex;align-items:center}
+.cap .tm{font-variant-numeric:tabular-nums;font-weight:600}
+.cap .ds{color:#c9d1e4}
+.cap .sp{flex:1}
+.next{height:30px;padding:0 14px;border-radius:6px;background:#fff;color:#101828;font-weight:600;font-size:13px}
+.next.hide{display:none}
+.win{position:relative;overflow:hidden;background:#fff}
+.app{position:absolute;inset:0;display:none}
+.app.on{display:grid;animation:fade .35s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes up{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:13px;color:#fff;flex:none}
+.av.dw{background:#203bdc}.av.me{background:#8a8886}.av.sm{width:28px;height:28px;font-size:11px}
+.av.g1{background:#038387}.av.g2{background:#8764b8}
+/* EOS Workspace */
+#ws{grid-template-columns:232px 1fr 400px;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#0a0b0f}
+.wside{background:#f9fafb;border-right:1px solid #e5e7eb;padding:14px 10px;display:flex;flex-direction:column;gap:4px}
+.wside .br{font-weight:700;padding:4px 8px 14px}.wside .br small{display:block;font-weight:400;color:#6b7280}
+.wside h6{font-size:13px;font-weight:500;color:#6b7280;padding:8px}
+.wside div.it{height:36px;border-radius:8px;padding:0 10px;display:flex;align-items:center;gap:8px}
+.wside div.it.sel{background:#ebf0fe;color:#203bdc;font-weight:600}
+.wside .cnt{margin-left:auto;font-size:12px;background:#fef3c7;color:#92400e;border-radius:10px;padding:0 8px;display:none}
+.wside .cnt.show{display:block}
+.wchat{display:grid;grid-template-rows:56px 1fr auto;min-height:0;background:#fff}
+.whd{display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid #e5e7eb;font-weight:600}
+.chipx{font-size:12px;font-weight:600;border-radius:6px;padding:1px 8px;white-space:nowrap}
+.chipx.p{background:#ebf0fe;color:#203bdc}.chipx.w{background:#fef3c7;color:#92400e}.chipx.g{background:#dcfce7;color:#166534}.chipx.m{background:#f3f4f6;color:#4b5563}.chipx.r{background:#fee2e2;color:#991b1b}
+.wfeed{overflow:auto;padding:20px 24px;display:flex;flex-direction:column;gap:14px}
+.wm{max-width:620px;display:flex;gap:10px;animation:up .3s ease}
+.wm.me{align-self:flex-end}
+.wm .b{border:1px solid #e5e7eb;border-radius:12px;padding:10px 14px;line-height:1.55}
+.wm.me .b{background:#ebf0fe;border-color:transparent}
+.wm small{display:block;color:#6b7280;font-size:12px;margin-bottom:3px}
+.wm .opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.wm .opts button{height:34px;padding:0 14px;border-radius:8px;border:1px solid #d1d5db;font-weight:600;font-size:13px;background:#fff}
+.wm .opts button.pri{background:#203bdc;border-color:#203bdc;color:#fff}
+.wm .opts button[disabled]{opacity:.45;cursor:default}
+.draft{margin-top:8px;border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px;background:#f9fafb;font-size:13px;line-height:1.5}
+.draft b{display:block;margin-bottom:4px}
+.typing{color:#6b7280;font-size:13px;padding-left:46px;height:18px}
+.wcomp{padding:10px 24px 18px}
+.wcomp .row{display:flex;gap:8px;border:1px solid #d1d5db;border-radius:12px;padding:6px 6px 6px 14px;align-items:center}
+.wcomp input{flex:1;border:0;outline:0;font:inherit;height:36px;background:none}
+.wcomp button{height:36px;padding:0 16px;border-radius:8px;background:#203bdc;color:#fff;font-weight:600}
+.wplan{border-left:1px solid #e5e7eb;background:#f9fafb;padding:18px 18px;overflow:auto}
+.wplan h3{font-size:16px;font-weight:600}
+.wplan .sub{color:#6b7280;margin:4px 0 14px;line-height:1.45}
+.wplan .empty{color:#6b7280;border:1px dashed #d1d5db;border-radius:10px;padding:18px;text-align:center;line-height:1.5}
+.prog{height:6px;border-radius:3px;background:#e5e7eb;margin:8px 0 14px;overflow:hidden}.prog i{display:block;height:100%;background:#203bdc;transition:width .4s}
+.st{display:grid;grid-template-columns:24px 1fr;gap:8px;padding:10px 10px;border-radius:10px;background:#fff;border:1px solid #e5e7eb;margin-bottom:8px;animation:up .3s ease}
+.st.wait{border-color:#f59e0b;background:#fffbeb}
+.st .ic{width:22px;height:22px;border-radius:50%;border:2px solid #d1d5db;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff}
+.st.done .ic{background:#16a34a;border-color:#16a34a}.st.run .ic{border-color:#203bdc;border-top-color:transparent;animation:spin .8s linear infinite}
+.st.wait .ic{background:#f59e0b;border-color:#f59e0b}
+@keyframes spin{to{transform:rotate(360deg)}}
+.st .nm{font-weight:500;line-height:1.4}
+.st .mt{display:flex;gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap}
+.st .sx{font-size:12px;color:#6b7280}
+/* Outlook (theo giao diện Outlook web mới) */
+i[data-i]{display:inline-grid;place-items:center;font-style:normal}
+i[data-i] svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#outlook{grid-template-rows:46px 1fr;background:linear-gradient(180deg,#dfeaf6,#c9ddf0 60%,#bcd6ee)}
+.ohead{display:flex;align-items:center;gap:14px;padding:0 14px;color:#242424}
+.ohead .nm{font-weight:600;font-size:16px;width:180px}
+.osearch{width:340px;height:32px;border-radius:4px;background:#fff;border:1px solid #c7d3e0;color:#616161;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:14px}
+.ohead .rt{margin-left:auto;display:flex;align-items:center;gap:16px;color:#424242}
+.owrap{display:grid;grid-template-columns:48px 1fr;min-height:0}
+.orail{display:flex;flex-direction:column;align-items:center;gap:22px;padding-top:12px;color:#0f6cbd}
+.orail i svg{width:21px;height:21px}
+.orail i.on{position:relative}.orail i.on:before{content:"";position:absolute;left:-13px;top:-3px;bottom:-3px;width:3px;border-radius:2px;background:#0f6cbd}
+.ocol{display:grid;grid-template-rows:32px 46px 1fr;min-height:0;padding-right:8px}
+.otabs{display:flex;align-items:center;gap:22px;padding:0 12px;font-size:14px;color:#424242}
+.otabs b{font-weight:600;color:#242424;border-bottom:2px solid #0f6cbd;padding-bottom:3px}
+.orib{background:#fff;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.14);display:flex;align-items:center;gap:18px;padding:0 8px;margin-bottom:8px;color:#8a8886;font-size:14px;white-space:nowrap;overflow:hidden}
+.orib .new{height:32px;padding:0 14px;border-radius:4px;background:#0f6cbd;color:#fff;font-weight:600;display:flex;align-items:center;gap:8px}
+.orib span{display:flex;align-items:center;gap:6px}
+.orib span.k{color:#242424}
+.obody{display:grid;grid-template-columns:200px 340px 1fr;gap:0;min-height:0;padding-bottom:8px}
+.ofold{background:rgba(255,255,255,.72);border-radius:6px 0 0 6px;padding:10px 8px;font-size:14px;overflow:hidden}
+.ofold h5{font-size:14px;font-weight:600;padding:8px 8px}
+.ofold div{height:34px;padding:0 10px 0 26px;border-radius:4px;display:flex;align-items:center;gap:10px}
+.ofold div b{margin-left:auto;color:#0f6cbd;font-weight:600;font-size:12px}
+.ofold .sel{background:#dbe6f2;font-weight:600}
+.olist{background:#fff;border-radius:0 6px 6px 0;overflow:auto;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.olist .tabs{display:flex;gap:18px;align-items:center;padding:14px 18px 10px 52px;font-size:15px;color:#616161;border-bottom:1px solid #edebe9}
+.olist .tabs b{color:#242424;font-weight:600;border-bottom:2px solid #0f6cbd;padding-bottom:3px}
+.olist .grp{padding:10px 18px 10px 40px;font-weight:600;font-size:14px;border-bottom:1px solid #edebe9}
+.om{display:block;width:100%;text-align:left;padding:10px 14px 10px 64px;border-bottom:1px solid #edebe9;border-left:3px solid transparent;position:relative}
+.om.sel{background:#fff;outline:1px solid #0f6cbd;outline-offset:-1px;border-left-color:#0f6cbd}
+.om.unread{border-left-color:#0f6cbd}
+.om.unread .s{font-weight:600;color:#0f6cbd}.om.unread .f{font-weight:700}
+.om .r{display:flex;justify-content:space-between;gap:8px}
+.om .f{font-size:14px;display:block}.om .t{font-size:13px;color:#424242;white-space:nowrap}
+.om.unread .t{color:#0f6cbd;font-weight:600}
+.om .s{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.om .p{display:block;font-size:13px;color:#616161;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:3px;margin-top:5px}
+.tag.w{background:#fff4ce;color:#8a5a00}.tag.r{background:#fde7e9;color:#a4262c}.tag.g{background:#dff6dd;color:#107c10}
+.oread{overflow:auto;margin-left:8px;background:#fff;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.12);padding:16px 22px}
+.oread h2{font-size:18px;font-weight:600;margin-bottom:12px}
+.mail{border:1px solid #e1dfdd;border-radius:4px;padding:14px 18px;margin-bottom:10px}
+.mail .hd{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.mail .hd small{display:block;color:#616161;font-size:12px}
+.mail .hd .tm{margin-left:auto;color:#616161;font-size:12px;display:flex;align-items:center;gap:12px}
+.mail p{line-height:1.6;margin-bottom:8px}
+.sla{display:flex;align-items:center;gap:10px;border-radius:4px;padding:9px 12px;margin-bottom:10px;font-size:13px;background:#fff4ce;color:#5c4400}
+.sla.late{background:#fde7e9;color:#8e1d22}
+.sla b{font-variant-numeric:tabular-nums;margin:0 4px}
+/* FPT Chat (theo chat.fpt.com) */
+#fchat{grid-template-columns:60px 362px 1fr;font-family:Inter,"Segoe UI",system-ui,sans-serif;background:#f3f3f3}
+.frail{display:flex;flex-direction:column;align-items:center;gap:24px;padding-top:14px;color:#b9b9b9;border-right:1px solid #e6e6e6}
+.frail i svg{width:22px;height:22px}
+.frail .on{color:#1f6fff;position:relative;width:40px;height:40px;border-radius:10px;background:#fff}
+.frail .on u{position:absolute;right:-2px;top:-4px;min-width:16px;height:16px;border-radius:8px;background:#e5252a;color:#fff;font-size:10px;font-weight:700;text-decoration:none;display:grid;place-items:center}
+.frail hr{width:28px;border:0;border-top:1px solid #dcdcdc;margin:-6px 0}
+.fconv{background:#fff;border-right:1px solid #e6e6e6;overflow:hidden;padding:0 8px}
+.fconv .top{display:flex;align-items:center;gap:8px;padding:14px 4px 10px}
+.fconv .top h3{font-size:20px;font-weight:700;flex:1}
+.fconv .top i{width:36px;height:36px;border-radius:50%;background:#f1f1f1;color:#222}
+.fsearch{margin:0 4px 12px;height:36px;border-radius:8px;border:1px solid #dedede;color:#8a8a8a;padding:0 12px;display:flex;align-items:center;gap:8px;font-size:14px}
+.fpills{display:flex;gap:6px;padding:0 4px 12px;font-size:14px;white-space:nowrap;overflow:hidden}
+.fpills span{height:28px;padding:0 12px;border-radius:14px;border:1px solid #dedede;color:#555;display:flex;align-items:center}
+.fpills .on{background:#111;color:#fff;border-color:#111;font-weight:600}
+.fc{display:flex;gap:12px;padding:10px 8px;align-items:center;border-radius:8px}
+.fc.sel{background:#f1f1f1}
+.fc .av{width:46px;height:46px;font-size:14px}
+.fc .x{min-width:0;flex:1}.fc .x b{font-weight:500;font-size:16px}
+.fc.un .x b{font-weight:700}.fc.un .x p{color:#111;font-weight:600}
+.fc .x p{font-size:14px;color:#777;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.fc .tm{font-size:12px;color:#777;align-self:flex-start;margin-top:4px;text-align:right}
+.fc .tm u{display:none;margin:6px 0 0 auto;width:18px;height:18px;border-radius:9px;background:#1f6fff;color:#fff;font-size:11px;font-weight:700;text-decoration:none;place-items:center}
+.fc.un .tm u{display:grid}
+.fmain{display:grid;grid-template-rows:62px 1fr 66px;min-height:0}
+.fhd{background:#fff;border-bottom:1px solid #e6e6e6;display:flex;align-items:center;gap:10px;padding:0 18px;font-size:16px}
+.fhd .rt{margin-left:auto;display:flex;gap:22px;color:#222}
+.fmsgs{overflow:auto;padding:14px 76px 8px 68px;display:flex;flex-direction:column;gap:14px}
+.day{align-self:center;font-size:13px;font-weight:700;color:#111;background:#fff;border-radius:12px;padding:3px 12px}
+.fm{max-width:520px;animation:up .3s ease}
+.fm.me{align-self:flex-end}
+.bub{background:#fff;border-radius:12px;padding:10px 12px;line-height:1.45;font-size:15px}
+.fm.me .bub{background:#1f1f1f;color:#fff}
+.bub .tm{float:right;font-size:11px;color:#8a8a8a;margin:6px 0 0 12px}
+.fm.me .bub .tm{color:#bdbdbd}
+.bub ul{margin:6px 0 6px 20px}
+.qr{display:grid;gap:6px;margin-top:6px}
+.qr button{height:38px;border-radius:10px;font-weight:600;font-size:14px;background:#fff;color:#111}
+.qr button.pri{background:#1f1f1f;color:#fff}
+.qr button[disabled]{opacity:.45;cursor:default}
+.fin{display:flex;align-items:center;gap:8px;padding:0 76px 14px 68px}
+.fin .mn{height:46px;padding:0 18px;border-radius:12px;background:#111;color:#fff;font-weight:600;display:flex;align-items:center;gap:8px}
+.fin .box{flex:1;height:46px;border-radius:12px;background:#fff;color:#9a9a9a;display:flex;align-items:center;gap:14px;padding:0 14px;font-size:15px}
+.fin .box span{flex:1}.fin .box i{color:#222}
+.fin .lk{width:46px;height:46px;border-radius:12px;background:#fff;display:grid;place-items:center;font-size:18px}
+/* Teams (theo Teams mới) */
+#teams{grid-template-rows:46px 1fr}
+.thead{background:#ebebeb;display:flex;align-items:center;padding:0 16px;gap:22px;color:#424242}
+.tsearch{width:630px;margin:0 auto;height:32px;border-radius:6px;background:#fff;border:1px solid #d1d1d1;color:#616161;display:flex;align-items:center;gap:10px;padding:0 14px;font-size:14px}
+.tbody{display:grid;grid-template-columns:64px 342px 1fr;min-height:0}
+.trail{background:#ebebeb;display:flex;flex-direction:column;align-items:center;gap:24px;padding-top:14px;color:#424242}
+.trail i svg{width:22px;height:22px}
+.trail .on{color:#5b5fc7;position:relative}
+.trail .on:before{content:"";position:absolute;left:-21px;top:-6px;bottom:-6px;width:3px;border-radius:2px;background:#5b5fc7}
+.trail .on u{position:absolute;left:12px;top:-9px;padding:0 5px;height:16px;border-radius:8px;background:#c4314b;color:#fff;font-size:10px;font-weight:700;text-decoration:none;display:none;place-items:center}
+.trail .on u.show{display:grid}
+.tlist{background:#f5f5f5;border-right:1px solid #e0e0e0;padding:0 14px;font-size:14px;overflow:hidden}
+.tlist .top{display:flex;align-items:center;gap:16px;height:58px;color:#424242}
+.tlist .top h3{font-size:18px;font-weight:700;flex:1;color:#242424;padding-left:16px}
+.tpills{display:flex;gap:6px;padding:8px 14px 12px;font-size:12px;border-bottom:1px solid #e0e0e0;margin:0 -14px}
+.tpills span{white-space:nowrap;height:22px;padding:0 9px;border-radius:11px;border:1px solid #c7c7c7;display:flex;align-items:center;color:#424242}
+.tlist h6{font-size:14px;font-weight:400;color:#616161;padding:14px 0 6px 16px}
+.tc{display:flex;align-items:center;gap:12px;height:31px;padding:0 14px;border-radius:4px;color:#424242}
+.tc .av{width:20px;height:20px;font-size:8px}
+.tc.sel{background:#fff;font-weight:700;color:#242424;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.tc.un{font-weight:700;color:#242424}
+.tc.un:after{content:"";margin-left:auto;width:8px;height:8px;border-radius:50%;background:#5b5fc7}
+.tmain{display:grid;grid-template-rows:58px 1fr 74px;background:#fff;min-height:0}
+.thd{display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid #e0e0e0;color:#424242}
+.thd b{font-size:18px;color:#242424}.thd em{font-style:normal;color:#242424;font-weight:600;border-bottom:3px solid #5b5fc7;padding:17px 0 14px;margin-left:6px;font-size:14px}
+.thd s{text-decoration:none;margin-left:10px;font-size:14px}
+.thd .rt{margin-left:auto;display:flex;gap:20px}
+.tposts{overflow:auto;padding:16px 92px 8px 54px;display:flex;flex-direction:column;gap:16px}
+.post{display:flex;gap:10px;animation:up .3s ease;max-width:760px}
+.post .av{width:32px;height:32px;font-size:11px;margin-top:20px}
+.post .who{font-size:12px;color:#616161;margin-bottom:4px}
+.post .c>p,.post .bb{background:#f5f5f5;border-radius:6px;padding:8px 14px;line-height:1.5;display:inline-block}
+.post.me{align-self:flex-end}.post.me .who{text-align:right}.post.me .c>p{background:#e8ebfa}
+.card{border:1px solid #e0e0e0;border-radius:6px;padding:12px 14px;margin-top:8px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.card h4{font-size:15px;margin-bottom:8px;color:#c4314b}
+.card dl{display:grid;grid-template-columns:140px 1fr;row-gap:5px;font-size:13px}
+.card dt{color:#616161;font-weight:600}
+.card .act{display:flex;gap:8px;margin-top:12px}
+.card .act span{height:30px;padding:0 12px;border-radius:4px;border:1px solid #d1d1d1;display:inline-flex;align-items:center;font-size:13px;font-weight:600}
+.tin{padding:8px 92px 0 92px}
+.tin div{height:44px;border-radius:6px;background:#fff;border:1px solid #d1d1d1;color:#616161;display:flex;align-items:center;gap:16px;padding:0 14px}
+.tin div span{flex:1}
+
+.tcard{border:1px solid #e0e0e0;border-radius:6px;padding:12px 14px;margin-top:8px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.06);min-width:440px}
+.tcard h4{font-size:15px;margin-bottom:8px}
+.tcard.red h4{color:#c4314b}.tcard.red{border-left:4px solid #c4314b}
+.tcard dl{display:grid;grid-template-columns:130px 1fr;row-gap:6px;font-size:13px;line-height:1.45}
+.tcard dt{color:#616161;font-weight:600}
+.tcard .act{display:flex;gap:8px;margin-top:12px}
+.tcard .act span{height:30px;padding:0 12px;border-radius:4px;border:1px solid #d1d1d1;display:inline-flex;align-items:center;font-size:13px;font-weight:600}
+.tcard .act span.pri{background:#5b5fc7;border-color:#5b5fc7;color:#fff}
+.tcard ul{margin:0 0 0 18px;font-size:13px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="desk">
+  <div class="cap"><span class="pl" id="capP">EOS Workspace</span><span class="tm" id="capT">09:00</span><span class="ds" id="capD">Anh Dũng giao việc cho Mua hàng DW bằng một câu chat</span><span class="sp"></span><button class="next hide" id="next"></button></div>
+  <div class="win">
+    <!-- EOS Workspace -->
+    <div class="app on" id="ws">
+      <div class="wside"><div class="br">FPT AI EOS<small>Workspace</small></div><h6>Proactive DW</h6>
+        <div class="it sel"><span class="av dw sm">MH</span>Mua hàng DW<span class="cnt" id="wcnt">1</span></div>
+        <div class="it"><span class="av g1 sm">SM</span>Scrum Master DW</div><div class="it"><span class="av g2 sm">TD</span>Tuyển dụng DW</div>
+        <h6>Nhân sự số</h6><div class="it">Trợ lý hợp đồng</div><div class="it">Tra cứu chính sách</div></div>
+      <div class="wchat">
+        <div class="whd"><span class="av dw">MH</span>Mua hàng DW<span class="chipx p">Proactive</span></div>
+        <div class="wfeed" id="wfeed"></div>
+        <div class="wcomp"><div class="typing" id="wtyping"></div><div class="row"><input id="wmsg" placeholder="Giao một việc, hỏi tình hình hoặc chỉnh hướng việc đang làm" autocomplete="off"><button id="wsend">Gửi</button></div></div>
+      </div>
+      <div class="wplan"><h3>Kế hoạch của DW</h3><div id="plan"><p class="sub">Khi bạn giao việc, DW tự lập kế hoạch và hiện từng bước ở đây.</p><div class="empty">Chưa có việc nào đang chạy</div></div></div>
+    </div>
+    <!-- Teams -->
+    <div class="app" id="teams">
+      <div class="thead"><i data-i="grid"></i><i data-i="panel"></i><div class="tsearch"><i data-i="search"></i>Tìm kiếm</div><i data-i="more"></i><span class="av me sm">LD</span></div>
+      <div class="tbody">
+        <div class="trail"><i data-i="bell"></i><i data-i="chat" class="on"></i><i data-i="cal"></i><i data-i="phone"></i><i data-i="cloud"></i><i data-i="apps"></i><i data-i="more"></i></div>
+        <div class="tlist">
+          <div class="top"><h3>Chat</h3><i data-i="more"></i><i data-i="search"></i><i data-i="plus"></i></div>
+          <div class="tpills"><span>Chưa đọc</span><span>Kênh</span><span>Trò chuyện</span><span>Cuộc họp</span></div>
+          <h6>Phòng Mua hàng</h6>
+          <div class="tc" id="tcG"><span class="av g1">PM</span>Theo dõi đơn hàng</div>
+          <div class="tc"><span class="av g1">PM</span>Nhà cung cấp quý 1</div>
+          <h6>Cuộc trò chuyện</h6>
+          <div class="tc" id="tcD"><span class="av dw">MH</span>Mua hàng DW</div>
+          <div class="tc un"><span class="av g2">TK</span>Trần Khoa</div>
+          <div class="tc"><span class="av" style="background:#c97a1e">PH</span>Phạm Hà</div>
+          <div class="tc"><span class="av" style="background:#4f6bed">KB</span>Kho Bình Dương</div>
+        </div>
+        <div class="tmain">
+          <div class="thd"><span class="av dw" id="thA" style="width:32px;height:32px">MH</span><b id="thN">Mua hàng DW</b><em>Chat</em><s>Đã chia sẻ</s><s>Ghi chú</s><div class="rt"><i data-i="phone"></i><i data-i="users"></i><i data-i="search"></i><i data-i="more"></i></div></div>
+          <div class="tposts" id="tposts"></div>
+          <div class="tin"><div><span>Nhập tin nhắn</span><i data-i="smile"></i><i data-i="clip"></i><i data-i="plus"></i><i data-i="send"></i></div></div>
+        </div>
+      </div>
+    </div>
+    <!-- FPT Chat -->
+    <div class="app" id="fchat">
+      <div class="frail"><span class="av me">LD</span><i data-i="chat" class="on"><u>1</u></i><hr><i data-i="users"></i><i data-i="bell"></i><hr><i data-i="video"></i><i data-i="check"></i><i data-i="cal"></i></div>
+      <div class="fconv">
+        <div class="top"><h3>Chats</h3><i data-i="flag"></i><i data-i="gear"></i><i data-i="edit"></i></div>
+        <div class="fsearch"><i data-i="search"></i>Tìm kiếm</div>
+        <div class="fpills"><span class="on">Tất cả</span><span>Chưa đọc</span><span>Tắt thông báo</span><span>Tag</span></div>
+        <div class="fc sel un"><span class="av dw">MH</span><div class="x"><b>Mua hàng DW</b><p id="fprev">Anh Dũng ơi, em nhắc lần 2...</p></div><span class="tm">10:04<u>1</u></span></div>
+        <div class="fc"><span class="av g1">PM</span><div class="x"><b>Phòng Mua hàng</b><p>Hà: Em gửi báo giá mới rồi ạ</p></div><span class="tm">09:20</span></div>
+        <div class="fc"><span class="av g2">TK</span><div class="x"><b>Trần Khoa</b><p>Bạn: Ok, chiều anh qua</p></div><span class="tm">08:55</span></div>
+        <div class="fc"><span class="av" style="background:#c97a1e">KB</span><div class="x"><b>Kho Bình Dương</b><p>Lan: Lịch nhận hàng tuần 51 đây ạ</p></div><span class="tm">Th 3</span></div>
+      </div>
+      <div class="fmain">
+        <div class="fhd"><span class="av dw" style="width:38px;height:38px">MH</span><b>Mua hàng DW</b><div class="rt"><i data-i="search"></i><i data-i="phone"></i><i data-i="video"></i><i data-i="check"></i><i data-i="more"></i></div></div>
+        <div class="fmsgs" id="fmsgs"><span class="day">16 tháng 12</span></div>
+        <div class="fin"><span class="mn"><i data-i="menu"></i>Menu</span><div class="box"><span>Tin nhắn</span><i data-i="img"></i><i data-i="clip"></i><i data-i="smile"></i><i data-i="plus"></i></div><span class="lk">👍</span></div>
+      </div>
+    </div>
+    <!-- Outlook -->
+    <div class="app" id="outlook">
+      <div class="ohead"><i data-i="grid"></i><span class="nm">Outlook</span><div class="osearch"><i data-i="search"></i>Tìm kiếm</div><div class="rt"><i data-i="bell"></i><i data-i="more"></i><span class="av me sm">LD</span></div></div>
+      <div class="owrap">
+        <div class="orail"><i data-i="mail" class="on"></i><i data-i="cal"></i><i data-i="users"></i><i data-i="check"></i><i data-i="apps"></i></div>
+        <div class="ocol">
+          <div class="otabs"><i data-i="menu"></i><span>Tệp</span><b>Trang đầu</b><span>Dạng xem</span><span>Trợ giúp</span></div>
+          <div class="orib"><button class="new"><i data-i="mail"></i>Thư mới</button><span><i data-i="trash"></i>Xóa</span><span><i data-i="box"></i>Lưu trữ</span><span><i data-i="reply"></i>Trả lời</span><span><i data-i="fwd"></i>Chuyển tiếp</span><span class="k"><i data-i="bolt"></i>Bước nhanh</span><span class="k"><i data-i="mailopen"></i>Đánh dấu tất cả là đã đọc</span><span><i data-i="flag"></i></span><span class="k"><i data-i="more"></i></span></div>
+          <div class="obody">
+            <div class="ofold"><h5>Mục yêu thích</h5>
+              <div class="sel"><i data-i="inbox"></i>Hộp thư đến <b>1</b></div><div><i data-i="send"></i>Mục đã gửi</div><div><i data-i="edit"></i>Thư nháp</div>
+              <h5 style="margin-top:8px">dung.le@congty.example</h5><div><i data-i="trash"></i>Mục đã xóa</div><div><i data-i="box"></i>Lưu trữ</div><div><i data-i="note"></i>Ghi chú</div></div>
+            <div class="olist"><div class="tabs"><b>Ưu tiên</b><span>Khác</span></div><div class="grp">Hôm nay</div>
+              <button class="om sel unread"><span class="r"><span class="f">Mua hàng DW</span><span class="t">10:05</span></span><span class="s">Xác nhận ngày giao đơn PO-2291</span><span class="p">Kính gửi Công ty Minh Phát, đơn PO-2291...</span><span class="tag w">Cc bạn - chờ trả lời đến 14:00</span></button>
+              <button class="om"><span class="r"><span class="f">Phạm Hà</span><span class="t">08:15</span></span><span class="s">Báo giá vật tư quý 1</span><span class="p">Anh Dũng xem giúp em bảng so sánh...</span></button>
+              <button class="om"><span class="r"><span class="f">Kho Bình Dương</span><span class="t">Hôm qua</span></span><span class="s">Lịch nhận hàng tuần 51</span><span class="p">Kho gửi lịch nhận hàng dự kiến...</span></button></div>
+            <div class="oread"><h2>Xác nhận ngày giao đơn PO-2291</h2>
+              <div class="sla">Mua hàng DW gửi thư này sau khi anh duyệt lúc 10:05. DW chờ nhà cung cấp trả lời đến <b>14:00</b>.</div>
+              <div class="mail"><div class="hd"><span class="av dw">MH</span><div><b>Mua hàng DW</b><small>Gửi: mua-ban@minhphat.example. Cc: Lê Dũng</small></div><span class="tm">10:05</span></div>
+                <p>Kính gửi Công ty Minh Phát,</p><p>Đơn PO-2291 (240 bộ khung nhôm) có ngày giao dự kiến là thứ Sáu 18/12. Kho bên em cần đủ hàng muộn nhất trong ngày 18/12 để kịp lệnh lắp ráp.</p><p>Nhờ anh chị xác nhận giúp ngày giao và số lượng giao đợt này trước 14:00 hôm nay.</p><p>Trân trọng,<br>Mua hàng DW - Phòng Mua hàng</p></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+// Bản mô phỏng. Tên người, nhà cung cấp, số đơn và giờ đều là dữ liệu minh họa.
+const $ = s => document.querySelector(s);
+const IC={search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',bell:'<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',grid:'<path d="M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01" stroke-width="2.6"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 8 9 6 9-6"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5a6 6 0 0 1 3.5 5.5"/>',check:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',apps:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',box:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/>',reply:'<path d="m9 6-5 5 5 5M4 11h9a7 7 0 0 1 7 7"/>',fwd:'<path d="m15 6 5 5-5 5M20 11h-9a7 7 0 0 0-7 7"/>',bolt:'<path d="M13 3 5 13h6l-1 8 8-10h-6z"/>',mailopen:'<path d="M3 10 12 4l9 6v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="m3 10 9 6 9-6"/>',flag:'<path d="M5 21V4h11l-2 4 2 4H5"/>',inbox:'<path d="M3 13 6 5h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/>',send:'<path d="M21 3 3 10l7 3 3 7z"/><path d="m10 13 4-4"/>',edit:'<path d="M12 5H5v14h14v-7"/><path d="m17 3 4 4-9 9H8v-4z"/>',note:'<path d="M5 3h14v12l-6 6H5z"/><path d="M13 21v-6h6"/>',chat:'<path d="M4 5h16v11H9l-5 4z"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',video:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',phone:'<path d="M5 4h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>',img:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m4 18 6-5 4 3 3-2 4 3"/>',clip:'<path d="m20 11-8 8a5 5 0 0 1-7-7l8-8a3.5 3.5 0 0 1 5 5l-8 8a2 2 0 0 1-3-3l7-7"/>',smile:'<circle cx="12" cy="12" r="9"/><path d="M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>',plus:'<path d="M12 5v14M5 12h14"/>',panel:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14"/>',cloud:'<path d="M7 18a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.5 1.5A3.5 3.5 0 0 1 17 18z"/>'};
+document.querySelectorAll('i[data-i]').forEach(e=>e.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 24 24">${IC[e.dataset.i]||''}</svg>`));
+const Z = Number(new URLSearchParams(location.search).get('z')) || 1;
+if (Z !== 1) { const fit = () => { document.body.style.zoom = Z; $('.desk').style.height = innerHeight / Z + 'px'; }; fit(); addEventListener('resize', fit); }
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const NAME = { ws: "EOS Workspace", teams: "Microsoft Teams", fchat: "FPT Chat", outlook: "Outlook" };
+function scene(app, time, desc) {
+  document.querySelectorAll(".app").forEach(a => a.classList.toggle("on", a.id === app));
+  $("#capP").textContent = NAME[app]; $("#capT").textContent = time; $("#capD").textContent = desc;
+}
+let nextFn = null;
+function offer(label, fn) { nextFn = fn; $("#next").textContent = label + " ›"; $("#next").classList.remove("hide"); }
+$("#next").onclick = () => { const f = nextFn; nextFn = null; $("#next").classList.add("hide"); f && f(); };
+
+// ----- Kế hoạch -----
+const steps = [
+  { n: "Đọc đơn PO-2291 và lịch lắp ráp", need: false }, { n: "Kiểm tra tồn kho khung nhôm", need: false },
+  { n: "Soạn email hỏi ngày giao", need: false }, { n: "Gửi email cho nhà cung cấp", need: true },
+  { n: "Báo kho lịch nhận hàng dự kiến", need: false }, { n: "Theo dõi trả lời, nhắc khi quá hạn", need: false },
+  { n: "Báo cáo nhóm lúc 11:00 và khi có sự cố", need: false },
+].map(s => ({ ...s, state: "todo", note: "" }));
+const SX = { todo: "Chưa chạy", run: "Đang chạy", done: "Xong", wait: "Chờ anh Dũng duyệt" };
+function plan() {
+  const d = steps.filter(s => s.state === "done").length;
+  $("#plan").innerHTML = `<p class="sub">Việc: Theo đơn PO-2291 đến khi có ngày giao. DW tự lập ${steps.length} bước. Bước có nhãn "Cần duyệt" chỉ chạy khi có người duyệt.</p>
+    <b>${d}/${steps.length} bước xong</b><div class="prog"><i style="width:${d / steps.length * 100}%"></i></div>` +
+    steps.map((s, i) => `<div class="st ${s.state}"><span class="ic">${s.state === "done" ? "✓" : s.state === "wait" ? "!" : ""}</span><div><div class="nm">${i + 1}. ${s.n}</div>
+      <div class="mt"><span class="chipx ${s.need ? "w" : "m"}">${s.need ? "Cần duyệt" : "Tự làm"}</span><span class="sx">${s.note || SX[s.state]}</span></div></div></div>`).join("");
+}
+function set(i, state, note) { steps[i].state = state; steps[i].note = note || ""; plan(); }
+// ----- Workspace chat -----
+function wsay(html, me, time) {
+  const d = document.createElement("div"); d.className = "wm" + (me ? " me" : "");
+  d.innerHTML = (me ? "" : `<span class="av dw sm">MH</span>`) + `<div><small>${me ? "Lê Dũng" : "Mua hàng DW"} - ${time}</small><div class="b">${html}</div></div>`;
+  $("#wfeed").appendChild(d); $("#wfeed").scrollTop = 1e6; return d;
+}
+async function typing(ms) { $("#wtyping").textContent = "Mua hàng DW đang soạn..."; await wait(ms); $("#wtyping").textContent = ""; }
+wsay("Chào anh Dũng. Anh cần em theo việc gì, anh cứ nhắn một câu.", false, "09:00");
+let started = false;
+async function send() {
+  const v = $("#wmsg").value.trim(); if (!v || started) return; started = true; $("#wmsg").value = "";
+  wsay(v, true, "09:00"); await typing(1100);
+  wsay("Em nhận việc. Em đã lập kế hoạch <b>7 bước</b> ở khung bên phải. Bước 4 gửi thư ra ngoài công ty nên <b>cần anh duyệt</b>. Các bước còn lại em chạy luôn.", false, "09:01");
+  plan(); await wait(900);
+  set(0, "run"); await wait(1100); set(0, "done", "Xong 09:01"); set(1, "run"); await wait(1200); set(1, "done", "Tồn kho đủ dùng đến 18/12"); set(2, "run"); await wait(900);
+  await typing(700);
+  const q = wsay(`Em cần thêm một thông tin để soạn email: Kho cần đủ hàng muộn nhất ngày nào?<div class="opts"><button class="pri" id="q1">Thứ Sáu 18/12</button><button id="q2">Thứ Hai 21/12</button></div>`, false, "09:02");
+  steps[2].note = "Đang chờ thêm thông tin"; plan();
+  q.querySelectorAll("button").forEach(b => b.onclick = () => answer(b.textContent, q));
+}
+$("#wsend").onclick = send; $("#wmsg").addEventListener("keydown", e => e.key === "Enter" && send());
+async function answer(day, q) {
+  q.querySelectorAll("button").forEach(b => b.disabled = true);
+  wsay(day, true, "09:03"); await typing(900);
+  set(2, "done", "Xong 09:04"); set(3, "wait");
+  const m = wsay(`Em soạn xong email. Bước 4 cần anh duyệt trước khi em gửi:<div class="draft"><b>Gửi: mua-ban@minhphat.example - Xác nhận ngày giao đơn PO-2291</b>Kho bên em cần đủ 240 bộ muộn nhất ${day}. Nhờ anh chị xác nhận ngày giao và số lượng trước 14:00 hôm nay.</div><div class="opts"><button class="pri" id="apv">Duyệt gửi</button><button>Sửa nội dung</button></div>`, false, "09:04");
+  $("#wcnt").classList.add("show"); await wait(1000);
+  set(4, "run"); await wait(1300); set(4, "done", "Đã báo kho 09:05");
+  wsay("Trong lúc chờ anh duyệt, em đã làm xong bước 5: Báo kho lịch nhận hàng dự kiến 18/12.", false, "09:05");
+  m.querySelector("#apv").onclick = () => approve("ws");
+  offer("30 phút sau, anh Dũng chưa duyệt", toTeamsRemind);
+}
+// ----- Teams -----
+function tconv(group) {
+  $("#tcG").classList.toggle("sel", group); $("#tcD").classList.toggle("sel", !group);
+  $("#thN").textContent = group ? "Theo dõi đơn hàng" : "Mua hàng DW"; $("#thA").textContent = group ? "PM" : "MH"; $("#thA").className = "av " + (group ? "g1" : "dw");
+  $("#tposts").innerHTML = group ? `<div class="post"><span class="av g2">TK</span><div class="c"><div class="who">Trần Khoa 08:40</div><p>Tuần này kho cần PO-2291 về trước thứ Sáu để kịp lắp ráp nhé cả nhà.</p></div></div>` : "";
+}
+function tpost(html, time) {
+  const p = document.createElement("div"); p.className = "post";
+  p.innerHTML = `<span class="av dw">MH</span><div class="c"><div class="who">Mua hàng DW ${time}</div><div class="bb">${html}</div></div>`;
+  $("#tposts").appendChild(p); $("#tposts").scrollTop = 1e6;
+}
+async function toTeamsRemind() {
+  scene("teams", "09:34", "Hết 30 phút chờ trên Workspace, DW chuyển sang Teams để nhắc"); tconv(false); await wait(900);
+  tpost(`<p>Anh Dũng ơi, em nhắc một việc đang chờ anh duyệt trên Workspace từ 09:04.</p><div class="tcard"><h4>Chờ duyệt: Gửi email cho Công ty Minh Phát</h4><dl><dt>Việc</dt><dd>Theo đơn PO-2291 đến khi có ngày giao</dd><dt>Bước</dt><dd>4 trên 7, các bước không cần duyệt đã chạy xong</dd><dt>Nếu chậm</dt><dd>Nhà cung cấp có ít thời gian trả lời trước 14:00</dd></dl><div class="act"><span class="pri">Duyệt gửi</span><span>Xem nội dung</span><span>Mở Workspace</span></div></div>`, "09:34");
+  offer("Thêm 30 phút, vẫn chưa có trả lời", toFchat);
+}
+// ----- FPT Chat -----
+function fmsg(html, me, time, extra) {
+  const d = document.createElement("div"); d.className = "fm" + (me ? " me" : "");
+  d.innerHTML = `<div class="bub">${html}<span class="tm">${time}${me ? " ✓✓" : ""}</span></div>${extra || ""}`;
+  $("#fmsgs").appendChild(d); $("#fmsgs").scrollTop = 1e6; return d;
+}
+async function toFchat() {
+  scene("fchat", "10:04", "Teams cũng chưa có trả lời, DW chuyển tiếp sang FPT Chat"); await wait(900);
+  const m = fmsg("Anh Dũng ơi, em nhắc lần 2. Email hỏi ngày giao đơn <b>PO-2291</b> đang chờ anh duyệt từ 09:04. Em đã nhắn trên Workspace và Teams nhưng chưa thấy anh trả lời.", false, "10:04",
+    `<div class="qr"><button class="pri" id="fapv">Duyệt gửi</button><button id="fview">Xem nội dung email</button></div>`);
+  m.querySelector("#fapv").onclick = () => approve("fchat");
+}
+let approved = false;
+async function approve(where) {
+  if (approved) return; approved = true;
+  document.querySelectorAll("#apv,#fapv,#fview").forEach(b => b.disabled = true);
+  const t = where === "fchat" ? "10:05" : "09:06";
+  if (where === "fchat") { fmsg("Duyệt gửi", true, "10:05"); await wait(1000); fmsg("Em đã gửi email lúc 10:05, cc anh. Em chờ Minh Phát trả lời đến <b>14:00</b> và báo cáo nhóm lúc 11:00.", false, "10:05"); $("#fprev").textContent = "Em đã gửi email lúc 10:05, cc anh."; }
+  else { wsay("Duyệt gửi", true, t); }
+  set(3, "done", "Anh Dũng duyệt qua " + (where === "fchat" ? "FPT Chat" : "Workspace") + " " + t); set(5, "run", "Chờ trả lời đến 14:00"); $("#wcnt").classList.remove("show");
+  wsay("Đã nhắc anh qua Teams lúc 09:34 và FPT Chat lúc 10:04. Anh duyệt lúc " + t + ", em đã gửi email.", false, t);
+  offer("Xem email DW vừa gửi", toOutlook);
+}
+function toOutlook() { scene("outlook", "10:05", "Bước 4 chạy ngay sau khi được duyệt: Email đã gửi nhà cung cấp"); offer("11:00, đến giờ báo cáo theo kế hoạch", toReport); }
+async function toReport() {
+  scene("teams", "11:00", "DW tự báo cáo tiến độ theo kế hoạch, không cần ai hỏi"); tconv(true); await wait(900);
+  tpost(`<p>Báo cáo 11:00 việc theo đơn PO-2291 ạ.</p><div class="tcard"><h4>Tiến độ: 5 trên 7 bước xong</h4><ul><li>Đã xong: Đọc đơn, kiểm tra tồn kho, soạn và gửi email, báo kho lịch dự kiến.</li><li>Đang làm: Chờ Minh Phát trả lời, hạn 14:00.</li><li>Tiếp theo: Nếu quá 14:00 chưa có trả lời, em nhắc lần 2 và báo anh Dũng.</li></ul><div class="act"><span>Xem kế hoạch</span><span>Xem email</span></div></div>`, "11:00");
+  set(6, "run", "Đã báo cáo 11:00");
+  offer("11:40, nhà cung cấp trả lời và có sự cố", toIncident);
+}
+async function toIncident() {
+  scene("teams", "11:40", "Có sự cố, DW báo ngay kèm việc đã làm và điều cần quyết"); await wait(900);
+  tpost(`<p>Cả nhà lưu ý, có sự cố với đơn PO-2291.</p><div class="tcard red"><h4>Sự cố: Nhà cung cấp chỉ giao được 180 trên 240 bộ ngày 18/12</h4><dl><dt>Nguồn</dt><dd>Email trả lời của Minh Phát lúc 11:36</dd><dt>Ảnh hưởng</dt><dd>Thiếu 60 bộ cho lệnh lắp ráp tuần 51. 60 bộ còn lại về ngày 23/12</dd><dt>Em đã làm</dt><dd>Báo kho số lượng mới. Hỏi giá 2 nhà cung cấp dự phòng cho 60 bộ</dd><dt>Cần quyết</dt><dd>Anh Dũng chọn: Chờ đến 23/12 hay mua 60 bộ từ nhà cung cấp dự phòng</dd></dl><div class="act"><span class="pri">Chờ đến 23/12</span><span>Mua từ nhà cung cấp dự phòng</span><span>Xem email</span></div></div>`, "11:40");
+  set(5, "done", "Minh Phát trả lời 11:36"); set(6, "wait", "Đã báo sự cố 11:40, chờ anh Dũng quyết");
+  offer("Xem lại toàn bộ trên Workspace", toWsEnd);
+}
+function toWsEnd() {
+  scene("ws", "11:41", "Mọi bước, lần nhắc và sự cố đều được ghi lại trên kế hoạch");
+  wsay("Em báo cáo nhóm lúc 11:00 trên Teams theo kế hoạch.", false, "11:00");
+  wsay("Sự cố: Minh Phát chỉ giao được 180 trên 240 bộ ngày 18/12. Em đã báo nhóm trên Teams và đang chờ anh quyết: Chờ đến 23/12 hay mua 60 bộ từ nhà cung cấp dự phòng.", false, "11:40");
+  $("#wcnt").classList.add("show");
+}
+</script>
+</body>
+</html>
