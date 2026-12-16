@@ -34,12 +34,12 @@ export function PageHead({ icon, title, sub, actions }: { icon: any; title: stri
   return (
     <div className="mb-6 flex items-start justify-between gap-4">
       <div className="flex items-start gap-3 min-w-0">
-        <div className="w-10 h-10 rounded-lg bg-primary-soft text-primary flex items-center justify-center shrink-0">
+        <div className="w-10 h-10 rounded-lg bg-primary-soft border border-primary/15 text-primary-strong flex items-center justify-center shrink-0">
           <HugeiconsIcon icon={icon} size={20} strokeWidth={1.5} />
         </div>
         <div className="min-w-0">
-          <h1 className="font-display text-xl font-semibold tracking-tight">{title}</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">{sub}</p>
+          <h1 className="text-xl font-semibold truncate">{title}</h1>
+          <p className="text-sm text-muted-foreground">{sub}</p>
         </div>
       </div>
       {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
@@ -50,7 +50,7 @@ export function PageHead({ icon, title, sub, actions }: { icon: any; title: stri
 export function ViewToggle({ view, onChange }: { view: ListView; onChange: (v: ListView) => void }) {
   const item = (v: ListView, icon: any, label: string) => (
     <button type="button" aria-label={label} title={label} aria-pressed={view === v} onClick={() => onChange(v)}
-      className={`h-7 w-7 rounded-md flex items-center justify-center transition-base focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 ${view === v ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+      className={`h-[30px] w-9 rounded-md flex items-center justify-center transition-base focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 ${view === v ? "bg-background text-foreground border border-border" : "text-muted-foreground hover:text-foreground"}`}>
       <HugeiconsIcon icon={icon} size={16} strokeWidth={1.5} />
     </button>
   );
@@ -63,7 +63,7 @@ export function ViewToggle({ view, onChange }: { view: ListView; onChange: (v: L
 }
 
 function StatusChip({ s }: { s: ProdRow["status"] }) {
-  return <span className={`chip ${TONE[s.tone]} whitespace-nowrap`}>{s.label}</span>;
+  return <span className={`chip chip-dot ${TONE[s.tone]}`}>{s.label}</span>;
 }
 function ScopeChip({ label }: { label: string }) {
   return (
@@ -76,33 +76,33 @@ function ScopeChip({ label }: { label: string }) {
 export function ProdTable({ first, headers, rows }: { first: string; headers: string[]; rows: ProdRow[] }) {
   const nav = useNavigate();
   return (
-    <div className="rounded-lg border border-border bg-card overflow-x-auto">
+    <div className="rounded-xl border border-border bg-card overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-border text-left text-xs text-muted-foreground">
-            <th className="font-medium px-4 py-2.5">{first}</th>
-            {headers.map(h => <th key={h} className="font-medium px-4 py-2.5 whitespace-nowrap">{h}</th>)}
+          <tr className="h-10 border-b border-border bg-muted/40 text-left text-sm text-foreground">
+            <th className="font-medium pl-4 pr-2">{first}</th>
+            {headers.map(h => <th key={h} className="font-medium pl-4 pr-2 whitespace-nowrap">{h}</th>)}
             <th className="w-10" aria-label="Thao tác" />
           </tr>
         </thead>
         <tbody>
           {rows.map(r => (
             <tr key={r.id} tabIndex={0} onClick={() => nav(r.to)} onKeyDown={e => { if (e.key === "Enter") nav(r.to); }}
-              className="border-b border-border last:border-0 hover:bg-muted/50 cursor-pointer transition-base focus-visible:outline-none focus-visible:bg-muted/50">
-              <td className="px-4 py-3">
-                <div className="flex items-start gap-3 min-w-0">
+              className="h-16 border-b border-border last:border-0 hover:bg-muted/50 cursor-pointer transition-base focus-visible:outline-none focus-visible:bg-muted/50">
+              <td className="pl-4 pr-2 py-2">
+                <div className="flex items-center gap-3 min-w-0">
                   <div className={`w-9 h-9 rounded-lg flex items-center justify-center text-base shrink-0 ${r.bg ?? "bg-primary-soft"}`}>{r.emoji}</div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <Link to={r.to} onClick={e => e.stopPropagation()} className="font-medium hover:text-primary">{r.name}</Link>
+                      <Link to={r.to} onClick={e => e.stopPropagation()} className="font-semibold text-foreground hover:text-primary">{r.name}</Link>
                       <StatusChip s={r.status} />
                       {r.scope && <ScopeChip label={r.scope} />}
                     </div>
-                    <div className="text-xs text-muted-foreground mt-0.5 line-clamp-1 max-w-[520px]">{r.desc}</div>
+                    <div className="text-xs text-muted-foreground line-clamp-1 max-w-[520px]">{r.desc}</div>
                   </div>
                 </div>
               </td>
-              {r.cols.map((c, i) => <td key={i} className="px-4 py-3 text-muted-foreground whitespace-nowrap tabular-nums">{c}</td>)}
+              {r.cols.map((c, i) => <td key={i} className={`pl-4 pr-2 py-2 whitespace-nowrap tabular-nums ${i === 0 ? "font-medium text-foreground" : "text-xs text-muted-foreground"}`}>{c}</td>)}
               <td className="px-2 py-3" onClick={e => e.stopPropagation()}>{r.menu}</td>
             </tr>
           ))}
@@ -116,12 +116,12 @@ export function ProdGrid({ rows }: { rows: ProdRow[] }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       {rows.map(r => (
-        <Link key={r.id} to={r.to} className="rounded-lg border border-border bg-card p-4 hover:border-primary/30 transition-base flex flex-col focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        <Link key={r.id} to={r.to} className="rounded-xl border border-border bg-card p-4 hover:border-primary/30 transition-base flex flex-col focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
           <div className="flex items-start gap-3">
             <div className={`w-10 h-10 rounded-lg flex items-center justify-center text-lg shrink-0 ${r.bg ?? "bg-primary-soft"}`}>{r.emoji}</div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className="font-medium text-sm truncate">{r.name}</span>
+                <span className="font-semibold text-sm truncate">{r.name}</span>
                 {r.tag && <span className="chip chip-muted shrink-0">{r.tag}</span>}
                 {r.scope && <ScopeChip label={r.scope} />}
               </div>

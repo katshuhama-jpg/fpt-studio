@@ -157,7 +157,7 @@ function RecentAgentCard({ a }: { a: typeof recent[number] }) {
             <p className="font-semibold text-sm truncate">{a.name}</p>
             {a.version && <span className="shrink-0 text-xs font-medium px-1.5 py-0.5 rounded-sm bg-primary-soft text-primary tabular-nums">{a.version}</span>}
             {a.kind === "process"
-              ? <span className="shrink-0 text-xs font-medium px-1.5 py-0.5 rounded-sm bg-primary-soft text-primary">Co-Run</span>
+              ? <span className="shrink-0 text-xs font-medium px-1.5 py-0.5 rounded-sm bg-primary-soft text-primary">Co-run</span>
               : <span className="shrink-0 inline-flex items-center gap-1 text-xs font-medium px-1.5 py-0.5 rounded-sm bg-primary-soft text-primary"><HugeiconsIcon icon={UserMultiple02Icon} size={12} strokeWidth={1.5} /> Cả Space</span>}
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">Cập nhật {a.edited}</p>

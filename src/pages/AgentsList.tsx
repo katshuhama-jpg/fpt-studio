@@ -365,10 +365,10 @@ function ProcessCard({ p, onDeleted, canExport }: { p: typeof agents[number]; on
                 className="w-7 h-7 -mr-1 -mt-1 rounded-md flex items-center justify-center text-muted-foreground hover:bg-surface-muted hover:text-foreground shrink-0">⋯</button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" onClick={e => e.stopPropagation()}>
-              <DropdownMenuItem asChild><Link to={`/agents/${p.id}`}>Mở Co-Run</Link></DropdownMenuItem>
-              <DropdownMenuItem disabled={!canExport} title={!canExport ? "Bạn cần quyền Export Nhân sự số với Co-Run này." : undefined}
+              <DropdownMenuItem asChild><Link to={`/agents/${p.id}`}>Mở Co-run</Link></DropdownMenuItem>
+              <DropdownMenuItem disabled={!canExport} title={!canExport ? "Bạn cần quyền Export Nhân sự số với Co-run này." : undefined}
                 onSelect={() => setExportOpen(true)}>Export ra file</DropdownMenuItem>
-              <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setConfirm(true)}>Xoá Co-Run</DropdownMenuItem>
+              <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setConfirm(true)}>Xoá Co-run</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -388,7 +388,7 @@ function ProcessCard({ p, onDeleted, canExport }: { p: typeof agents[number]; on
             <AlertDialogFooter>
               <AlertDialogCancel>Huỷ</AlertDialogCancel>
               <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                onClick={() => { if (live) agentPublishStore.unpublish(p.id); deleteAgent(p.id); setConfirm(false); toast.success(`Đã xoá "${p.name}".`); onDeleted(); }}>Xoá Co-Run</AlertDialogAction>
+                onClick={() => { if (live) agentPublishStore.unpublish(p.id); deleteAgent(p.id); setConfirm(false); toast.success(`Đã xoá "${p.name}".`); onDeleted(); }}>Xoá Co-run</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
@@ -552,7 +552,7 @@ function CreateBox({ kind, setKind, prompt, setPrompt, onBuild, onTemplates, can
   return (
     <div className="relative w-full rounded-xl border border-border bg-surface p-3 shadow-sm focus-within:border-ring transition-colors">
       <div role="radiogroup" aria-label="Loại Nhân sự số" className={`${lockKind ? "hidden" : "flex"} gap-1 p-1 rounded-lg bg-surface-muted w-fit`}>
-        {([{ id: "productivity", label: "Năng suất" }, { id: "process", label: "Co-Run" }] as const).map(k => (
+        {([{ id: "productivity", label: "Năng suất" }, { id: "process", label: "Co-run" }] as const).map(k => (
           <button key={k.id} type="button" role="radio" aria-checked={kind === k.id}
             onClick={() => { setKind(k.id); setPrompt(""); }}
             className={`h-7 px-3 rounded-md text-xs font-medium transition-base ${kind === k.id ? "bg-surface text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
@@ -621,7 +621,7 @@ function CreateBox({ kind, setKind, prompt, setPrompt, onBuild, onTemplates, can
         <button type="button" onClick={onBuild} disabled={prompt.trim().length < 20 || !canCreate} title={noPerm ?? (prompt.trim().length < 20 ? "Mô tả tối thiểu 20 ký tự" : undefined)}
           className="btn-primary disabled:opacity-40 disabled:cursor-not-allowed">
           <HugeiconsIcon icon={SparklesIcon} size={14} />
-          {isProc ? "Tạo bản nháp Co-Run" : "Tạo bản nháp"}
+          {isProc ? "Tạo bản nháp Co-run" : "Tạo bản nháp"}
         </button>
       </div>
     </div>
@@ -788,19 +788,19 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
   };
 
   return (
-    <div className="px-8 py-8 max-w-[1280px] mx-auto animate-fade-up">
+    <div className="px-6 py-6 animate-fade-up">
       {showTemplates && (
         <TemplateModal onClose={() => setShowTemplates(false)} />
       )}
 
       {/* Page header - như production: tiêu đề bên trái, nút Tạo nhân sự số bên phải */}
-      <PageHead icon={isProcPage ? FlowCircleIcon : AiUserIcon} title={isProcPage ? "Co-Run" : "Nhân sự số"}
+      <PageHead icon={isProcPage ? FlowCircleIcon : AiUserIcon} title={isProcPage ? "Co-run" : "Nhân sự số"}
         sub={isProcPage ? "Quy trình nhiều bước, nhiều người, chạy nhiều ngày: Nhân sự số làm phần việc lặp lại, con người duyệt và xử lý ngoại lệ." : "Quản lý mọi nhân sự số trong workspace - dựng, kiểm thử, triển khai và giám sát."}
         actions={<>
         {(
           <button type="button" onClick={() => canCreateAgent && setImportOpen(true)} disabled={!canCreateAgent}
-            title={!canCreateAgent ? "Bạn không có quyền tạo Nhân sự số." : isProcPage ? "Tạo Co-Run từ file đã export" : "Tạo Nhân sự số từ file đã export"}
-            className="h-9 px-3 rounded-lg border border-border bg-surface hover:bg-muted text-sm font-medium flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            title={!canCreateAgent ? "Bạn không có quyền tạo Nhân sự số." : isProcPage ? "Tạo Co-run từ file đã export" : "Tạo Nhân sự số từ file đã export"}
+            className="h-9 px-4 rounded-lg border border-border bg-background hover:bg-muted text-sm font-medium flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
             <HugeiconsIcon icon={FileImportIcon} size={16} strokeWidth={1.5} />
             Import
           </button>
@@ -809,20 +809,20 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
           <button type="button" onClick={() => canCreateAgent && setCreateOpen(true)} disabled={!canCreateAgent}
             title={!canCreateAgent ? "Bạn không có quyền tạo Nhân sự số." : undefined}
             className="btn-primary shrink-0 disabled:opacity-40 disabled:cursor-not-allowed">
-            <HugeiconsIcon icon={Add01Icon} size={14} />
-            {isProcPage ? "Tạo Co-Run" : "Tạo nhân sự số"}
+            <HugeiconsIcon icon={Add01Icon} size={16} strokeWidth={1.5} />
+            {isProcPage ? "Tạo Co-run" : "Tạo nhân sự số"}
           </button>
         )}
         </>} />
       <ImportAgentDialog open={importOpen} onOpenChange={setImportOpen} onImported={() => setDelTick(x => x + 1)} kind={isProcPage ? "process" : "agent"} />
 
       {isBlankSpace && !canCreateAgent ? (
-        <div className="pt-10"><GroupEmptyState message={isProcPage ? "Chưa có Co-Run nào được chia sẻ với bạn. Khi chủ Co-Run cấp quyền, Co-Run sẽ hiện ở đây." : "Chưa có Nhân sự số nào được chia sẻ với bạn. Khi chủ Nhân sự số cấp quyền, Nhân sự số sẽ hiện ở đây."} /></div>
+        <div className="pt-10"><GroupEmptyState message={isProcPage ? "Chưa có Co-run nào được chia sẻ với bạn. Khi chủ Co-run cấp quyền, Co-run sẽ hiện ở đây." : "Chưa có Nhân sự số nào được chia sẻ với bạn. Khi chủ Nhân sự số cấp quyền, Nhân sự số sẽ hiện ở đây."} /></div>
       ) : isBlankSpace ? (
         /* ── Space chưa có Nhân sự số: màn chào của production ───────────── */
         <div className="flex flex-col items-center pt-10 pb-16">
           <h2 className="font-display text-[32px] leading-tight font-semibold tracking-tight text-center max-w-[440px]">
-            {isProcPage ? "Dựng Co-Run đầu tiên của bạn" : "Sẵn sàng xây dựng nhân sự số đầu tiên của bạn?"}
+            {isProcPage ? "Dựng Co-run đầu tiên của bạn" : "Sẵn sàng xây dựng nhân sự số đầu tiên của bạn?"}
           </h2>
           <p className="text-[15px] text-muted-foreground text-center mt-3 mb-7">{isProcPage ? "Mô tả quy trình, AI dựng sẵn các bước để bạn chỉnh tiếp." : "Mô tả nhân sự số bạn cần, mọi thứ đều chỉnh được sau."}</p>
           <div className="w-full max-w-[640px]">
@@ -841,28 +841,28 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
         </div>
       ) : (
         /* ── Số liệu như production ─────────────────────────────────────── */
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-          <div className="rounded-xl border border-border p-4">
-            <div className="text-xs text-muted-foreground">{isProcPage ? "Co-Run đang live" : "Nhân sự số đang hoạt động"}</div>
-            <div className="mt-2 text-xl font-semibold font-display">{kpi.active} <span className="text-sm font-normal text-muted-foreground">/ {kpi.total}</span></div>
-            <div className="mt-1.5 text-[11.5px] text-muted-foreground">{kpi.total - kpi.active} {isProcPage ? "Co-Run" : "Nhân sự số"} chưa xuất bản</div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div className="rounded-xl border border-border bg-card px-4 py-3.5">
+            <div className="text-sm text-muted-foreground">{isProcPage ? "Co-run đang live" : "Nhân sự số đang hoạt động"}</div>
+            <div className="mt-2 text-2xl font-semibold tabular-nums">{kpi.active} <span className="text-base font-medium text-muted-foreground">/ {kpi.total}</span></div>
+            <div className="mt-1.5 text-xs text-muted-foreground">{kpi.total - kpi.active} {isProcPage ? "Co-run" : "nhân sự số"} chưa xuất bản</div>
           </div>
-          <div className="rounded-xl border border-border p-4">
-            <div className="text-xs text-muted-foreground">{isProcPage ? "Hồ sơ đã mở" : "Hội thoại 7 ngày"}</div>
-            <div className="mt-2 text-xl font-semibold font-display">{kpi.convs.toLocaleString("vi-VN")}</div>
-            <div className="mt-1.5 text-[11.5px] text-muted-foreground">{isProcPage ? "Tổng các Co-Run trong Space" : "Tổng các Nhân sự số trong Space"}</div>
+          <div className="rounded-xl border border-border bg-card px-4 py-3.5">
+            <div className="text-sm text-muted-foreground">{isProcPage ? "Hồ sơ đã mở" : "Hội thoại 7 ngày"}</div>
+            <div className="mt-2 text-2xl font-semibold tabular-nums">{kpi.convs.toLocaleString("vi-VN")}</div>
+            <div className="mt-1.5 text-xs text-muted-foreground">{isProcPage ? "Tổng các Co-run trong Space" : "Tổng các Nhân sự số trong Space"}</div>
           </div>
-          <div className="rounded-xl border border-border p-4">
-            <div className="text-xs text-muted-foreground">{isProcPage ? "Người khởi chạy" : "Người dùng 7 ngày"}</div>
-            <div className="mt-2 text-xl font-semibold font-display">{kpi.users.toLocaleString("vi-VN")}</div>
-            <div className="mt-1.5 text-[11.5px] text-muted-foreground">{isProcPage ? "Người đã gõ /tên Co-Run trong Workspace" : "Người đã trò chuyện với Nhân sự số"}</div>
+          <div className="rounded-xl border border-border bg-card px-4 py-3.5">
+            <div className="text-sm text-muted-foreground">{isProcPage ? "Người khởi chạy" : "Người dùng 7 ngày"}</div>
+            <div className="mt-2 text-2xl font-semibold tabular-nums">{kpi.users.toLocaleString("vi-VN")}</div>
+            <div className="mt-1.5 text-xs text-muted-foreground">{isProcPage ? "Người đã gõ /tên Co-run trong Workspace" : "Người đã trò chuyện với Nhân sự số"}</div>
           </div>
-          <div className="rounded-xl border border-border p-4">
-            <div className="text-xs text-muted-foreground">{isProcPage ? "Hồ sơ lỗi" : "Đánh giá tích cực"}</div>
+          <div className="rounded-xl border border-border bg-card px-4 py-3.5">
+            <div className="text-sm text-muted-foreground">{isProcPage ? "Hồ sơ lỗi" : "Đánh giá tích cực"}</div>
             {isProcPage && kpi.failed > 0
-              ? <><div className="mt-2 text-xl font-semibold font-display text-destructive">{kpi.failed}</div><div className="mt-1.5 text-[11.5px] text-muted-foreground">Hồ sơ dừng ở bước lỗi, cần chạy lại</div></>
-              : <><div className="mt-2 text-base font-medium text-muted-foreground">Chưa có</div>
-            <div className="mt-1.5 text-[11.5px] text-muted-foreground">{isProcPage ? "Chưa có hồ sơ nào dừng ở bước lỗi" : "Chưa có lượt đánh giá nào"}</div></>}
+              ? <><div className="mt-2 text-2xl font-semibold tabular-nums text-destructive">{kpi.failed}</div><div className="mt-1.5 text-xs text-muted-foreground">Hồ sơ dừng ở bước lỗi, cần chạy lại</div></>
+              : <><div className="mt-2 text-2xl font-semibold text-muted-foreground">Chưa có</div>
+            <div className="mt-1.5 text-xs text-muted-foreground">{isProcPage ? "Chưa có hồ sơ nào dừng ở bước lỗi" : "Chưa có lượt đánh giá nào"}</div></>}
           </div>
         </div>
       )}
@@ -873,7 +873,7 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
             <button type="button" aria-label="Đóng" onClick={() => setCreateOpen(false)} className="absolute right-3 top-3 h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-surface-muted">
               <HugeiconsIcon icon={Cancel01Icon} size={14} />
             </button>
-            <h2 id="create-title" className="text-lg font-semibold">{isProcPage ? "Tạo Co-Run" : "Bắt đầu từ đâu?"}</h2>
+            <h2 id="create-title" className="text-lg font-semibold">{isProcPage ? "Tạo Co-run" : "Bắt đầu từ đâu?"}</h2>
             <p className="text-sm text-muted-foreground mt-1 mb-4">{isProcPage ? "Mô tả quy trình, AI dựng sẵn các bước để bạn chỉnh tiếp." : "Mô tả nhân sự số bạn cần, mọi thứ đều chỉnh được sau."}</p>
             <CreateBox kind={createKind} setKind={setCreateKind} prompt={prompt} setPrompt={setPrompt} onBuild={handleBuild} onTemplates={() => { setCreateOpen(false); setShowTemplates(true); }} canCreate={canCreateAgent} lockKind />
             <CreateExtras kind={createKind} setPrompt={setPrompt} onBlank={handleBlank} canCreate={canCreateAgent} />
@@ -884,39 +884,37 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
 
       {!isBlankSpace && (<>
       {/* ── Tabs + search toolbar ─────────────────────────────────────── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4 border-b border-border pb-3">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-1 flex-wrap">
           {(isProcPage ? tabs : tabs.filter(t => DW_MAIN_TABS.includes(t) || tabCounts[t] > 0)).map(t => (
             <button
               key={t}
               onClick={() => setActiveTab(t)}
-              className={`px-3 h-8 rounded-lg text-sm font-medium transition-base flex items-center gap-1.5 ${
+              className={`px-3 h-8 rounded-full text-sm font-medium transition-base flex items-center gap-2 ${
                 activeTab === t
-                  ? "bg-primary-soft text-primary"
-                  : "text-muted-foreground hover:bg-surface-muted"
+                  ? "bg-primary-soft text-primary-strong"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
             >
               {isProcPage ? (t === "Tất cả Nhân sự số" ? "Tất cả" : (TAB_LABEL[t] ?? t)) : (DW_TAB_LABEL[t] ?? t)}
-              {tabCounts[t] > 0 && (
-                <span className={`text-xs px-1.5 py-0.5 rounded-full ${
+              <span className={`h-5 min-w-5 px-1.5 rounded-full text-xs font-medium tabular-nums flex items-center justify-center ${
                   activeTab === t
-                    ? "bg-primary/10 text-primary"
-                    : "bg-surface-sunken text-muted-foreground"
+                    ? "bg-primary/15 text-primary-strong"
+                    : "bg-muted text-muted-foreground"
                 }`}>
-                  {tabCounts[t]}
+                  {tabCounts[t] ?? 0}
                 </span>
-              )}
             </button>
           ))}
         </div>
         <div className="flex items-center gap-2">
           <div className="relative">
-            <HugeiconsIcon icon={Search01Icon} size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <HugeiconsIcon icon={Search01Icon} size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
-              placeholder={isProcPage ? "Tìm theo tên" : "Tìm Nhân sự số…"}
+              placeholder={isProcPage ? "Tìm Co-run theo tên" : "Tìm nhân sự số theo tên hoặc mô tả"}
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="h-9 w-56 pl-8 pr-3 rounded-lg bg-surface-muted border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
+              className="h-9 w-72 pl-9 pr-3 rounded-lg bg-background border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
             />
           </div>
           {isProcPage ? (
@@ -947,17 +945,17 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
         <div className="mb-8">
           {!singleKindView && (
             <h2 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
-              Co-Run
+              Co-run
               <span className="text-xs font-normal text-muted-foreground">{processAgents.length}</span>
             </h2>
           )}
           {processAgents.length === 0 ? (
             <GroupEmptyState
               message={allProcessCount === 0
-                ? (canCreateAgent ? "Chưa có Co-Run nào - Bấm Tạo Co-Run để dựng Co-Run đầu tiên." : "Chưa có Co-Run nào được chia sẻ với bạn.")
-                : "Không có Co-Run nào khớp với bộ lọc"}
+                ? (canCreateAgent ? "Chưa có Co-run nào - Bấm Tạo Co-run để dựng Co-run đầu tiên." : "Chưa có Co-run nào được chia sẻ với bạn.")
+                : "Không có Co-run nào khớp với bộ lọc"}
               onShowAll={allProcessCount > 0 ? clearFilters : undefined}
-              allLabel="Xem tất cả Co-Run"
+              allLabel="Xem tất cả Co-run"
             />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

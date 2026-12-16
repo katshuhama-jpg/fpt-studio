@@ -6,7 +6,7 @@ export type BuildCheck = { label: string; done: boolean };
 
 export function BuildChecklist({ items }: { items: BuildCheck[] }) {
   return (
-    <ul aria-label="Tiến độ dựng Nhân sự số" className="mx-2 mb-2 rounded-lg border border-border bg-card px-3 py-2 space-y-1.5 shrink-0">
+    <ul aria-label="Tiến độ dựng Nhân sự số" className="mx-2 mb-2 rounded-lg border border-border bg-card p-2.5 space-y-2 shrink-0">
       {items.map(it => (
         <li key={it.label} className={`flex items-center gap-2 text-xs ${it.done ? "text-muted-foreground" : "text-foreground"}`}>
           <HugeiconsIcon icon={it.done ? CheckmarkCircle02Icon : CircleIcon} size={14} strokeWidth={1.5} className={it.done ? "text-primary shrink-0" : "text-muted-foreground shrink-0"} />

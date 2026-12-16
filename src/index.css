@@ -4,7 +4,10 @@
 
 /* ===========================================================
    Design System — shadcn preset b37sR6ujw inspired
-   - Warm off-white canvas
+   Light-mode neutrals, text, border and soft-primary values were measured on Production
+   (eos.fpt.ai/console, 16/12/2026): text #020817, secondary text #475569, border #E5E5E5,
+   sidebar #F8FAFC, active item #EEF1FD / #1932B5.
+   - White canvas, cool slate neutrals
    - Near-black sidebar (zinc-950 vibe)
    - Vibrant indigo-blue primary
    - Geist / Inter typography, generous radius (0.625rem)
@@ -15,24 +18,24 @@
   :root {
     /* ----- Surfaces (warm off-white canvas, like the preset) ----- */
     --background: 0 0% 100%;             /* white */
-    --foreground: 240 10% 8%;
+    --foreground: 222 84% 5%;
 
     --surface: 0 0% 100%;
-    --surface-muted: 40 18% 95%;
-    --surface-sunken: 40 16% 92%;
+    --surface-muted: 210 40% 98%;
+    --surface-sunken: 210 40% 96%;
 
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 8%;
+    --card-foreground: 222 84% 5%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 8%;
+    --popover-foreground: 222 84% 5%;
 
     /* ----- Brand: vibrant indigo-blue (preset primary) ----- */
     --primary: 231 75% 49%;             /* #203BDC */
     --primary-foreground: 0 0% 100%;
-    --primary-soft: 231 90% 96%;
+    --primary-soft: 228 79% 96%;
     --primary-glow: 231 82% 56%;
-    --primary-strong: 231 68% 42%;
+    --primary-strong: 230 76% 40%;
 
     /* ----- Accent: emerald (matches preset's green pill) ----- */
     --accent: 152 60% 42%;
@@ -45,16 +48,16 @@
     --accent-strong: 152 60% 28%;
 
     /* ----- Neutrals ----- */
-    --secondary: 40 14% 93%;
-    --secondary-foreground: 240 10% 14%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222 47% 11%;
 
-    --muted: 40 14% 93%;
+    --muted: 210 40% 96%;
     /* 45% lightness measured at 4.41:1 against --secondary (the chip-muted background) —
        just under the 4.5:1 AA floor. 43% clears it (4.74:1) and, since darkening text only
        ever raises contrast against a light background, this is a strict improvement (never a
        regression) everywhere else --muted-foreground is already used against --background,
        --surface, or --surface-muted. The 2-point shift is visually imperceptible on its own. */
-    --muted-foreground: 240 5% 43%;
+    --muted-foreground: 215 19% 35%;
 
     --destructive: 358 75% 55%;
     --destructive-foreground: 0 0% 100%;
@@ -86,29 +89,29 @@
     --code-string: 81 66% 30%;    /* olive green — string leaf values */
     --code-number: 28 99% 36%;    /* burnt orange — number/boolean leaf values */
 
-    --border: 40 10% 88%;
-    --border-strong: 40 8% 80%;
-    --input: 40 10% 88%;
+    --border: 0 0% 90%;
+    --border-strong: 213 27% 84%;
+    --input: 0 0% 90%;
     --ring: 231 75% 49%;
 
     --radius: 0.625rem;                 /* Medium — FPTAI DS preset b37sR6ujw */
 
     /* ----- Sidebar: bright/light mode ----- */
     --sidebar-background: 210 40% 98%;
-    --sidebar-foreground: 240 10% 20%;
+    --sidebar-foreground: 215 19% 35%;
     --sidebar-primary: 231 75% 49%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 231 90% 96%;          /* hover/active bg — primary soft */
-    --sidebar-accent-foreground: 231 75% 42%;
-    --sidebar-border: 40 10% 88%;
+    --sidebar-accent: 228 79% 96%;          /* hover/active bg — primary soft */
+    --sidebar-accent-foreground: 230 76% 40%;
+    --sidebar-border: 0 0% 90%;
     --sidebar-ring: 231 75% 49%;
 
     /* ----- Gradients ----- */
     --gradient-hero: radial-gradient(80% 60% at 10% 0%, hsl(231 75% 49% / 0.08), transparent 60%),
                      radial-gradient(60% 50% at 90% 10%, hsl(152 60% 42% / 0.06), transparent 60%),
-                     linear-gradient(180deg, hsl(40 24% 98%) 0%, hsl(40 18% 95%) 100%);
+                     linear-gradient(180deg, hsl(210 40% 99%) 0%, hsl(210 40% 97%) 100%);
     --gradient-brand: linear-gradient(135deg, hsl(232 83% 60%), hsl(232 75% 48%));
-    --gradient-soft: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(40 18% 96%) 100%);
+    --gradient-soft: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(210 40% 97%) 100%);
 
     /* ----- Shadows (soft, layered) ----- */
     --shadow-xs: 0 1px 2px hsl(240 10% 8% / 0.04);
@@ -162,7 +165,6 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-    font-feature-settings: 'cv11', 'ss01', 'ss03';
     font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
@@ -170,7 +172,6 @@
 
   h1, h2, h3, h4, h5 {
     font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-    letter-spacing: -0.02em;
     @apply text-foreground font-semibold;
   }
 
@@ -199,26 +200,30 @@
     @apply bg-surface-muted border border-border rounded-[var(--radius)];
   }
 
+  /* Chip theo Production: cao 20px, bo 8px, chữ 12px/500. */
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full text-xs font-medium px-2.5 py-1 border border-border bg-secondary text-secondary-foreground;
+    @apply inline-flex items-center gap-1 h-5 rounded-[8px] text-xs leading-none font-medium px-1.5 border border-border bg-secondary text-secondary-foreground whitespace-nowrap;
   }
   .chip-primary { @apply bg-primary-soft text-primary border-primary/15; }
   .chip-accent  { background: hsl(var(--accent-soft)); color: hsl(var(--accent)); border-color: hsl(var(--accent) / 0.2); }
-  .chip-success { background: hsl(var(--success-soft)); color: hsl(var(--success)); border-color: hsl(var(--success) / 0.2); }
-  .chip-warning { background: hsl(var(--warning-soft)); color: hsl(var(--warning)); border-color: hsl(var(--warning) / 0.25); }
+  .chip-success { background: hsl(var(--success) / 0.1); color: hsl(var(--foreground)); border-color: hsl(var(--success) / 0.4); }
+  /* Chấm trạng thái trước chữ, như chip "Đang hoạt động" / "Bản nháp" trên Production. */
+  .chip-dot::before { content: ''; width: 6px; height: 6px; border-radius: 9999px; flex-shrink: 0; background: hsl(var(--muted-foreground) / 0.6); }
+  .chip-dot.chip-success::before { background: hsl(var(--success)); }
+  .chip-dot.chip-warning::before { background: hsl(var(--warning)); }
+  .chip-warning { background: hsl(var(--warning) / 0.1); color: hsl(var(--foreground)); border-color: hsl(var(--warning) / 0.4); }
   .chip-danger  { background: hsl(var(--destructive-soft)); color: hsl(var(--destructive)); border-color: hsl(var(--destructive) / 0.2); }
   .chip-info    { background: hsl(var(--info-soft)); color: hsl(var(--info)); border-color: hsl(var(--info) / 0.2); }
   .chip-muted   { @apply bg-secondary text-muted-foreground border-border; }
   .chip-outline { @apply bg-transparent text-muted-foreground border-border; }
 
   .btn-primary {
-    @apply inline-flex items-center gap-2 h-9 px-4 rounded-[8px] bg-primary text-primary-foreground text-sm font-medium transition-base;
-    box-shadow: var(--shadow-xs);
+    @apply inline-flex items-center gap-2 h-9 px-4 rounded-[10px] bg-primary text-primary-foreground text-sm font-medium transition-base;
   }
-  .btn-primary:hover { background: hsl(var(--primary-glow)); box-shadow: var(--shadow-sm); }
+  .btn-primary:hover { background: hsl(var(--primary-strong)); }
 
   .btn-secondary {
-    @apply inline-flex items-center gap-2 h-9 px-4 rounded-[8px] bg-surface border border-border text-foreground text-sm font-medium hover:bg-surface-muted transition-base;
+    @apply inline-flex items-center gap-2 h-9 px-4 rounded-[10px] bg-surface border border-border text-foreground text-sm font-medium hover:bg-surface-muted transition-base;
   }
 
   .btn-ghost {

@@ -66,7 +66,7 @@ export default function ProactiveDWDetail() {
   if (!dw) {
     return (
       <div className="flex flex-col h-full bg-background">
-        <div className="h-14 border-b border-border bg-surface flex items-center px-4 gap-3 shrink-0">{back}</div>
+        <div className="h-14 border-b border-border bg-background flex items-center px-3 gap-3 shrink-0">{back}</div>
         <div className="flex-1 flex flex-col items-center justify-center text-center px-6">
           <p className="text-sm text-muted-foreground max-w-md mb-4">Không tìm thấy DW này. DW có thể đã mất khi phiên làm việc được làm mới.</p>
           <Link to="/proactive-dw" className="h-9 px-4 rounded-lg border border-border bg-surface hover:bg-surface-muted text-sm font-medium transition-base flex items-center">Về danh sách Proactive DW</Link>
@@ -82,7 +82,7 @@ export default function ProactiveDWDetail() {
 
   return (
     <div className="flex flex-col h-full bg-background">
-      <div className="h-14 border-b border-border bg-surface flex items-center px-4 gap-3 shrink-0">
+      <div className="h-14 border-b border-border bg-background flex items-center px-3 gap-3 shrink-0">
         {back}
         <span className="hidden xl:inline w-px h-5 bg-border shrink-0" aria-hidden />
         <div className="flex items-center gap-2 min-w-[140px] max-w-[320px] shrink">
@@ -103,28 +103,28 @@ export default function ProactiveDWDetail() {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="hidden md:inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-surface-muted text-xs font-medium text-muted-foreground whitespace-nowrap" title={`Người quản lý: ${dw.manager}`}>
+          <span className="hidden md:inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-muted text-xs font-medium text-foreground whitespace-nowrap" title={`Người quản lý: ${dw.manager}`}>
             <span className={`w-1.5 h-1.5 rounded-full ${DOT[dw.status]}`} /> {STATUS[dw.status].label}
           </span>
           <button onClick={() => { pdwStore.togglePause(dw.id); toast.success(paused ? `Đã bật lại ${dw.name}` : `Đã tạm dừng ${dw.name}`); }}
-            className="h-9 px-3 rounded-lg border border-border bg-surface hover:bg-surface-muted text-sm font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-base">
+            className="h-8 px-3 rounded-md border border-border bg-background hover:bg-muted text-sm font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-base">
             <HugeiconsIcon icon={paused ? PlayIcon : PauseIcon} size={14} /> {paused ? "Bật lại" : "Tạm dừng"}
           </button>
           {dw.status === "trial" && (
             <button disabled={missing.length > 0} title={missing.length ? `Còn thiếu: ${missing.join(". ")}` : undefined}
               onClick={() => { pdwStore.makeOfficial(dw.id); toast.success(`${dw.name} đã làm việc chính thức`); }}
-              className="btn-primary shrink-0 disabled:opacity-40 disabled:cursor-not-allowed">Kết thúc thử việc</button>
+              className="btn-primary !h-8 !px-3 !rounded-md shrink-0 disabled:opacity-40 disabled:cursor-not-allowed">Kết thúc thử việc</button>
           )}
         </div>
       </div>
 
       <div className="flex flex-1 overflow-hidden">
-        <aside className="border-r border-border shrink-0 flex flex-col h-full w-[240px]" style={{ background: "hsl(var(--card))" }}>
+        <aside className="border-r border-border shrink-0 flex flex-col h-full w-72" style={{ background: "hsl(var(--card))" }}>
           <nav className="flex-1 min-h-0 overflow-y-auto px-2 pt-2 pb-1 flex flex-col" style={{ gap: "4px" }}>
             {group.items.map(it => (
-              <button key={it.id} onClick={() => go(it.id)} style={{ height: "32px", fontSize: "13px" }}
-                className={`w-full flex items-center rounded-lg px-2.5 transition-base shrink-0 ${tab === it.id ? "bg-primary-soft text-primary font-medium" : "text-foreground hover:bg-surface-muted"}`}>
-                <HugeiconsIcon icon={it.icon} size={16} strokeWidth={1.5} className="shrink-0" />
+              <button key={it.id} onClick={() => go(it.id)} style={{ height: "36px", fontSize: "14px" }}
+                className={`w-full flex items-center rounded-lg px-2.5 font-medium transition-base shrink-0 ${tab === it.id ? "bg-primary-soft text-primary-strong" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
+                <HugeiconsIcon icon={it.icon} size={18} strokeWidth={1.5} className="shrink-0" />
                 <span className="flex-1 text-left truncate ml-2.5">{it.label}</span>
                 {count[it.id] > 0 && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[hsl(var(--warning-soft))] text-[hsl(var(--warning-strong))] font-medium shrink-0">{count[it.id]}</span>}
               </button>
@@ -475,7 +475,7 @@ function Coruns({ dw }: { dw: Pdw }) {
     <section className="bg-card text-card-foreground border rounded-lg p-6 max-w-3xl">
       <h2 className="text-lg font-semibold">Co-run DW làm theo</h2>
       <p className="text-sm text-muted-foreground mt-1">
-        Co-run là cách làm của DW: Việc nào thì làm theo các bước nào. Tạo và sửa Co-run ở menu <Link to="/workflows" className="text-primary underline">Co-Run</Link>.
+        Co-run là cách làm của DW: Việc nào thì làm theo các bước nào. Tạo và sửa Co-run ở menu <Link to="/workflows" className="text-primary underline">Co-run</Link>.
       </p>
       <div className="mt-4 flex flex-col">
         {CORUNS.map(c => (

@@ -14,7 +14,7 @@ import { CORUN_WHEN_LABEL, corunLinkStore, proactiveAgentStore, useCorunLinks, u
 const WHENS = Object.keys(CORUN_WHEN_LABEL) as CorunWhen[];
 
 /** Mục Build > Co-run của một Nhân sự số: DW không tự viết cách làm ở đây, mà liên kết với
- *  các Co-run đã tạo ở menu Co-Run của Space. Co-run chính là "sổ tay" của DW. */
+ *  các Co-run đã tạo ở menu Co-run của Space. Co-run chính là "sổ tay" của DW. */
 export function CorunLinksTab({ agentId, agentName, readOnly, onOpenProactive }: {
   agentId: string; agentName: string; readOnly?: boolean; onOpenProactive: () => void;
 }) {
@@ -32,7 +32,7 @@ export function CorunLinksTab({ agentId, agentName, readOnly, onOpenProactive }:
   };
   const unlink = (id: string, name: string) => {
     corunLinkStore.unlink(agentId, id);
-    toast.success(`Đã bỏ liên kết ${name}`, { description: "Co-run vẫn còn ở menu Co-Run." });
+    toast.success(`Đã bỏ liên kết ${name}`, { description: "Co-run vẫn còn ở menu Co-run." });
   };
 
   return (
@@ -42,7 +42,7 @@ export function CorunLinksTab({ agentId, agentName, readOnly, onOpenProactive }:
           <h2 className="text-lg font-semibold">Co-run</h2>
           <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
             Co-run là cách làm của DW: Việc nào thì làm theo các bước nào. Ở đây DW chỉ liên kết với Co-run đã có. Tạo và sửa Co-run ở menu{" "}
-            <Link to="/workflows" className="text-primary underline underline-offset-4">Co-Run</Link>.
+            <Link to="/workflows" className="text-primary underline underline-offset-4">Co-run</Link>.
           </p>
         </div>
         {links.length > 0 && (
@@ -103,7 +103,7 @@ export function CorunLinksTab({ agentId, agentName, readOnly, onOpenProactive }:
             <DialogDescription>Chọn trong các Co-run đã tạo ở Space này.</DialogDescription>
           </DialogHeader>
           {coruns.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Space chưa có Co-run nào. Hãy tạo ở menu Co-Run trước.</p>
+            <p className="text-sm text-muted-foreground">Space chưa có Co-run nào. Hãy tạo ở menu Co-run trước.</p>
           ) : (
             <div className="flex flex-col max-h-80 overflow-y-auto">
               {coruns.map(c => {

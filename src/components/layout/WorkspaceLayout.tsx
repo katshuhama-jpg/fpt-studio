@@ -50,7 +50,7 @@ const groups: Group[] = [
       { to: "/agents", label: "Nhân sự số", icon: Bot },
       { to: "/proactive-dw", label: "Proactive DW", icon: ProactiveIcon },
       { to: "/external-agents", label: "Agent bên thứ ba", icon: Globe },
-      { to: "/workflows", label: "Co-Run", icon: Workflow },
+      { to: "/workflows", label: "Co-run", icon: Workflow },
     ],
   },
   {
@@ -183,7 +183,7 @@ export default function WorkspaceLayout() {
       {/* ============ Sidebar ============ */}
       <aside
         className={`flex flex-col text-foreground border-r border-border transition-base ${
-          collapsed ? "w-[64px]" : "w-[244px]"
+          collapsed ? "w-[64px]" : "w-72"
         }`} style={{background:"#f8fafc"}}>
         {/* Brand + Tenant — unified, borderless */}
         <div className="px-3 pt-3.5 pb-2 shrink-0">
@@ -413,7 +413,7 @@ function WorkspaceSwitcher({ collapsed, tenantId, tenants, onChange }: { collaps
         onClick={() => setOpen(v => !v)}
         title={collapsed ? active.name : undefined}
         aria-label={collapsed ? `${active.name}, switch Space` : undefined}
-        className={`w-full flex items-center gap-2.5 rounded-2xl bg-white border border-border shadow-soft hover:bg-surface-muted transition-base cursor-pointer ${
+        className={`w-full flex items-center gap-2.5 rounded-xl bg-card border border-border hover:bg-surface-muted transition-base cursor-pointer ${
           collapsed ? "justify-center p-1.5" : "px-2.5 py-2"
         }`}
       >
@@ -533,7 +533,7 @@ function NavGroup({
     <div>
       <button
         onClick={onToggle}
-        className="w-full flex items-center justify-between gap-1.5 px-2 py-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground hover:text-foreground transition-base"
+        className="flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[13px] font-medium text-muted-foreground hover:text-foreground transition-base"
         aria-expanded={open}
       >
         <span>{group.label}</span>
@@ -555,7 +555,7 @@ function NavGroup({
 
 /* ============ Single nav row ============ */
 function NavRow({ item, collapsed }: { item: Item; collapsed: boolean }) {
-  const baseCls = `w-full flex items-center gap-2.5 px-2.5 rounded-lg text-sm transition-base ${collapsed ? "justify-center" : ""}`;
+  const baseCls = `w-full flex items-center gap-2.5 px-2.5 rounded-lg text-sm font-medium transition-base ${collapsed ? "justify-center" : ""}`;
   const inner = (
     <>
       <item.icon size={18} className="shrink-0" />
@@ -585,7 +585,7 @@ function NavRow({ item, collapsed }: { item: Item; collapsed: boolean }) {
     return (
       <a href={item.to} target="_blank" rel="noopener noreferrer" title={collapsed ? item.label : undefined}
         style={{ height: "36px" }}
-        className={`${baseCls} text-foreground hover:bg-surface-muted`}>
+        className={`${baseCls} text-muted-foreground hover:bg-muted hover:text-foreground`}>
         {inner}
       </a>
     );
@@ -597,7 +597,7 @@ function NavRow({ item, collapsed }: { item: Item; collapsed: boolean }) {
       title={collapsed ? item.label : undefined}
       style={{ height: "36px" }}
       className={({ isActive }) =>
-        `${baseCls} ${isActive ? "bg-primary-soft text-primary font-medium" : "text-foreground hover:bg-surface-muted"}`
+        `${baseCls} ${isActive ? "bg-primary-soft text-primary-strong" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`
       }
     >
       {inner}

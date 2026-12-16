@@ -42,7 +42,7 @@ export function ExportAgentDialog({ agentId, open, onOpenChange }: { agentId: st
   const gOwn = file.guardrails.length - gLinked;
   const isProcess = file.kind === "process";
   const steps = file.process?.graph ? file.process.graph.nodes.filter((n: any) => n.type !== "note").length : undefined;
-  const thing = isProcess ? "Co-Run" : "Nhân sự số";
+  const thing = isProcess ? "Co-run" : "Nhân sự số";
   const onDownload = () => {
     downloadExport(file, agentId);
     onOpenChange(false);
@@ -60,7 +60,7 @@ export function ExportAgentDialog({ agentId, open, onOpenChange }: { agentId: st
             <div className="text-sm font-medium mb-1">Có trong file</div>
             <ul className="divide-y divide-border rounded-lg border px-3">
               <Row ok title="Identity" detail={isProcess ? "Tên, avatar và mô tả." : "Tên, avatar, mô tả và model."} />
-              {isProcess && <Row ok title="Các bước Co-Run" detail={steps !== undefined ? `${steps} bước, gồm cách nối và điều kiện rẽ nhánh.` : "Toàn bộ các bước, cách nối và điều kiện rẽ nhánh."} />}
+              {isProcess && <Row ok title="Các bước Co-run" detail={steps !== undefined ? `${steps} bước, gồm cách nối và điều kiện rẽ nhánh.` : "Toàn bộ các bước, cách nối và điều kiện rẽ nhánh."} />}
               {!isProcess && <><Row ok title="Instructions" detail={file.agent.instructions.trim() ? "Toàn bộ nội dung hiện tại, kể cả phần chưa publish." : "Đang trống."} />
               <Row ok title={`Skills (${file.skills.length})`}
                 detail={file.skills.length === 0 ? "Chưa có skill nào." : `${own} skill riêng${linked ? `, ${linked} skill dùng chung của Space (chép thành skill riêng)` : ""}.`} />
@@ -110,7 +110,7 @@ export function ExportAgentDialog({ agentId, open, onOpenChange }: { agentId: st
 /* ─── Import ─────────────────────────────────────────────────────────── */
 
 export function ImportAgentDialog({ open, onOpenChange, onImported, kind = "agent" }: { open: boolean; onOpenChange: (o: boolean) => void; onImported?: () => void; kind?: "agent" | "process" }) {
-  const thing = kind === "process" ? "Co-Run" : "Nhân sự số";
+  const thing = kind === "process" ? "Co-run" : "Nhân sự số";
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
   // Chỉ Space đã thiết lập xong Organization mới nhận Nhân sự số.
@@ -140,7 +140,7 @@ export function ImportAgentDialog({ open, onOpenChange, onImported, kind = "agen
     if (r.ok === false) { setFile(null); setError(r.error); return; }
     if ((r.file.kind === "process") !== (kind === "process")) {
       setFile(null);
-      setError(kind === "process" ? "File này là Nhân sự số. Hãy import ở trang Nhân sự số." : "File này là Co-Run. Hãy import ở trang Co-Run.");
+      setError(kind === "process" ? "File này là Nhân sự số. Hãy import ở trang Nhân sự số." : "File này là Co-run. Hãy import ở trang Co-run.");
       return;
     }
     setFile(r.file);
@@ -238,7 +238,7 @@ export function ImportAgentDialog({ open, onOpenChange, onImported, kind = "agen
             <div className="rounded-lg bg-muted p-3 text-sm space-y-1">
               <div className="font-medium">Sẽ tạo</div>
               <div className="text-muted-foreground">{file.kind === "process"
-                ? `Các bước Co-Run${file.process?.graph ? ` (${file.process.graph.nodes.filter((n: any) => n.type !== "note").length} bước)` : ""} và cài đặt.`
+                ? `Các bước Co-run${file.process?.graph ? ` (${file.process.graph.nodes.filter((n: any) => n.type !== "note").length} bước)` : ""} và cài đặt.`
                 : `Instructions, ${file.skills.length} skill, ${file.guardrails.length} guardrail và cài đặt hội thoại.`}</div>
             </div>
           </div>

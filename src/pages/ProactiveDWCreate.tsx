@@ -241,7 +241,7 @@ function Review({ draft, why, onChange, onCreate }: { draft: Draft; why: string;
         </div>
       </Card>
 
-      <Card title="Co-run gợi ý" desc="Co-run là cách làm của DW. Chỉ chọn trong các Co-run đã tạo ở menu Co-Run.">
+      <Card title="Co-run gợi ý" desc="Co-run là cách làm của DW. Chỉ chọn trong các Co-run đã tạo ở menu Co-run.">
         <div className="flex flex-col gap-3">
           {CORUNS.map(c => (
             <label key={c.id} className="flex items-start gap-2 text-sm">

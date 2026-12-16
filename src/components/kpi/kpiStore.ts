@@ -239,7 +239,7 @@ export const pauseStore = {
 export function kpiManager(agentId: string): { id: string; name: string; role: string } | null {
   const idt = identityStore.get(agentId);
   const agent = getAgent(agentId) as { kind?: string; ownerId?: string };
-  // Co-Run (Nhân sự số Quy trình) không có Identity: người tạo là Người phụ trách.
+  // Co-run (Nhân sự số Quy trình) không có Identity: người tạo là Người phụ trách.
   const mid = idt.managerId || (agent.kind === "process" ? agent.ownerId : "");
   const m = mid ? collectMembers(orgTree).find(x => x.id === mid) : undefined;
   return m ? { id: m.id, name: m.name, role: m.role } : null;

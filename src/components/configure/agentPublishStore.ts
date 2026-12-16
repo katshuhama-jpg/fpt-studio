@@ -287,4 +287,4 @@ export const TRIGGER_BLOCKED_BY_PERSONAL_CONNECTOR_REASON = (connectorName: stri
 export const CONNECTOR_BLOCKED_BY_TRIGGER_REASON = () =>
   "Nhân sự số đang có Trigger nên chỉ dùng được kết nối Dùng chung.";
 export const CONNECTOR_BLOCKED_BY_TRIGGER_TOAST = (n: number) =>
-  `Nhân sự số đang có ${n} trigger nên phải dùng kết nối Dùng chung. Xoá hết trigger nếu muốn chuyển sang kết nối Riêng cá nhân.`;
+  `Nhân sự số đang có ${n} trigger nên phải dùng kết nối Dùng chung. Xoá hết trigger nếu muốn chuyển sang kết nối Riêng người.`;

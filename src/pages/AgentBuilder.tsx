@@ -450,11 +450,11 @@ export default function AgentBuilder() {
   if (existingAgent && !canAccessAgent) {
     return (
       <div className="flex flex-col h-full bg-background">
-        <div className="h-14 border-b border-border bg-surface flex items-center px-4 gap-3 shrink-0">
+        <div className="h-14 border-b border-border bg-background flex items-center px-3 gap-3 shrink-0">
           <button onClick={() => navigate(isProcess ? "/workflows" : "/agents")} className="h-8 w-8 rounded-lg hover:bg-surface-muted flex items-center justify-center text-muted-foreground transition-base shrink-0">
             <HugeiconsIcon icon={ChevronLeftIcon} size={16} />
           </button>
-          <Link to={isProcess ? "/workflows" : "/agents"} className="text-sm text-muted-foreground hover:text-foreground transition-base">{isProcess ? "Co-Run" : "Nhân sự số"}</Link>
+          <Link to={isProcess ? "/workflows" : "/agents"} className="text-sm text-muted-foreground hover:text-foreground transition-base">{isProcess ? "Co-run" : "Nhân sự số"}</Link>
         </div>
         <div className="flex-1 flex flex-col items-center justify-center text-center px-6">
           <p className="text-sm text-muted-foreground max-w-md mb-4">Bạn không có quyền trên Nhân sự số này. Liên hệ chủ sở hữu Nhân sự số để được cấp quyền.</p>
@@ -469,11 +469,11 @@ export default function AgentBuilder() {
   return (
     <div className="flex flex-col h-full bg-background">
       {/* Top bar */}
-      <div className="h-14 border-b border-border bg-surface flex items-center px-4 gap-3 shrink-0">
+      <div className="h-14 border-b border-border bg-background flex items-center px-3 gap-3 shrink-0">
         <button onClick={() => navigate(isProcess ? "/workflows" : "/agents")} className="h-8 w-8 rounded-lg hover:bg-surface-muted flex items-center justify-center text-muted-foreground transition-base shrink-0">
           <HugeiconsIcon icon={ChevronLeftIcon} size={16} />
         </button>
-        <Link to={isProcess ? "/workflows" : "/agents"} className={`hidden ${isProcess ? "2xl:inline" : "lg:inline"} text-sm text-muted-foreground hover:text-foreground transition-base shrink-0`}>{isProcess ? "Co-Run" : "Nhân sự số"}</Link>
+        <Link to={isProcess ? "/workflows" : "/agents"} className={`hidden ${isProcess ? "2xl:inline" : "lg:inline"} text-sm text-muted-foreground hover:text-foreground transition-base shrink-0`}>{isProcess ? "Co-run" : "Nhân sự số"}</Link>
         <span aria-hidden className={`hidden ${isProcess ? "2xl:inline" : "lg:inline"} h-5 w-px bg-border shrink-0`} />
         {/* Name keeps a minimum width so it never gets squeezed out by the tabs/status on narrow screens (G12). */}
         <div className={`flex items-center gap-2 ${isProcess ? "min-w-[180px]" : "min-w-[140px]"} max-w-[260px] shrink`}>
@@ -545,7 +545,7 @@ export default function AgentBuilder() {
             <button
               onClick={() => { setParams({ tab: "build", section: "flow" }); setTimeout(() => setProcessCmd({ kind: "explain", t: Date.now() }), 0); }}
               title="Kể lại từng bước của Quy trình bằng lời, ai cũng đọc được"
-              className="h-9 px-3 rounded-lg border border-border bg-surface hover:bg-surface-muted text-sm font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-base"
+              className="h-8 px-3 rounded-md border border-border bg-background hover:bg-muted text-sm font-medium flex items-center gap-2 whitespace-nowrap shrink-0 transition-base"
             >
               <HugeiconsIcon icon={BookOpen01Icon} size={14} /> <span className="hidden xl:inline">Diễn giải luồng</span>
             </button>
@@ -553,7 +553,7 @@ export default function AgentBuilder() {
           {canShareAgent && (
             <button
               onClick={() => setShowShare(true)}
-              className="h-9 px-3 rounded-lg border border-border bg-surface hover:bg-surface-muted text-sm font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-base"
+              className="h-8 px-3 rounded-md border border-border bg-background hover:bg-muted text-sm font-medium flex items-center gap-2 whitespace-nowrap shrink-0 transition-base"
             >
               <HugeiconsIcon icon={UserCheck01Icon} size={14} /> Cấp quyền
             </button>
@@ -563,15 +563,15 @@ export default function AgentBuilder() {
             onClick={() => canPublishAgent && requestPublish()}
             disabled={!canPublishAgent || revokedAll.length > 0}
             title={!canPublishAgent ? "Bạn không có quyền publish Nhân sự số này." : revokedAll.length > 0 ? REVOKED_COPY.publishBlocked(revokedAll) : undefined}
-            className="btn-primary h-9 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="btn-primary !h-8 !px-3 !rounded-md disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <HugeiconsIcon icon={Rocket01Icon} size={13} /> Publish
+            <HugeiconsIcon icon={Rocket01Icon} size={16} strokeWidth={1.5} /> Publish
           </button>}
           {(!viewOnly || adminActor || isProcess) && <div className="relative">
             <button
               onClick={() => setShowAgentMenu(o => !o)}
               aria-label="Thao tác khác" aria-haspopup="menu" aria-expanded={showAgentMenu}
-              className="h-9 w-9 rounded-lg hover:bg-surface-muted flex items-center justify-center text-muted-foreground transition-base"
+              className="h-8 w-8 rounded-md border border-border bg-background hover:bg-muted flex items-center justify-center text-foreground transition-base"
             >
               <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />
             </button>
@@ -625,7 +625,7 @@ export default function AgentBuilder() {
         <div role="status" className="mx-4 mt-3 flex items-start gap-3 rounded-lg border bg-card p-3 text-sm">
           <HugeiconsIcon icon={InformationCircleIcon} size={16} strokeWidth={1.5} className="mt-0.5 shrink-0 text-primary" />
           <div className="flex-1 min-w-0">
-            <div className="font-medium">{isProcess ? "Co-Run" : "Nhân sự số"} được import từ {imported.fileName}{imported.sourceSpace ? ` (Space ${imported.sourceSpace})` : ""}</div>
+            <div className="font-medium">{isProcess ? "Co-run" : "Nhân sự số"} được import từ {imported.fileName}{imported.sourceSpace ? ` (Space ${imported.sourceSpace})` : ""}</div>
             <div className="text-muted-foreground">
               {isProcess ? "Kiểm tra người duyệt và connector ở từng bước, chạy thử rồi publish."
                 : "Kết nối lại connector và gắn lại Knowledge nếu cần, chạy thử rồi publish."}
@@ -907,7 +907,7 @@ export default function AgentBuilder() {
           className="border-r border-border overflow-hidden shrink-0 flex flex-col h-full"
           style={{
             background:"hsl(var(--card))",
-            width: (((isProcess ? false : buildMode === "manual") && tab === "build") || tab === "insights" || (tab === "evaluate" && !testCreating)) ? "240px" : "0px",
+            width: (((isProcess ? false : buildMode === "manual") && tab === "build") || tab === "insights" || (tab === "evaluate" && !testCreating)) ? "288px" : "0px",
             opacity: (((isProcess ? false : buildMode === "manual") && tab === "build") || tab === "insights" || (tab === "evaluate" && !testCreating)) ? 1 : 0,
             transition: "width 320ms cubic-bezier(0.4,0,0.2,1), opacity 280ms ease",
             minWidth: 0,
@@ -922,18 +922,18 @@ export default function AgentBuilder() {
                 key={it.id}
                 onClick={() => !it.comingSoon && setSection(it.id)}
                 disabled={it.comingSoon}
-                style={{ height: "32px", fontSize: "13px" }}
-                className={`w-full flex items-center rounded-lg px-2.5 transition-base shrink-0 ${
+                style={{ height: "36px", fontSize: "14px" }}
+                className={`w-full flex items-center rounded-lg px-2.5 font-medium transition-base shrink-0 ${
                   section === it.id && !it.comingSoon
-                    ? "bg-primary-soft text-primary font-medium"
+                    ? "bg-primary-soft text-primary-strong"
                     : it.comingSoon
                     ? "text-muted-foreground cursor-default opacity-60"
-                    : "text-foreground hover:bg-surface-muted"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
-                <HugeiconsIcon icon={it.icon} size={16} strokeWidth={1.5} className="shrink-0" />
+                <HugeiconsIcon icon={it.icon} size={18} strokeWidth={1.5} className="shrink-0" />
                 <span className="flex-1 text-left truncate ml-2.5">{it.label}</span>
-                {it.soon && <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-surface-muted text-muted-foreground shrink-0 whitespace-nowrap">Sắp có</span>}
+                {it.soon && <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-border text-muted-foreground shrink-0 whitespace-nowrap">Sắp có</span>}
                 <RevokedDot count={revokedCountFor(it.id)} />
                 {it.isNew && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[hsl(var(--success-soft))] text-[hsl(var(--success-strong))] font-medium shrink-0">Mới</span>}
                 {it.comingSoon && (
@@ -948,8 +948,8 @@ export default function AgentBuilder() {
                 title={s.desc}
                 aria-current={evalNavOf(section as EvalSection) === s.id ? "page" : undefined}
                 style={{ height: "36px", fontSize: "14px" }}
-                className={`w-full flex items-center rounded-lg px-2.5 transition-base shrink-0 ${
-                  evalNavOf(section as EvalSection) === s.id ? "bg-primary-soft text-primary font-medium" : "text-foreground hover:bg-surface-muted"
+                className={`w-full flex items-center rounded-lg px-2.5 font-medium transition-base shrink-0 ${
+                  evalNavOf(section as EvalSection) === s.id ? "bg-primary-soft text-primary-strong" : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
                 <HugeiconsIcon icon={EVAL_ICONS[s.id]} size={18} className="shrink-0" />
@@ -964,8 +964,8 @@ export default function AgentBuilder() {
                 key={s.id}
                 onClick={() => setSection(s.id)}
                 style={{ height: "36px", fontSize: "14px" }}
-                className={`w-full flex items-center rounded-lg px-2.5 transition-base shrink-0 ${
-                  section === s.id ? "bg-primary-soft text-primary font-medium" : "text-foreground hover:bg-surface-muted"
+                className={`w-full flex items-center rounded-lg px-2.5 font-medium transition-base shrink-0 ${
+                  section === s.id ? "bg-primary-soft text-primary-strong" : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
                 <HugeiconsIcon icon={s.icon} size={18} className="shrink-0" />
@@ -1858,32 +1858,33 @@ function GeneralTab({ agentId, onRefineWithAI, refineOpen, onChatToTest, preview
         {/* View action buttons */}
         <div className="flex items-center gap-2 mt-4 flex-wrap">
           {/* Toggle: Preview / Markdown */}
-          <div className="flex items-center bg-surface-muted rounded-lg p-0.5 border border-border">
+          <div className="flex items-center h-8 bg-muted rounded-md p-0.5">
             {([
               { id: "preview",  label: "Xem trước",  icon: EyeIcon },
               { id: "markdown", label: "Markdown", icon: FileEditIcon },
             ] as const).map(({ id, label, icon: Icon }) => (
               <button key={id}
                 onClick={() => setViewMode(id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm transition-base whitespace-nowrap ${
+                aria-pressed={viewMode === id}
+                className={`flex items-center h-7 px-2.5 rounded-sm text-sm font-medium transition-base whitespace-nowrap border ${
                   viewMode === id
-                    ? "bg-white shadow-soft text-foreground font-medium"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-background border-border text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
                 }`}
               >
-                <HugeiconsIcon icon={Icon} size={13} className={viewMode === id ? "text-primary" : "text-muted-foreground"} /> {label}
+                {label}
               </button>
             ))}
           </div>
 
           {/* Action buttons */}
           {onRefineWithAI && <button onClick={() => onRefineWithAI()} data-refine-history aria-pressed={!!refineOpen}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm text-foreground transition-base whitespace-nowrap shrink-0 ${refineOpen ? "border-primary/40 bg-primary-soft" : "border-border bg-surface hover:bg-surface-muted"}`}>
-            <HugeiconsIcon icon={SparklesIcon} size={13} className="text-primary" /> Refine với AI
+            className={`flex items-center gap-2 h-8 px-3 rounded-md border text-sm font-medium text-foreground transition-base whitespace-nowrap shrink-0 ${refineOpen ? "border-primary/40 bg-primary-soft" : "border-border bg-background hover:bg-muted"}`}>
+            <HugeiconsIcon icon={SparklesIcon} size={16} strokeWidth={1.5} className="text-primary" /> Refine với AI
           </button>}
           <button onClick={() => onChatToTest?.()}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-surface hover:bg-surface-muted text-sm text-foreground transition-base whitespace-nowrap shrink-0">
-            <HugeiconsIcon icon={Chat01Icon} size={13} className="text-muted-foreground" /> Chat thử
+            className="flex items-center gap-2 h-8 px-3 rounded-md border border-border bg-background hover:bg-muted text-sm font-medium text-foreground transition-base whitespace-nowrap shrink-0">
+            <HugeiconsIcon icon={Chat01Icon} size={16} strokeWidth={1.5} /> Chat thử
           </button>
         </div>
       </div>
@@ -2616,7 +2617,7 @@ function AdvancedTab() {
               key={g.id}
               onClick={() => setActive(g.id)}
               className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-base ${
-                active === g.id ? "bg-primary-soft text-primary font-medium" : "text-foreground hover:bg-surface-muted"
+                active === g.id ? "bg-primary-soft text-primary-strong" : "text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
             >
               {g.label}
@@ -4416,16 +4417,16 @@ function PreviewPanel({ agentId, view, onViewChange, onConnectionsChange, onClos
       <div className="h-11 px-3 border-b border-border flex items-center gap-1 shrink-0">
         <button
           onClick={() => setView("config")}
-          className={`h-7 px-3 rounded-lg text-sm font-medium transition-base ${
-            view === "config" ? "bg-primary-soft text-primary" : "text-muted-foreground hover:text-foreground"
+          className={`h-7 px-2.5 rounded-md text-xs font-medium transition-base ${
+            view === "config" ? "bg-primary-soft text-primary-strong" : "text-muted-foreground hover:text-foreground"
           }`}
         >
           Cấu hình
         </button>
         <button
           onClick={() => setView("chat")}
-          className={`h-7 px-3 rounded-lg text-sm font-medium transition-base ${
-            view === "chat" ? "bg-primary-soft text-primary" : "text-muted-foreground hover:text-foreground"
+          className={`h-7 px-2.5 rounded-md text-xs font-medium transition-base ${
+            view === "chat" ? "bg-primary-soft text-primary-strong" : "text-muted-foreground hover:text-foreground"
           }`}
         >
           Chạy thử
@@ -5644,7 +5645,7 @@ function ConnectorsInner({ agentId, onRegisterAdd, onChange }: { agentId: string
   const hasTrigger = hasTriggers(agentId);
   const menuItems = [
     { icon: Building02Icon, label: "Dùng chung", sub: "Một tài khoản cho cả workspace", mode: "shared" as const, disabled: false },
-    { icon: UserIcon, label: "Riêng cá nhân", sub: "Mỗi người dùng tự kết nối tài khoản của mình", mode: "personal" as const, disabled: hasTrigger },
+    { icon: UserIcon, label: "Riêng người", sub: "Mỗi người dùng tự kết nối tài khoản của mình", mode: "personal" as const, disabled: hasTrigger },
   ];
 
   const connectedIds = connected.map(c => c.id);
@@ -5676,7 +5677,7 @@ function ConnectorsInner({ agentId, onRegisterAdd, onChange }: { agentId: string
   const activeList = activeScope === "shared" ? sharedList : personalList;
   const scopeTabs: { key: ConnectorScope; label: string }[] = [
     { key: "shared", label: "Dùng chung" },
-    { key: "personal", label: "Riêng cá nhân" },
+    { key: "personal", label: "Riêng người" },
   ];
 
   const renderConnectorRow = (c: { id: string; mode: ConnectorScope; accountId?: string }) => {
@@ -5771,7 +5772,7 @@ function ConnectorsInner({ agentId, onRegisterAdd, onChange }: { agentId: string
       </div>
       <p className="text-[11px] text-muted-foreground leading-relaxed mb-2">
         {activeScope === "shared"
-          ? "Nhân sự số luôn dùng chung một tài khoản workspace, bất kể ai đang thao tác."
+          ? "Nhân sự số luôn dùng cùng một tài khoản của workspace, bất kể ai hỏi."
           : "Mỗi người tự kết nối và sử dụng tài khoản riêng của mình."}
       </p>
       {activeList.length === 0 ? (
@@ -5796,7 +5797,7 @@ function ConnectorsInner({ agentId, onRegisterAdd, onChange }: { agentId: string
         </div>
       )}
 
-      {/* Dùng chung / Riêng cá nhân dropdown */}
+      {/* Dùng chung / Riêng người dropdown */}
       {showMenu && createPortal(
         <div
           className="fixed z-[9999]"
@@ -6836,7 +6837,7 @@ function ConnectorPickerModal({ connectors, customConnectors, apiTools, added, o
   added: string[];
   onToggle: (id: string) => void;
   onClose: () => void;
-  /** Scope the row was opened under (Dùng chung / Riêng cá nhân) — omitted for callers that
+  /** Scope the row was opened under (Dùng chung / Riêng người) — omitted for callers that
    * don't have the concept of connector scope (e.g. the Sub-Agents picker). */
   mode?: ConnectorScope;
   onChangeMode?: () => void;
@@ -6886,7 +6887,7 @@ function ConnectorPickerModal({ connectors, customConnectors, apiTools, added, o
                   className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full shrink-0 whitespace-nowrap"
                   style={mode === "shared" ? { background: "#EEF2FF", color: "#4338CA", border: "0.5px solid #C7D2FE" } : { background: "#ECFDF5", color: "#047857", border: "0.5px solid #A7F3D0" }}
                 >
-                  {mode === "shared" ? "Dùng chung" : "Riêng cá nhân"}
+                  {mode === "shared" ? "Dùng chung" : "Riêng người"}
                 </span>
               )}
               {onChangeMode && (

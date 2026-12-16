@@ -14,7 +14,7 @@ import { triggerStore } from "./triggerStore";
 import { CATALOG } from "./ConnectionsTab";
 import { customConnectorStore } from "./customConnectorStore";
 import { guardrailConsoleStore } from "./guardrailConsoleStore";
-// @ts-ignore - ProcessBuilder là file JS-style, chỉ cần draftFlow để đọc các bước của Co-Run mẫu
+// @ts-ignore - ProcessBuilder là file JS-style, chỉ cần draftFlow để đọc các bước của Co-run mẫu
 import { draftFlow } from "@/pages/ProcessBuilder";
 import { knowledgeStore } from "@/components/knowledge/knowledgeStore";
 import { knowledgeBaseStore } from "@/components/knowledge/knowledgeBaseStore";
@@ -41,7 +41,7 @@ export interface AgentExportFile {
   sourceSpace: string;
   /** Space gốc, để biết custom connector có sẵn ở Space đích không (BR-05). */
   sourceSpaceId?: string;
-  /** "process" = Co-Run: mang theo bản vẽ quy trình. */
+  /** "process" = Co-run: mang theo bản vẽ quy trình. */
   kind?: "process";
   process?: { graph: ProcessGraph | null; processId?: string };
   agent: { name: string; emoji: string; bg: string; desc: string; model: string; instructions: string };
@@ -53,7 +53,7 @@ export interface AgentExportFile {
 }
 
 /** Những gì KHÔNG đi theo file, hiển thị cho builder trước khi tải (BR-03). */
-/** Bước Co-Run dùng connector, Nhân sự số hoặc người duyệt của Space gốc: cần chọn lại sau khi import. */
+/** Bước Co-run dùng connector, Nhân sự số hoặc người duyệt của Space gốc: cần chọn lại sau khi import. */
 export interface SpaceBoundStep { title: string; kind: "tool" | "worker" | "human" }
 export interface ExportLeftOut { knowledge: number; knowledgeNames: string[]; connectorNames: string[]; spaceBoundSteps: SpaceBoundStep[]; triggers: number; convs: number }
 

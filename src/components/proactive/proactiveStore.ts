@@ -463,7 +463,7 @@ export function useProactiveAgents() {
   return useSyncExternalStore(proactiveAgentStore.subscribe, proactiveAgentStore.all, proactiveAgentStore.all);
 }
 
-/* ---------- Co-run liên kết với DW (thay cho Sổ tay): DW chọn Co-run đã tạo ở menu Co-Run ---------- */
+/* ---------- Co-run liên kết với DW (thay cho Sổ tay): DW chọn Co-run đã tạo ở menu Co-run ---------- */
 export type CorunWhen = "chat" | StartKind;
 export const CORUN_WHEN_LABEL: Record<CorunWhen, string> = {
   chat: "Khi có người yêu cầu", time: "Đến giờ", event: "Có chuyện xảy ra", self: "Tự hẹn quay lại", scan: "Tự đi rà",

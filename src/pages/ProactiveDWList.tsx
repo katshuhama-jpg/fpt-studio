@@ -84,7 +84,7 @@ export default function ProactiveDWList() {
   );
 
   return (
-    <div className="px-8 py-8 max-w-[1280px] mx-auto animate-fade-up">
+    <div className="px-6 py-6 animate-fade-up">
       <PageHead icon={AlarmClockIcon} title="Proactive DW"
         sub="DW làm việc như một nhân sự: Có tài khoản riêng, người quản lý, Mục tiêu và KR. Luôn được tạo từ một JD."
         actions={dws.length > 0 ? create : undefined} />
@@ -97,45 +97,45 @@ export default function ProactiveDWList() {
           {create}
         </div>
       ) : (<>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-          <div className="rounded-xl border border-border p-4">
-            <div className="text-xs text-muted-foreground">Proactive DW chính thức</div>
-            <div className="mt-2 text-xl font-semibold font-display">{count("official")} <span className="text-sm font-normal text-muted-foreground">/ {dws.length}</span></div>
-            <div className="mt-1.5 text-[11.5px] text-muted-foreground">{count("trial")} DW đang thử việc</div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div className="rounded-xl border border-border bg-card px-4 py-3.5">
+            <div className="text-sm text-muted-foreground">Proactive DW chính thức</div>
+            <div className="mt-2 text-2xl font-semibold tabular-nums">{count("official")} <span className="text-base font-medium text-muted-foreground">/ {dws.length}</span></div>
+            <div className="mt-1.5 text-xs text-muted-foreground">{count("trial")} DW đang thử việc</div>
           </div>
-          <div className="rounded-xl border border-border p-4">
-            <div className="text-xs text-muted-foreground">Việc chờ người trả lời</div>
-            <div className="mt-2 text-xl font-semibold font-display">{waiting}</div>
-            <div className="mt-1.5 text-[11.5px] text-muted-foreground">Trả lời DW ở Workspace</div>
+          <div className="rounded-xl border border-border bg-card px-4 py-3.5">
+            <div className="text-sm text-muted-foreground">Việc chờ người trả lời</div>
+            <div className="mt-2 text-2xl font-semibold tabular-nums">{waiting}</div>
+            <div className="mt-1.5 text-xs text-muted-foreground">Trả lời DW ở Workspace</div>
           </div>
-          <div className="rounded-xl border border-border p-4">
-            <div className="text-xs text-muted-foreground">KR đạt kỳ này</div>
-            {krs.length ? <div className="mt-2 text-xl font-semibold font-display">{krs.filter(k => k.ok).length} <span className="text-sm font-normal text-muted-foreground">/ {krs.length}</span></div>
-              : <div className="mt-2 text-base font-medium text-muted-foreground">Chưa có</div>}
-            <div className="mt-1.5 text-[11.5px] text-muted-foreground">Tổng các Proactive DW trong Space</div>
+          <div className="rounded-xl border border-border bg-card px-4 py-3.5">
+            <div className="text-sm text-muted-foreground">KR đạt kỳ này</div>
+            {krs.length ? <div className="mt-2 text-2xl font-semibold tabular-nums">{krs.filter(k => k.ok).length} <span className="text-base font-medium text-muted-foreground">/ {krs.length}</span></div>
+              : <div className="mt-2 text-2xl font-semibold text-muted-foreground">Chưa có</div>}
+            <div className="mt-1.5 text-xs text-muted-foreground">Tổng các Proactive DW trong Space</div>
           </div>
-          <div className="rounded-xl border border-border p-4">
-            <div className="text-xs text-muted-foreground">Tài khoản chờ IT cấp</div>
-            <div className="mt-2 text-xl font-semibold font-display">{pending}</div>
-            <div className="mt-1.5 text-[11.5px] text-muted-foreground">DW cần đủ tài khoản để làm việc chính thức</div>
+          <div className="rounded-xl border border-border bg-card px-4 py-3.5">
+            <div className="text-sm text-muted-foreground">Tài khoản chờ IT cấp</div>
+            <div className="mt-2 text-2xl font-semibold tabular-nums">{pending}</div>
+            <div className="mt-1.5 text-xs text-muted-foreground">DW cần đủ tài khoản để làm việc chính thức</div>
           </div>
         </div>
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4 border-b border-border pb-3">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-1 flex-wrap">
             {TABS.map(t => (
               <button key={t.id} onClick={() => setTab(t.id)}
-                className={`px-3 h-8 rounded-lg text-sm font-medium transition-base flex items-center gap-1.5 ${tab === t.id ? "bg-primary-soft text-primary" : "text-muted-foreground hover:bg-surface-muted"}`}>
+                className={`px-3 h-8 rounded-full text-sm font-medium transition-base flex items-center gap-2 ${tab === t.id ? "bg-primary-soft text-primary-strong" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
                 {t.label}
-                {count(t.id) > 0 && <span className={`text-xs px-1.5 py-0.5 rounded-full ${tab === t.id ? "bg-primary/10 text-primary" : "bg-surface-sunken text-muted-foreground"}`}>{count(t.id)}</span>}
+                <span className={`h-5 min-w-5 px-1.5 rounded-full text-xs font-medium tabular-nums flex items-center justify-center ${tab === t.id ? "bg-primary/15 text-primary-strong" : "bg-muted text-muted-foreground"}`}>{count(t.id)}</span>
               </button>
             ))}
           </div>
           <div className="flex items-center gap-2">
             <div className="relative">
-              <HugeiconsIcon icon={Search01Icon} size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <input placeholder="Tìm Proactive DW…" value={search} onChange={e => setSearch(e.target.value)} aria-label="Tìm Proactive DW"
-                className="h-9 w-56 pl-8 pr-3 rounded-lg bg-surface-muted border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/30" />
+              <HugeiconsIcon icon={Search01Icon} size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <input placeholder="Tìm Proactive DW theo tên hoặc mô tả" value={search} onChange={e => setSearch(e.target.value)} aria-label="Tìm Proactive DW"
+                className="h-9 w-72 pl-9 pr-3 rounded-lg bg-background border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50" />
             </div>
             <ViewToggle view={view} onChange={setView} />
           </div>
