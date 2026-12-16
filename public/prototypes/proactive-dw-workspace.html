@@ -73,6 +73,12 @@
   .row { display: flex; gap: 8px; }
   /* board */
   .board { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .groups { display: flex; flex-direction: column; gap: 4px; max-width: 980px; }
+  .ghead { border: 0; background: none; color: var(--muted-fg); height: 36px; padding: 0 8px; border-radius: 6px; }
+  .ghead:hover { background: var(--muted); }
+  .groups .card { flex-direction: row; border: 0; border-radius: 6px; gap: 12px; padding: 10px 8px; align-items: flex-start; }
+  .groups .card:hover { background: var(--muted); }
+  .gi { width: 18px; text-align: center; } .gt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .g1 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .gs { white-space: nowrap; }
   .cols { display: grid; grid-template-columns: repeat(5, minmax(180px, 1fr)); gap: 12px; overflow-x: auto; }
   .col { background: var(--muted); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 8px; min-height: 120px; }
   .col h3 { font-size: 14px; font-weight: 500; margin: 4px 8px; display: flex; justify-content: space-between; }
@@ -147,7 +153,8 @@ const ROLES = {
   quan: { name: "Quân", title: "Product Owner, người duyệt",        ask: true, assign: true,  comment: true,  hint: "Quân được hỏi, giao việc và trả lời câu hỏi DW gửi cho mình." },
   hung: { name: "Hùng", title: "Thực tập sinh",                     ask: true, assign: false, comment: false, hint: "Hùng chỉ được hỏi DW. Thử giao việc để xem DW từ chối thế nào." },
 };
-const COLS = [["new","Mới"],["doing","Đang làm"],["waiting","Chờ người"],["done","Xong"],["stopped","Dừng"]];
+const COLS = [["waiting","Waiting on people"],["doing","Working"],["new","Idle"],["done","Resolved"],["stopped","Stopped"]];
+const closedGroups = new Set(["done","stopped"]);
 const ST = { done: "Xong", running: "Đang làm", asking: "Đang hỏi", waiting: "Chờ", skipped: "Bỏ qua" };
 const S = (text, state) => ({ text, state });
 
@@ -267,12 +274,14 @@ function viewChat() {
 }
 function viewBoard() {
   const self = state.tasks.filter(t => t.self).length;
-  return '<div class="board"><p class="hint">' + state.tasks.length + " việc hôm nay, " + self + " việc DW tự bắt đầu. Bấm một thẻ để xem kế hoạch, trả lời câu hỏi hoặc duyệt.</p><div class=\"cols\">" +
-    COLS.map(([id, label]) => { const ts = state.tasks.filter(t => t.col === id);
-      return '<section class="col"><h3>' + label + " <span>" + ts.length + "</span></h3>" + ts.map(t => { const d = t.steps.filter(s => s.state === "done").length;
-        return '<button class="card" data-open="' + t.id + '"><span class="chip ' + (t.self ? "primary" : "muted") + '">' + (t.self ? "DW tự bắt đầu" : "Được giao") + "</span><b>" + esc(t.title) + '</b><span class="hint">' + esc(t.meta) + "</span>" +
-          (t.steps.length ? '<span class="bar"><i style="width:' + (d / t.steps.length * 100) + '%"></i></span><span class="hint">' + d + "/" + t.steps.length + " bước</span>" : "") +
-          (t.ask ? '<span class="chip warning">Chờ ' + ROLES[t.ask.to].name + "</span>" : "") + "</button>"; }).join("") + "</section>"; }).join("") + "</div></div>";
+  const dot = { waiting: "st-asking", doing: "st-running", new: "st-waiting", done: "st-waiting", stopped: "st-waiting" };
+  const sym = { waiting: "◔", doing: "◌", new: "○", done: "✓", stopped: "⏸" };
+  return '<div class="board"><p class="hint">' + state.tasks.length + " việc hôm nay, " + self + " việc DW tự bắt đầu. Bấm một việc để xem kế hoạch, trả lời câu hỏi hoặc duyệt.</p><div class=\"groups\">" +
+    COLS.map(([id, label]) => { const ts = state.tasks.filter(t => t.col === id); if (!ts.length) return ""; const open = !closedGroups.has(id);
+      return '<section><button class="ghead" data-group="' + id + '" aria-expanded="' + open + '">' + label + " · " + ts.length + ' <span>' + (open ? "⌄" : "›") + "</span></button>" + (open ? ts.map(t => { const d = t.steps.filter(s => s.state === "done").length;
+        return '<button class="card" data-open="' + t.id + '"><span class="gi ' + dot[id] + '">' + sym[id] + '</span><span class="gt"><span class="g1"><b>' + esc(t.title) + "</b>" + (t.self ? '<span class="chip primary">DW tự bắt đầu</span>' : "") +
+          (t.ask ? '<span class="chip warning">Chờ ' + ROLES[t.ask.to].name + "</span>" : "") + '</span><span class="hint">' + esc(t.meta) + "</span></span>" +
+          (t.steps.length && id !== "done" ? '<span class="hint gs">' + d + "/" + t.steps.length + " bước</span>" : "") + "</button>"; }).join("") : "") + "</section>"; }).join("") + "</div></div>";
 }
 function viewGoal() {
   const can = state.role === "lan";
@@ -303,6 +312,7 @@ $("role").addEventListener("change", e => { state.role = e.target.value; state.o
 document.addEventListener("click", e => {
   const el = e.target.closest("button"); if (!el) { if (e.target.id === "scrim") { state.open = null; render(); } return; }
   if (el.dataset.view) { state.view = el.dataset.view; render(); }
+  else if (el.dataset.group) { closedGroups.has(el.dataset.group) ? closedGroups.delete(el.dataset.group) : closedGroups.add(el.dataset.group); render(); }
   else if (el.dataset.open) { state.view = "board"; state.open = el.dataset.open; render(); }
   else if (el.dataset.ans) answer(el.dataset.ans, !!el.dataset.yes);
   else if (el.dataset.quick) send(el.dataset.quick);
