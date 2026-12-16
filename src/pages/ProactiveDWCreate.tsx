@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Alert02Icon, ArrowLeft01Icon, Loading03Icon, MagicWand01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { Alert02Icon, ArrowLeft01Icon, Cancel01Icon, File01Icon, Loading03Icon, MagicWand01Icon, Tick02Icon, Upload01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,8 @@ import {
 } from "@/components/proactive/pdwStore";
 
 const CORUNS = AGENTS.filter(a => a.kind === "process");
+const FILE_TYPES = [".pdf", ".docx", ".doc", ".txt", ".md"];
+const MAX_FILE_MB = 10;
 
 export default function ProactiveDWCreate() {
   const nav = useNavigate();
@@ -27,19 +29,37 @@ export default function ProactiveDWCreate() {
   const [error, setError] = useState("");
   const [why, setWhy] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [file, setFile] = useState<{ name: string; size: number; text: string } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const onFile = (f: File | undefined) => {
+    if (fileRef.current) fileRef.current.value = "";
+    if (!f) return;
+    const ext = f.name.slice(f.name.lastIndexOf(".")).toLowerCase();
+    if (!FILE_TYPES.includes(ext)) { setError(`Chỉ nhận file ${FILE_TYPES.join(", ")}.`); return; }
+    if (f.size > MAX_FILE_MB * 1024 * 1024) { setError(`File lớn hơn ${MAX_FILE_MB} MB. Hãy chọn file nhỏ hơn.`); return; }
+    setError("");
+    if (ext === ".txt" || ext === ".md") {
+      f.text().then(text => setFile({ name: f.name, size: f.size, text })).catch(() => setError("Không đọc được file này. Hãy thử lại hoặc dán JD vào ô bên dưới."));
+    } else {
+      setFile({ name: f.name, size: f.size, text: "" });
+    }
+  };
 
   const generate = () => {
-    const found = jd.trim() ? detectType(jd) : null;
+    // Bản mẫu: file .txt, .md được đọc nội dung; file PDF, Word chỉ mô phỏng bằng tên file.
+    const source = [jd, file?.text, file?.name].filter(Boolean).join(" ");
+    const found = source.trim() ? detectType(source) : null;
     const type = found?.type ?? picked;
     if (!type) {
-      setError(jd.trim() ? "Chưa nhận ra loại công việc từ JD này. Hãy chọn một loại công việc bên dưới." : "Hãy dán JD hoặc chọn một loại công việc.");
+      setError(source.trim() ? "Chưa nhận ra loại công việc từ JD này. Hãy chọn một loại công việc bên dưới." : "Hãy tải file JD, dán JD hoặc chọn một loại công việc.");
       return;
     }
     setError("");
     setBusy(true);
     window.setTimeout(() => {
       setWhy(found ? `Nhận ra loại công việc "${TEMPLATES[type].label}" vì JD có nhắc: ${found.hits.join(", ")}.` : `Hồ sơ sinh từ JD mẫu của loại công việc "${TEMPLATES[type].label}".`);
-      setDraft(draftFromJd(jd.trim() || SAMPLE_JD[type], type));
+      setDraft(draftFromJd(jd.trim() || file?.text.trim() || SAMPLE_JD[type], type));
       setBusy(false);
     }, 900);
   };
@@ -59,13 +79,37 @@ export default function ProactiveDWCreate() {
       {!draft ? (
         <section className="bg-card text-card-foreground border rounded-lg p-6 flex flex-col gap-6">
           <div className="flex flex-col gap-2">
-            <Label htmlFor="jd">JD của DW</Label>
+            <Label htmlFor="jd-file">File JD</Label>
+            <input
+              ref={fileRef} id="jd-file" type="file" className="sr-only" accept={FILE_TYPES.join(",")}
+              onChange={e => onFile(e.target.files?.[0])}
+            />
+            {file ? (
+              <div className="border rounded-md px-3 h-9 flex items-center justify-between gap-2 text-sm">
+                <span className="flex items-center gap-2 min-w-0">
+                  <Icon icon={File01Icon} className="text-muted-foreground" />
+                  <span className="truncate">{file.name}</span>
+                  <span className="text-muted-foreground tabular-nums whitespace-nowrap">{Math.max(1, Math.round(file.size / 1024))} KB</span>
+                </span>
+                <Button type="button" variant="ghost" size="icon" className="h-7 w-7" aria-label={`Bỏ file ${file.name}`} onClick={() => setFile(null)}>
+                  <Icon icon={Cancel01Icon} />
+                </Button>
+              </div>
+            ) : (
+              <Button type="button" variant="outline" className="w-fit" onClick={() => fileRef.current?.click()}>
+                <Icon icon={Upload01Icon} /> Tải file JD lên
+              </Button>
+            )}
+            <p className="text-sm text-muted-foreground">Nhận file PDF, Word, .txt, .md, tối đa {MAX_FILE_MB} MB. Có thể dán thêm JD ở ô bên dưới.</p>
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="jd">Hoặc dán JD</Label>
             <Textarea
               id="jd" rows={7} value={jd} aria-invalid={!!error}
               onChange={e => { setJd(e.target.value); setError(""); }}
               placeholder="Dán mô tả công việc: DW làm việc gì, cho ai, báo cáo cho ai."
             />
-            <p className="text-sm text-muted-foreground">Chưa có JD? Chọn một loại công việc để dùng JD mẫu.</p>
+            <p className="text-sm text-muted-foreground">Chưa có JD? Chọn một loại công việc bên dưới để dùng JD mẫu.</p>
           </div>
           <div className="flex flex-col gap-2">
             <Label>Loại công việc</Label>
