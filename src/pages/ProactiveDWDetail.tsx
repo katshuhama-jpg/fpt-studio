@@ -24,7 +24,7 @@ import { Icon, SampleNote, Stat } from "@/components/proactive/parts";
 import { COLS, COL_LABEL, type ProactiveTask, type StepState } from "@/components/proactive/proactiveStore";
 import { CHAT_LABEL, missingOf, pdwStore, STATUS, usePdws, type Pdw } from "@/components/proactive/pdwStore";
 
-const TABS = [["board", "Bảng việc"], ["kpi", "KPI"], ["profile", "Hồ sơ"], ["accounts", "Tài khoản"], ["corun", "Co-run"]] as const;
+const TABS = [["board", "Bảng việc"], ["kpi", "Mục tiêu và KR"], ["profile", "Hồ sơ"], ["accounts", "Tài khoản"], ["corun", "Co-run"]] as const;
 const CORUNS = AGENTS.filter(a => a.kind === "process");
 
 const STEP_STATE: Record<StepState, { label: string; cls: string }> = {
@@ -240,33 +240,38 @@ function Kpis({ dw }: { dw: Pdw }) {
     if (!name.trim() || !target.trim()) return;
     pdwStore.addKpi(dw.id, name.trim(), target.trim());
     setName(""); setTarget("");
-    toast.success("Đã thêm KPI");
+    toast.success("Đã thêm KR");
   };
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Stat label="KPI đang đo" value={kpis.length} />
+        <Stat label="KR đang đo" value={kpis.length} />
         <Stat label="Đạt" value={measured.filter(k => k.ok).length} />
         <Stat label="Chưa đạt" value={measured.filter(k => !k.ok).length} />
-        <Stat label="Kỳ đánh giá" value="Tháng 12" hint={`Người đánh giá: ${dw.manager.split(" (")[0]}`} />
+        <Stat label="Kỳ" value="Quý 4" hint={`Người đánh giá: ${dw.manager.split(" (")[0]}`} />
       </div>
+      <section className="bg-card text-card-foreground border rounded-lg p-6 flex flex-col gap-2">
+        <Label htmlFor="obj" className="text-lg font-semibold">Mục tiêu</Label>
+        <p className="text-sm text-muted-foreground">Điều DW cần đạt trong kỳ này. Lấy từ JD, người quản lý sửa được.</p>
+        <Input id="obj" className="h-9" value={dw.objective} onChange={e => pdwStore.setObjective(dw.id, e.target.value)} />
+      </section>
       <section className="bg-card text-card-foreground border rounded-lg">
         <div className="p-6 pb-2">
-          <h2 className="text-lg font-semibold">Đặt và theo dõi KPI</h2>
-          <p className="text-sm text-muted-foreground mt-1">Người quản lý đặt mục tiêu. Số thực tế do nền tảng ghi nhận, không dùng số DW tự báo cáo.</p>
+          <h2 className="text-lg font-semibold">KR của Mục tiêu này</h2>
+          <p className="text-sm text-muted-foreground mt-1">Người quản lý đặt mức cần đạt cho từng KR. Số thực tế do nền tảng ghi nhận, không dùng số DW tự báo cáo.</p>
         </div>
         {kpis.length === 0 ? (
           <div className="p-12 flex flex-col items-center text-center gap-2">
             <Icon icon={Target02Icon} size={24} className="text-muted-foreground" />
-            <div className="font-medium">DW này chưa có KPI</div>
-            <div className="text-sm text-muted-foreground">Thêm KPI đầu tiên ở hàng bên dưới.</div>
+            <div className="font-medium">Mục tiêu này chưa có KR</div>
+            <div className="text-sm text-muted-foreground">Thêm KR đầu tiên ở hàng bên dưới.</div>
           </div>
         ) : (
           <Table className="text-sm">
             <TableHeader>
               <TableRow>
-                <TableHead className="text-muted-foreground font-medium">KPI</TableHead>
-                <TableHead className="text-muted-foreground font-medium w-40">Mục tiêu</TableHead>
+                <TableHead className="text-muted-foreground font-medium">KR</TableHead>
+                <TableHead className="text-muted-foreground font-medium w-40">Cần đạt</TableHead>
                 <TableHead className="text-muted-foreground font-medium text-right">Thực tế kỳ này</TableHead>
                 <TableHead className="text-muted-foreground font-medium">Kết quả</TableHead>
                 <TableHead />
@@ -277,7 +282,7 @@ function Kpis({ dw }: { dw: Pdw }) {
                 <TableRow key={k.id}>
                   <TableCell className="font-medium">{k.name}</TableCell>
                   <TableCell>
-                    <Input className="h-9 tabular-nums" value={k.target} aria-label={`Mục tiêu: ${k.name}`} onChange={e => pdwStore.setKpiTarget(dw.id, k.id, e.target.value)} />
+                    <Input className="h-9 tabular-nums" value={k.target} aria-label={`Cần đạt: ${k.name}`} onChange={e => pdwStore.setKpiTarget(dw.id, k.id, e.target.value)} />
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{k.actual ?? "Chưa có số liệu"}</TableCell>
                   <TableCell>
@@ -286,7 +291,7 @@ function Kpis({ dw }: { dw: Pdw }) {
                     </span>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button variant="ghost" size="icon" aria-label={`Bỏ KPI: ${k.name}`} onClick={() => setRemoveId(k.id)}><Icon icon={Delete02Icon} size={20} /></Button>
+                    <Button variant="ghost" size="icon" aria-label={`Bỏ KR: ${k.name}`} onClick={() => setRemoveId(k.id)}><Icon icon={Delete02Icon} size={20} /></Button>
                   </TableCell>
                 </TableRow>
               ))}
@@ -295,26 +300,26 @@ function Kpis({ dw }: { dw: Pdw }) {
         )}
         <div className="p-6 pt-4 flex flex-wrap items-end gap-2 border-t">
           <div className="flex flex-col gap-2 flex-1 min-w-60">
-            <Label htmlFor="kn">KPI mới</Label>
+            <Label htmlFor="kn">KR mới</Label>
             <Input id="kn" className="h-9" value={name} onChange={e => setName(e.target.value)} placeholder="Ví dụ: Việc được xử lý trong ngày" />
           </div>
           <div className="flex flex-col gap-2 w-40">
-            <Label htmlFor="kt">Mục tiêu</Label>
+            <Label htmlFor="kt">Cần đạt</Label>
             <Input id="kt" className="h-9" value={target} onChange={e => setTarget(e.target.value)} placeholder="≥ 90%" />
           </div>
-          <Button variant="outline" onClick={add} disabled={!name.trim() || !target.trim()}><Icon icon={Add01Icon} /> Thêm KPI</Button>
+          <Button variant="outline" onClick={add} disabled={!name.trim() || !target.trim()}><Icon icon={Add01Icon} /> Thêm KR</Button>
         </div>
       </section>
-      {dw.status === "trial" && <SampleNote>DW đang thử việc nên chưa đủ số liệu một kỳ. Kết quả KPI là căn cứ để người quản lý kết thúc thử việc và nới mức tự làm.</SampleNote>}
+      {dw.status === "trial" && <SampleNote>DW đang thử việc nên chưa đủ số liệu một kỳ. Kết quả KR là căn cứ để người quản lý kết thúc thử việc và nới mức tự làm.</SampleNote>}
       <AlertDialog open={!!removeId} onOpenChange={o => !o && setRemoveId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Bỏ KPI này?</AlertDialogTitle>
-            <AlertDialogDescription>KPI sẽ ngừng được đo từ kỳ sau.</AlertDialogDescription>
+            <AlertDialogTitle>Bỏ KR này?</AlertDialogTitle>
+            <AlertDialogDescription>KR sẽ ngừng được đo từ kỳ sau.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Hủy</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { if (removeId) pdwStore.removeKpi(dw.id, removeId); setRemoveId(null); toast.success("Đã bỏ KPI"); }}>Bỏ KPI</AlertDialogAction>
+            <AlertDialogAction onClick={() => { if (removeId) pdwStore.removeKpi(dw.id, removeId); setRemoveId(null); toast.success("Đã bỏ KR"); }}>Bỏ KR</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -338,7 +343,7 @@ function Profile({ dw }: { dw: Pdw }) {
       </section>
       <section className="bg-card text-card-foreground border rounded-lg p-6">
         <h2 className="text-lg font-semibold">JD</h2>
-        <p className="text-sm text-muted-foreground mt-1">Hồ sơ, tài khoản, KPI và Co-run gợi ý của DW này được sinh từ JD.</p>
+        <p className="text-sm text-muted-foreground mt-1">Hồ sơ, tài khoản, Mục tiêu, KR và Co-run gợi ý của DW này được sinh từ JD.</p>
         <p className="text-sm mt-4 whitespace-pre-line">{dw.jd}</p>
       </section>
     </div>

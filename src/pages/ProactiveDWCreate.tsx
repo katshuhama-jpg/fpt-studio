@@ -52,7 +52,7 @@ export default function ProactiveDWCreate() {
         </Button>
         <h1 className="text-2xl font-semibold tracking-tight mt-2">{draft ? "Xem hồ sơ DW vừa sinh từ JD" : "Tạo Proactive DW từ JD"}</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          {draft ? "Kiểm tra và sửa trước khi tạo. DW mới bắt đầu ở trạng thái Thử việc." : "Bước 1 trên 2: Mô tả công việc của DW. Console sinh hồ sơ, tài khoản, KPI và Co-run gợi ý từ JD."}
+          {draft ? "Kiểm tra và sửa trước khi tạo. DW mới bắt đầu ở trạng thái Thử việc." : "Bước 1 trên 2: Mô tả công việc của DW. Console sinh hồ sơ, tài khoản, Mục tiêu, KR và Co-run gợi ý từ JD."}
         </p>
       </div>
 
@@ -144,7 +144,7 @@ function Review({ draft, why, onChange, onCreate }: { draft: Draft; why: string;
               <SelectTrigger className="h-9"><SelectValue placeholder="Chọn người quản lý" /></SelectTrigger>
               <SelectContent>{OWNERS.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
             </Select>
-            <p className="text-sm text-muted-foreground">Người quản lý đặt KPI, duyệt việc DW hỏi và quyết định khi nào hết thử việc.</p>
+            <p className="text-sm text-muted-foreground">Người quản lý đặt Mục tiêu và KR, duyệt việc DW hỏi và quyết định khi nào hết thử việc.</p>
           </div>
         </div>
       </Card>
@@ -180,7 +180,12 @@ function Review({ draft, why, onChange, onCreate }: { draft: Draft; why: string;
         </div>
       </Card>
 
-      <Card title="KPI đề xuất" desc="Người quản lý sửa mục tiêu được sau khi tạo.">
+      <Card title="Mục tiêu và KR đề xuất" desc="Mục tiêu nói DW cần đạt điều gì. KR là các kết quả đo được cho biết Mục tiêu đã đạt chưa. Người quản lý sửa được sau khi tạo.">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="obj">Mục tiêu</Label>
+          <Input id="obj" className="h-9" value={draft.objective} onChange={e => set({ objective: e.target.value })} />
+        </div>
+        <Label>KR</Label>
         <div className="flex flex-col gap-3">
           {draft.kpis.map(k => (
             <label key={k.id} className="flex items-start gap-2 text-sm">

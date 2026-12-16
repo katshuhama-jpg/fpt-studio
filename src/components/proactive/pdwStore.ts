@@ -24,7 +24,7 @@ export type Kpi = { id: string; name: string; target: string; actual: string | n
 
 export type Pdw = {
   id: string; name: string; title: string; team: string; manager: string; type: JobType; jd: string;
-  status: PdwStatus; prev?: PdwStatus; created: string;
+  status: PdwStatus; prev?: PdwStatus; created: string; objective: string;
   chat: ChatAccount[]; accounts: WorkAccount[]; kpis: Kpi[]; coruns: string[]; tasks: ProactiveTask[];
 };
 
@@ -77,7 +77,7 @@ export type Draft = Omit<Pdw, "id" | "status" | "created" | "tasks">;
 export function draftFromJd(jd: string, type: JobType): Draft {
   const t = TEMPLATES[type];
   return {
-    name: t.name, title: TITLE[type], team: t.team, manager: "", type, jd,
+    name: t.name, title: TITLE[type], team: t.team, manager: "", type, jd, objective: t.goal,
     chat: (["teams", "outlook", "fptchat"] as ChatChannel[]).map(channel => ({
       channel, address: channel === "fptchat" ? `dw.${SLUG[type]}` : `dw.${SLUG[type]}@congty.vn`, on: channel !== "fptchat",
     })),
@@ -88,14 +88,14 @@ export function draftFromJd(jd: string, type: JobType): Draft {
 }
 
 /* ---------- Store ---------- */
-const KEY = "pdw:v1";
+const KEY = "pdw:v2";
 function seed(): Pdw[] {
   const sm = draftFromJd(SAMPLE_JD.sm, "sm");
   const buy = draftFromJd(SAMPLE_JD.buy, "buy");
   const smActual: [string, boolean][] = [["97%", true], ["5 việc", false], ["88%", true]];
   return [
     {
-      ...sm, id: "scrum-master", name: "Scrum Master DW", team: "Team Phoenix", manager: "Lan (Delivery Manager)",
+      ...sm, id: "scrum-master", name: "Scrum Master DW", team: "Team Phoenix", objective: "Nhóm Phoenix luôn biết việc nào đang vướng và không buổi sprint review nào thiếu chuẩn bị.", manager: "Lan (Delivery Manager)",
       status: "official", created: "02/11/2026", tasks: scrumTasks(),
       accounts: sm.accounts.map(a => ({ ...a, state: "granted" })),
       kpis: sm.kpis.map((k, i) => ({ ...k, actual: smActual[i][0], ok: smActual[i][1] })),
@@ -141,6 +141,7 @@ export const pdwStore = {
     patch(id, d => ({ ...d, kpis: [...d.kpis, { id: `k${Date.now().toString(36)}`, name, target, actual: null, ok: null, on: true }] }));
   },
   removeKpi(id: string, kid: string) { patch(id, d => ({ ...d, kpis: d.kpis.filter(k => k.id !== kid) })); },
+  setObjective(id: string, objective: string) { patch(id, d => ({ ...d, objective })); },
   setCoruns(id: string, coruns: string[]) { patch(id, d => ({ ...d, coruns })); },
 };
 export function usePdws() {
@@ -154,6 +155,6 @@ export function missingOf(d: Pick<Pdw, "manager" | "chat" | "accounts" | "kpis">
   if (!d.chat.some(c => c.on)) out.push("Chưa bật tài khoản chat nào");
   const pending = d.accounts.filter(a => a.state === "pending").length;
   if (pending) out.push(`${pending} tài khoản làm việc đang chờ IT cấp`);
-  if (!d.kpis.some(k => k.on)) out.push("Chưa có KPI");
+  if (!d.kpis.some(k => k.on)) out.push("Chưa có KR");
   return out;
 }

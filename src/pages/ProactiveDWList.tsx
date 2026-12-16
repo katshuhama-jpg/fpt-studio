@@ -18,7 +18,7 @@ export default function ProactiveDWList() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Proactive DW</h1>
           <p className="text-sm text-muted-foreground mt-1 max-w-3xl">
-            DW làm việc như một nhân sự: Có tài khoản chat riêng, tài khoản làm việc riêng, người quản lý và KPI. Proactive DW luôn được tạo từ một JD.
+            DW làm việc như một nhân sự: Có tài khoản chat riêng, tài khoản làm việc riêng, người quản lý, Mục tiêu và KR. Proactive DW luôn được tạo từ một JD.
           </p>
         </div>
         <Button onClick={() => nav("/proactive-dw/new")}><Icon icon={Add01Icon} /> Tạo Proactive DW từ JD</Button>
@@ -37,7 +37,7 @@ export default function ProactiveDWList() {
             <Stat label="Proactive DW" value={dws.length} />
             <Stat label="Đang thử việc" value={dws.filter(d => d.status === "trial").length} />
             <Stat label="Việc chờ người trả lời" value={waiting} />
-            <Stat label="KPI chưa đạt" value={kpiBad} />
+            <Stat label="KR chưa đạt" value={kpiBad} />
           </div>
           <section className="bg-card text-card-foreground border rounded-lg">
             <Table className="text-sm">
@@ -47,7 +47,7 @@ export default function ProactiveDWList() {
                   <TableHead className="text-muted-foreground font-medium">Người quản lý</TableHead>
                   <TableHead className="text-muted-foreground font-medium">Trạng thái</TableHead>
                   <TableHead className="text-muted-foreground font-medium text-right">Chờ người</TableHead>
-                  <TableHead className="text-muted-foreground font-medium text-right">KPI đạt</TableHead>
+                  <TableHead className="text-muted-foreground font-medium text-right">KR đạt</TableHead>
                   <TableHead className="text-muted-foreground font-medium">Còn thiếu</TableHead>
                   <TableHead />
                 </TableRow>
