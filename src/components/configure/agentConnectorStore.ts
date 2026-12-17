@@ -28,6 +28,13 @@ const AUTO_SEED: Record<string, AgentConnector[]> = {
   // accountId matches the seeded Gmail account in sharedConnectorAccountStore.ts, so these demo
   // agents show a real "Connected as ..." line instead of an unattributed connection.
   cskh: [{ connectorId: "gmail", scope: "shared", accountId: "sa-gmail-1" }],
+  // HR Onboarding Bot: công cụ làm việc bằng tài khoản riêng hr.assistant@fpt.com, kèm một
+  // connector mượn tài khoản người hỏi (HubSpot) để màn Identity có đủ hai loại.
+  hr: [
+    { connectorId: "gmail", scope: "shared", accountId: "sa-gmail-hr" },
+    { connectorId: "sheets", scope: "shared", accountId: "sa-sheets-hr" },
+    { connectorId: "hubspot", scope: "personal" },
+  ],
   "shipping-alerts": [{ connectorId: "gmail", scope: "shared", accountId: "sa-gmail-1" }],
   // "slash-demo" covers every connector state the "/" menu shows: connected Shared accounts
   // (Gmail, Slack), a Shared connector with no account picked yet = "Chưa kết nối" (Sheets), a

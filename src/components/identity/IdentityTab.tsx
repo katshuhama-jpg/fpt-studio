@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Add01Icon, Alert02Icon, ArrowDataTransferHorizontalIcon, ArrowRight01Icon, Briefcase01Icon,
-  CheckmarkCircle01Icon, Clock01Icon, Mail01Icon, FlowCircleIcon, IdentityCardIcon, InformationCircleIcon,
+  CheckmarkCircle01Icon, Clock01Icon, Mail01Icon, Cancel01Icon, Target02Icon, Task01Icon, UserGroupIcon, ArrowDown01Icon, FlowCircleIcon, IdentityCardIcon, InformationCircleIcon,
   Loading01Icon, Logout01Icon, MoreHorizontalIcon, PauseIcon, PlayIcon, Plug01Icon, Tick02Icon, UserStar01Icon,
 } from "@hugeicons/core-free-icons";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -23,6 +23,7 @@ import { CORUN_WHEN_LABEL, corunLinkStore, useCorunLinks } from "@/components/pr
 import { collectMembers, collectUnits, orgTree } from "@/pages/organization/orgData";
 import { CURRENT_USER } from "@/components/knowledge/knowledgeBaseStore";
 import ManagerPicker from "./ManagerPicker";
+import { PERM_HINT, PERM_LABEL, actionsFor, toolPermStore, useToolPermVersion, type ToolPerm } from "./toolPermStore";
 import ContactCard, { IdentityChannelLogo, unitName } from "./ContactCard";
 import {
   IDENTITY_CHANNELS, IDENTITY_LIMITS, LIFECYCLE, channelMeta, identityStore, lifecycleMeta, useIdentityVersion, workerCode,
@@ -47,10 +48,13 @@ const fmtDate = (t: number) => new Date(t).toLocaleDateString("vi-VN", { day: "2
 const lines = (s?: string) => (s ?? "").split("\n").map(x => x.trim()).filter(Boolean);
 
 /** Một mục trong tài liệu Identity: heading như Instructions, nội dung bên dưới. */
-function DocSection({ id, title, hint, children }: { id: string; title: string; hint?: string; children: React.ReactNode }) {
+function DocSection({ id, title, hint, icon, children }: { id: string; title: string; hint?: string; icon?: any; children: React.ReactNode }) {
   return (
     <section id={`idt-${id}`} className="scroll-mt-6" aria-labelledby={`idt-${id}-h`}>
-      <h2 id={`idt-${id}-h`} className="text-base font-semibold">{title}</h2>
+      <h2 id={`idt-${id}-h`} className="text-base font-semibold flex items-center gap-2">
+        {icon && <span className="w-6 h-6 rounded-md bg-primary/10 text-primary flex items-center justify-center"><HugeiconsIcon icon={icon} size={14} strokeWidth={1.5} /></span>}
+        {title}
+      </h2>
       {hint && <p className="text-xs text-muted-foreground mt-0.5">{hint}</p>}
       <div className="mt-2 text-sm leading-relaxed">{children}</div>
     </section>
@@ -205,38 +209,98 @@ export default function IdentityTab({ agentId, readOnly: roProp = false, publish
         <div className="px-8 pb-24 max-w-3xl space-y-7">
           {mode === "preview" ? (
             <>
-              <DocSection id="position" title="Vị trí">
-                <dl className="grid grid-cols-[120px_1fr] gap-y-1.5">
-                  <dt className="text-muted-foreground">Chức danh</dt><dd>{idt.title || <Missing />}</dd>
-                  <dt className="text-muted-foreground">Đơn vị</dt><dd>{unitName(idt.unitId) || <Missing />}</dd>
-                  <dt className="text-muted-foreground">Vị trí</dt><dd>{idt.position || <Missing>Không ghi</Missing>}</dd>
-                  <dt className="text-muted-foreground">Mã DW</dt><dd className="font-mono text-xs leading-5">{workerCode(agentId)}</dd>
-                </dl>
-              </DocSection>
-              <DocSection id="lead" title="Báo cáo cho">
-                {lead ? (
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-8 h-8 rounded-full bg-primary/10 text-primary text-xs font-semibold flex items-center justify-center">{lead.initials}</span>
-                    <div><p className="font-medium leading-tight">{lead.name} <span className="text-xs font-normal text-muted-foreground">Lead</span></p><p className="text-xs text-muted-foreground">{lead.role}</p></div>
+              {/* Thẻ nhân sự: điểm nhấn của trang */}
+              <div className="rounded-lg border bg-card overflow-hidden">
+                <div className="h-16 bg-primary relative">
+                  <span className="absolute right-4 top-3 text-xs font-mono text-primary-foreground/80">{workerCode(agentId)}</span>
+                </div>
+                <div className="relative px-5 pb-5 -mt-8 flex flex-wrap items-end gap-4">
+                  <div className={`w-16 h-16 rounded-lg border-4 border-card flex items-center justify-center text-3xl shrink-0 ${agent?.bg ?? "bg-muted"}`}>{agent?.emoji ?? "🤖"}</div>
+                  <div className="min-w-0 flex-1 pb-0.5 pt-9">
+                    <p className="text-lg font-semibold leading-tight truncate">{agent?.name}</p>
+                    <p className="text-sm text-muted-foreground truncate">{idt.title || "Chưa có chức danh"}</p>
                   </div>
-                ) : <Missing>Chưa có Lead</Missing>}
-                <p className="mt-2 text-muted-foreground">Lead giao việc cho DW, nhận báo cáo, được DW hỏi khi vướng, đặt KPI và duyệt thay đổi của DW.</p>
+                  <span className={`text-xs font-medium px-2 py-0.5 rounded-md mb-1 ${STATE_CHIP[state]}`}>{lifecycleMeta(state).label}</span>
+                </div>
+                <dl className="grid grid-cols-2 sm:grid-cols-4 border-t divide-x">
+                  {[
+                    ["Đơn vị", unitName(idt.unitId) || "Chưa chọn"],
+                    ["Vị trí", idt.position || "Không ghi"],
+                    ["Lead", lead?.name ?? "Chưa có"],
+                    ["Liên hệ qua", identityStore.activeContacts(agentId).map(c => channelMeta(c.channel).short).join(", ") || "Chưa có"],
+                  ].map(([k, v]) => (
+                    <div key={k} className="px-4 py-3 min-w-0">
+                      <dt className="text-xs text-muted-foreground">{k}</dt>
+                      <dd className="text-sm font-medium truncate">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+
+              <DocSection id="lead" title="Báo cáo cho" icon={UserGroupIcon}>
+                {lead ? (
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5 rounded-lg border px-3 py-2">
+                      <span className="w-8 h-8 rounded-full bg-primary/10 text-primary text-xs font-semibold flex items-center justify-center">{lead.initials}</span>
+                      <div><p className="font-medium leading-tight">{lead.name}</p><p className="text-xs text-muted-foreground">Lead · {lead.role}</p></div>
+                    </div>
+                    <span className="flex flex-col items-center text-[11px] text-muted-foreground leading-tight">
+                      <span>giao việc</span>
+                      <HugeiconsIcon icon={ArrowDataTransferHorizontalIcon} size={16} strokeWidth={1.5} className="text-primary my-0.5" />
+                      <span>báo cáo</span>
+                    </span>
+                    <div className="flex items-center gap-2.5 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2">
+                      <span className={`w-8 h-8 rounded-full flex items-center justify-center text-base ${agent?.bg ?? "bg-muted"}`}>{agent?.emoji}</span>
+                      <div><p className="font-medium leading-tight">{agent?.name}</p><p className="text-xs text-muted-foreground">Nhân sự số</p></div>
+                    </div>
+                  </div>
+                ) : <Missing>Chưa có Lead. Bấm Chỉnh sửa để chọn người DW báo cáo.</Missing>}
+                <p className="mt-2 text-xs text-muted-foreground">Lead giao việc, nhận báo cáo, được DW hỏi khi vướng, đặt KPI và duyệt thay đổi của DW.</p>
               </DocSection>
-              <DocSection id="purpose" title="Mục đích">{idt.jd?.purpose || <Missing />}</DocSection>
-              <DocSection id="duties" title="Việc chính">
-                {lines(idt.jd?.duties).length ? <ul className="list-disc pl-5 space-y-1">{lines(idt.jd?.duties).map((l, i) => <li key={i}>{l}</li>)}</ul> : <Missing />}
+
+              <DocSection id="purpose" title="Mục đích" icon={Target02Icon}>
+                {idt.jd?.purpose
+                  ? <p className="border-l-4 border-primary pl-4 py-1 text-base font-medium">{idt.jd.purpose}</p>
+                  : <Missing />}
               </DocSection>
-              <DocSection id="out" title="Không làm">
-                {lines(idt.jd?.outOfScope).length ? <ul className="list-disc pl-5 space-y-1">{lines(idt.jd?.outOfScope).map((l, i) => <li key={i}>{l}</li>)}</ul> : <Missing />}
-              </DocSection>
-              <DocSection id="skills" title="Skills">
+
+              <div className="grid gap-6 sm:grid-cols-2">
+                <DocSection id="duties" title="Việc chính" icon={Task01Icon}>
+                  {lines(idt.jd?.duties).length ? (
+                    <ol className="space-y-2">
+                      {lines(idt.jd?.duties).map((l, i) => (
+                        <li key={i} className="flex gap-2.5"><span className="w-5 h-5 rounded-full bg-primary text-primary-foreground text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">{i + 1}</span><span>{l}</span></li>
+                      ))}
+                    </ol>
+                  ) : <Missing />}
+                </DocSection>
+                <DocSection id="out" title="Không làm" icon={Cancel01Icon}>
+                  {lines(idt.jd?.outOfScope).length ? (
+                    <ul className="space-y-2">
+                      {lines(idt.jd?.outOfScope).map((l, i) => (
+                        <li key={i} className="flex gap-2.5"><span className="w-5 h-5 rounded-full bg-destructive/10 text-destructive flex items-center justify-center shrink-0 mt-0.5"><HugeiconsIcon icon={Cancel01Icon} size={11} strokeWidth={2} /></span><span>{l}</span></li>
+                      ))}
+                    </ul>
+                  ) : <Missing />}
+                </DocSection>
+              </div>
+
+              <DocSection id="skills" title="Skills" icon={Briefcase01Icon}>
                 {skills.length ? <div className="flex flex-wrap gap-1.5">{skills.map(s => <span key={s.id} className="text-xs px-2 py-1 rounded-md border bg-muted/40">{s.name}</span>)}</div>
                   : <Missing>Chưa có skill, DW làm theo Instructions</Missing>}
               </DocSection>
-              <DocSection id="bio" title="Giới thiệu" hint="Hiện trên danh thiếp của DW">{idt.bio || <Missing />}</DocSection>
+              <DocSection id="bio" title="Giới thiệu" hint="Hiện trên danh thiếp của DW" icon={IdentityCardIcon}>{idt.bio || <Missing />}</DocSection>
             </>
           ) : (
             <>
+              <div className="rounded-lg bg-muted/50 px-4 py-3">
+                <p className="text-sm font-medium mb-2">Cách viết hồ sơ</p>
+                <ol className="space-y-1.5 text-sm">
+                  {[["Vị trí và Lead", "DW ngồi ở đơn vị nào, báo cáo cho ai. Thiếu Lead thì DW chưa nhận việc được."], ["Mục đích và Việc chính", "Một câu DW có mặt để làm gì, rồi liệt kê việc, mỗi dòng một việc."], ["Không làm", "Việc DW phải trả lại cho người. Instructions và skills phải nằm trong phạm vi này."]].map(([t, d], i) => (
+                    <li key={t} className="flex gap-2.5"><span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[11px] font-semibold flex items-center justify-center shrink-0 tabular-nums">{i + 1}</span><span><span className="font-medium">{t}</span><span className="block text-xs text-muted-foreground">{d}</span></span></li>
+                  ))}
+                </ol>
+              </div>
               <DocSection id="position" title="Vị trí">
                 <div className="grid grid-cols-[120px_1fr] gap-y-2 items-center">
                   <label htmlFor="idt-title" className="text-muted-foreground">Chức danh</label>
@@ -299,7 +363,7 @@ export default function IdentityTab({ agentId, readOnly: roProp = false, publish
               className={`h-7 px-2.5 rounded-md text-sm font-medium ${panel === id ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"}`}>{label}</button>
           ))}
         </div>
-        <div className="overflow-y-auto">
+        <div className="overflow-y-auto flex-1 min-h-0">
           {panel === "card" ? (
             <div className="p-4 space-y-3">
               <p className="text-xs text-muted-foreground">Mọi người thấy danh thiếp này ở danh sách Nhân sự số và nút Liên hệ.</p>
@@ -385,33 +449,7 @@ export default function IdentityTab({ agentId, readOnly: roProp = false, publish
                 <p className="mt-2 text-xs text-muted-foreground">Tài khoản riêng của DW, mỗi tài khoản chỉ thuộc một DW.</p>
               </PanelBlock>
 
-              {/* Công cụ */}
-              <PanelBlock icon={Plug01Icon} title="Công cụ làm việc" count={connectors.length ? String(connectors.length) : undefined}
-                onAdd={!readOnly && onNav ? () => onNav("connectors") : undefined} addLabel="Thêm connector">
-                {connectors.length === 0 ? (
-                  <Empty>{retired ? "Đã thu hồi khi DW nghỉ việc." : "DW chưa có công cụ. Thêm connector để DW làm việc trên hệ thống của doanh nghiệp."}</Empty>
-                ) : (
-                  <ul className="space-y-1">
-                    {connectors.map(c => {
-                      const meta = CATALOG.find(x => x.id === c.connectorId);
-                      const acc = c.accountId ? sharedConnectorAccountStore.get(c.accountId) : undefined;
-                      return (
-                        <li key={c.connectorId} className="flex items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-muted/50">
-                          {meta?.logo ? <img src={meta.logo} alt="" className="w-6 h-6 object-contain" /> : <span className="w-6 h-6 rounded-md bg-muted flex items-center justify-center"><HugeiconsIcon icon={Plug01Icon} size={12} strokeWidth={1.5} /></span>}
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm leading-tight">{meta?.name ?? c.connectorId.replace("custom:", "Connector riêng ")}</p>
-                            <p className="text-xs text-muted-foreground truncate">{c.scope === "personal" ? "Dùng tài khoản của người đang hỏi" : acc ? acc.email : "Chưa chọn tài khoản"}</p>
-                          </div>
-                          {c.scope === "personal"
-                            ? <span className="text-xs font-medium px-1.5 py-0.5 rounded-sm bg-warning/15 text-warning" title="Tài khoản mượn không thu hồi được khi DW nghỉ việc">Mượn</span>
-                            : acc ? <span className="text-xs font-medium px-1.5 py-0.5 rounded-sm bg-success/15 text-success">Riêng</span>
-                              : <span className="text-xs font-medium px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground">Chưa nối</span>}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </PanelBlock>
+              <ToolsBlock agentId={agentId} readOnly={readOnly} retired={retired} onNav={onNav} />
 
               {/* Co-run */}
               <PanelBlock icon={FlowCircleIcon} title="Co-run được giao" count={coruns.length ? String(coruns.length) : undefined}
@@ -482,6 +520,101 @@ export default function IdentityTab({ agentId, readOnly: roProp = false, publish
       {dialog === "move" && <MoveDialog agentId={agentId} fallback={fallback} onClose={() => setDialog(null)} />}
       {dialog === "retire" && <RetireDialog agentId={agentId} fallback={fallback} leadName={lead?.name} onClose={() => setDialog(null)} />}
     </div>
+  );
+}
+
+/** Công cụ làm việc, cùng cách phân quyền với Kết nối trên Production: tách Dùng chung / Riêng
+ * người, mỗi công cụ mở ra thấy tài khoản DW dùng và quyền trên từng thao tác (Tự động, Hỏi, Chặn).
+ * Thao tác khác Tự động được đếm là ngoại lệ. */
+function ToolsBlock({ agentId, readOnly, retired, onNav }: { agentId: string; readOnly: boolean; retired: boolean; onNav?: (s: string) => void }) {
+  useToolPermVersion();
+  const all = agentConnectorStore.list(agentId);
+  const [scope, setScope] = useState<"shared" | "personal">("shared");
+  const [open, setOpen] = useState<string | null>(null);
+  const list = all.filter(c => c.scope === scope);
+  const count = (s: "shared" | "personal") => all.filter(c => c.scope === s).length;
+  return (
+    <PanelBlock icon={Plug01Icon} title="Công cụ làm việc" onAdd={!readOnly && onNav ? () => onNav("connectors") : undefined} addLabel="Thêm connector">
+      <div className="inline-flex items-center h-8 bg-muted rounded-md p-0.5 mb-2" role="group" aria-label="Loại tài khoản">
+        {([["shared", "Dùng chung"], ["personal", "Riêng người"]] as const).map(([id, label]) => (
+          <button key={id} type="button" onClick={() => setScope(id)} aria-pressed={scope === id}
+            className={`h-7 px-2.5 rounded-sm text-xs font-medium border ${scope === id ? "bg-background border-border text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
+            {label} <span className="text-muted-foreground tabular-nums ml-0.5">{count(id)}</span>
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-muted-foreground mb-2">
+        {scope === "shared"
+          ? "DW luôn dùng tài khoản riêng của mình trên hệ thống, bất kể ai giao việc. Thu hồi được khi DW nghỉ việc."
+          : "DW mượn tài khoản của người đang giao việc. Không thu hồi được khi DW nghỉ việc, nên hạn chế dùng."}
+      </p>
+      {list.length === 0 ? (
+        <Empty>{retired ? "Đã thu hồi khi DW nghỉ việc." : scope === "shared" ? "Chưa có công cụ dùng chung." : "Chưa có công cụ riêng người."}</Empty>
+      ) : (
+        <ul className="space-y-1.5">
+          {list.map(c => {
+            const meta = CATALOG.find(x => x.id === c.connectorId);
+            const acc = c.accountId ? sharedConnectorAccountStore.get(c.accountId) : undefined;
+            const ex = toolPermStore.exceptions(agentId, c.connectorId);
+            const isOpen = open === c.connectorId;
+            const name = meta?.name ?? c.connectorId.replace("custom:", "Connector riêng ");
+            return (
+              <li key={c.connectorId} className={`rounded-lg border ${isOpen ? "bg-muted/30" : ""}`}>
+                <button type="button" onClick={() => setOpen(isOpen ? null : c.connectorId)} aria-expanded={isOpen}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left rounded-lg hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+                  {meta?.logo ? <img src={meta.logo} alt="" className="w-6 h-6 object-contain shrink-0" /> : <span className="w-6 h-6 rounded-md bg-muted flex items-center justify-center shrink-0"><HugeiconsIcon icon={Plug01Icon} size={12} strokeWidth={1.5} /></span>}
+                  <span className="min-w-0 flex-1 text-sm truncate">
+                    <span className="font-medium">{name}</span>
+                    <span className="text-xs text-muted-foreground"> · {c.scope === "shared" ? (ex ? `${ex} ngoại lệ` : acc?.email ?? "Chưa chọn tài khoản") : ex ? `${ex} ngoại lệ` : "Theo người dùng"}</span>
+                  </span>
+                  <HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={1.5} className={`text-muted-foreground shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+                </button>
+                {isOpen && (
+                  <div className="px-3 pb-3 space-y-3">
+                    <div>
+                      <p className="text-xs font-medium text-muted-foreground mb-1.5">Tài khoản</p>
+                      <div className="flex items-center gap-2.5 rounded-md border bg-card px-3 py-2">
+                        <span className="w-7 h-7 rounded-full bg-primary/10 text-primary text-xs font-semibold flex items-center justify-center shrink-0">{c.scope === "shared" ? (acc?.email[0] ?? "?").toUpperCase() : "?"}</span>
+                        <div className="min-w-0">
+                          <p className="text-sm truncate">{c.scope === "shared" ? acc?.email ?? "Chưa chọn tài khoản" : "Tài khoản của người giao việc"}</p>
+                          <p className="text-xs text-muted-foreground">{c.scope === "shared" ? "Tài khoản nhân sự số này dùng" : "Mỗi người đăng nhập tài khoản của mình khi dùng lần đầu"}</p>
+                        </div>
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-xs font-medium text-muted-foreground mb-1.5">Quyền trên từng thao tác</p>
+                      <ul className="space-y-2">
+                        {actionsFor(c.connectorId).map(a => {
+                          const p = toolPermStore.get(agentId, c.connectorId, a);
+                          return (
+                            <li key={a.id}>
+                              <p className="text-sm mb-1">{a.name}</p>
+                              <div className="inline-flex gap-1" role="radiogroup" aria-label={`Quyền ${a.name}`}>
+                                {(["auto", "ask", "block"] as ToolPerm[]).map(v => {
+                                  const on = p === v;
+                                  const tone = v === "auto" ? "border-success/40 bg-success/10 text-success" : v === "ask" ? "border-warning/40 bg-warning/10 text-warning" : "border-destructive/40 bg-destructive/10 text-destructive";
+                                  return (
+                                    <button key={v} type="button" role="radio" aria-checked={on} disabled={readOnly} title={PERM_HINT[v]}
+                                      onClick={() => { toolPermStore.set(agentId, c.connectorId, a.id, v); toast.success(`${a.name}: ${PERM_LABEL[v]}`); }}
+                                      className={`h-7 px-2 rounded-md border text-xs font-medium disabled:cursor-not-allowed ${on ? tone : "border-transparent text-muted-foreground hover:bg-muted"}`}>
+                                      {PERM_LABEL[v]}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </PanelBlock>
   );
 }
 

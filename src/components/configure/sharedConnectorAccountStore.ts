@@ -31,6 +31,8 @@ function seed() {
   const DAY = 86_400_000;
   const put = (a: SharedConnectorAccount) => store.set(a.id, a);
   put({ id: "sa-gmail-1", connectorId: "gmail", email: "trangnh47@fpt.com", connectedAt: now - 12 * DAY, connectedBy: "Nguyễn Huyền Trang" });
+  put({ id: "sa-gmail-hr", connectorId: "gmail", email: "hr.assistant@fpt.com", connectedAt: now - 20 * DAY, connectedBy: "Linh Phan" });
+  put({ id: "sa-sheets-hr", connectorId: "sheets", email: "hr.assistant@fpt.com", connectedAt: now - 20 * DAY, connectedBy: "Linh Phan" });
   put({ id: "sa-slack-1", connectorId: "slack", email: "workspace-bot@fpt.com", connectedAt: now - 30 * DAY, connectedBy: "Tran Nam" });
   put({ id: "sa-slack-2", connectorId: "slack", email: "support@fpt.com", connectedAt: now - 5 * DAY, connectedBy: "Nguyễn Huyền Trang" });
   persist();
