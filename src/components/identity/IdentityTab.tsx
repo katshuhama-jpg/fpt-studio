@@ -156,7 +156,7 @@ export default function IdentityTab({ agentId, readOnly: roProp = false, publish
     <div className="flex min-h-full">
       {/* ── Tài liệu bên trái ── */}
       <div className="flex-1 min-w-0">
-        <div className="px-8 pt-8 pb-5">
+        <div className="max-w-[760px] mx-auto px-8 pt-8 pb-5">
           <div className="flex items-center gap-3">
             <div className={`w-12 h-12 rounded-lg border flex items-center justify-center text-2xl shrink-0 ${agent?.bg ?? "bg-muted"}`}>{agent?.emoji ?? "🤖"}</div>
             <div className="flex-1 min-w-0">
@@ -200,96 +200,66 @@ export default function IdentityTab({ agentId, readOnly: roProp = false, publish
         </div>
 
         {retired && (
-          <div className="mx-8 mb-5 rounded-lg border bg-muted/50 px-4 py-3 text-sm flex items-start gap-2">
+          <div className="max-w-[696px] mx-auto mb-5 rounded-lg border bg-muted/50 px-4 py-3 text-sm flex items-start gap-2">
             <HugeiconsIcon icon={Logout01Icon} size={16} strokeWidth={1.5} className="shrink-0 mt-0.5 text-muted-foreground" />
             <span>{fallback} đã nghỉ việc{history[0] ? ` ngày ${fmtDate(history[0].at)}` : ""}. Hồ sơ chỉ để xem. Mã {workerCode(agentId)} không cấp lại cho DW khác.</span>
           </div>
         )}
 
-        <div className="px-8 pb-24 max-w-3xl space-y-7">
+        <div className="max-w-[760px] mx-auto px-8 pb-24 space-y-6">
           {mode === "preview" ? (
             <>
-              {/* Thẻ nhân sự: điểm nhấn của trang */}
-              <div className="rounded-lg border bg-card overflow-hidden">
-                <div className="h-16 bg-primary relative">
-                  <span className="absolute right-4 top-3 text-xs font-mono text-primary-foreground/80">{workerCode(agentId)}</span>
-                </div>
-                <div className="relative px-5 pb-5 -mt-8 flex flex-wrap items-end gap-4">
-                  <div className={`w-16 h-16 rounded-lg border-4 border-card flex items-center justify-center text-3xl shrink-0 ${agent?.bg ?? "bg-muted"}`}>{agent?.emoji ?? "🤖"}</div>
-                  <div className="min-w-0 flex-1 pb-0.5 pt-9">
-                    <p className="text-lg font-semibold leading-tight truncate">{agent?.name}</p>
-                    <p className="text-sm text-muted-foreground truncate">{idt.title || "Chưa có chức danh"}</p>
+              {/* Tóm tắt nhanh, cùng kiểu khung xám "Cách viết Instructions" của Production */}
+              <dl className="rounded-lg bg-muted/50 px-4 py-3 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2">
+                {[
+                  ["Mã DW", <span className="font-mono text-xs">{workerCode(agentId)}</span>],
+                  ["Đơn vị", unitName(idt.unitId) || <Missing>Chưa chọn</Missing>],
+                  ["Vị trí", idt.position || <Missing>Không ghi</Missing>],
+                  ["Liên hệ qua", identityStore.activeContacts(agentId).map(c => channelMeta(c.channel).short).join(", ") || <Missing />],
+                ].map(([k, v], i) => (
+                  <div key={i} className="min-w-0">
+                    <dt className="text-xs text-muted-foreground">{k}</dt>
+                    <dd className="text-sm truncate">{v}</dd>
                   </div>
-                  <span className={`text-xs font-medium px-2 py-0.5 rounded-md mb-1 ${STATE_CHIP[state]}`}>{lifecycleMeta(state).label}</span>
-                </div>
-                <dl className="grid grid-cols-2 sm:grid-cols-4 border-t divide-x">
-                  {[
-                    ["Đơn vị", unitName(idt.unitId) || "Chưa chọn"],
-                    ["Vị trí", idt.position || "Không ghi"],
-                    ["Lead", lead?.name ?? "Chưa có"],
-                    ["Liên hệ qua", identityStore.activeContacts(agentId).map(c => channelMeta(c.channel).short).join(", ") || "Chưa có"],
-                  ].map(([k, v]) => (
-                    <div key={k} className="px-4 py-3 min-w-0">
-                      <dt className="text-xs text-muted-foreground">{k}</dt>
-                      <dd className="text-sm font-medium truncate">{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
+                ))}
+              </dl>
 
-              <DocSection id="lead" title="Báo cáo cho" icon={UserGroupIcon}>
+              <DocSection id="lead" title="Báo cáo cho">
                 {lead ? (
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-2.5 rounded-lg border px-3 py-2">
-                      <span className="w-8 h-8 rounded-full bg-primary/10 text-primary text-xs font-semibold flex items-center justify-center">{lead.initials}</span>
-                      <div><p className="font-medium leading-tight">{lead.name}</p><p className="text-xs text-muted-foreground">Lead · {lead.role}</p></div>
-                    </div>
-                    <span className="flex flex-col items-center text-[11px] text-muted-foreground leading-tight">
-                      <span>giao việc</span>
-                      <HugeiconsIcon icon={ArrowDataTransferHorizontalIcon} size={16} strokeWidth={1.5} className="text-primary my-0.5" />
-                      <span>báo cáo</span>
-                    </span>
-                    <div className="flex items-center gap-2.5 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2">
-                      <span className={`w-8 h-8 rounded-full flex items-center justify-center text-base ${agent?.bg ?? "bg-muted"}`}>{agent?.emoji}</span>
-                      <div><p className="font-medium leading-tight">{agent?.name}</p><p className="text-xs text-muted-foreground">Nhân sự số</p></div>
-                    </div>
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-8 h-8 rounded-full bg-muted text-foreground text-xs font-semibold flex items-center justify-center">{lead.initials}</span>
+                    <div><p className="font-medium leading-tight">{lead.name}</p><p className="text-xs text-muted-foreground">Lead · {lead.role}</p></div>
                   </div>
-                ) : <Missing>Chưa có Lead. Bấm Chỉnh sửa để chọn người DW báo cáo.</Missing>}
-                <p className="mt-2 text-xs text-muted-foreground">Lead giao việc, nhận báo cáo, được DW hỏi khi vướng, đặt KPI và duyệt thay đổi của DW.</p>
+                ) : <Missing>Chưa có Lead</Missing>}
+                <p className="mt-2 text-muted-foreground">Lead giao việc cho DW, nhận báo cáo, được DW hỏi khi vướng, đặt KPI và duyệt thay đổi của DW.</p>
               </DocSection>
 
-              <DocSection id="purpose" title="Mục đích" icon={Target02Icon}>
-                {idt.jd?.purpose
-                  ? <p className="border-l-4 border-primary pl-4 py-1 text-base font-medium">{idt.jd.purpose}</p>
-                  : <Missing />}
-              </DocSection>
-
-              <div className="grid gap-6 sm:grid-cols-2">
-                <DocSection id="duties" title="Việc chính" icon={Task01Icon}>
-                  {lines(idt.jd?.duties).length ? (
-                    <ol className="space-y-2">
-                      {lines(idt.jd?.duties).map((l, i) => (
-                        <li key={i} className="flex gap-2.5"><span className="w-5 h-5 rounded-full bg-primary text-primary-foreground text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">{i + 1}</span><span>{l}</span></li>
-                      ))}
-                    </ol>
-                  ) : <Missing />}
+              {idt.jd?.purpose || idt.jd?.duties || idt.jd?.outOfScope ? (
+                <>
+                  <DocSection id="purpose" title="Mục đích">{idt.jd?.purpose || <Missing />}</DocSection>
+                  <DocSection id="duties" title="Việc chính">
+                    {lines(idt.jd?.duties).length ? <ul className="list-disc pl-5 space-y-1">{lines(idt.jd?.duties).map((l, i) => <li key={i}>{l}</li>)}</ul> : <Missing />}
+                  </DocSection>
+                  <DocSection id="out" title="Không làm">
+                    {lines(idt.jd?.outOfScope).length ? <ul className="list-disc pl-5 space-y-1">{lines(idt.jd?.outOfScope).map((l, i) => <li key={i}>{l}</li>)}</ul> : <Missing />}
+                  </DocSection>
+                </>
+              ) : (
+                <DocSection id="jd" title="Công việc">
+                  <div className="rounded-lg border border-dashed px-4 py-6 text-center">
+                    <HugeiconsIcon icon={Task01Icon} size={24} strokeWidth={1.5} className="mx-auto text-muted-foreground" />
+                    <p className="font-medium mt-2">Chưa có JD</p>
+                    <p className="text-sm text-muted-foreground">Viết mục đích, việc chính và việc không làm để DW nhận việc được.</p>
+                    {!readOnly && <button type="button" onClick={() => setMode("edit")} className="mt-3 h-8 px-3 rounded-md border text-sm font-medium hover:bg-muted">Viết JD</button>}
+                  </div>
                 </DocSection>
-                <DocSection id="out" title="Không làm" icon={Cancel01Icon}>
-                  {lines(idt.jd?.outOfScope).length ? (
-                    <ul className="space-y-2">
-                      {lines(idt.jd?.outOfScope).map((l, i) => (
-                        <li key={i} className="flex gap-2.5"><span className="w-5 h-5 rounded-full bg-destructive/10 text-destructive flex items-center justify-center shrink-0 mt-0.5"><HugeiconsIcon icon={Cancel01Icon} size={11} strokeWidth={2} /></span><span>{l}</span></li>
-                      ))}
-                    </ul>
-                  ) : <Missing />}
-                </DocSection>
-              </div>
+              )}
 
-              <DocSection id="skills" title="Skills" icon={Briefcase01Icon}>
-                {skills.length ? <div className="flex flex-wrap gap-1.5">{skills.map(s => <span key={s.id} className="text-xs px-2 py-1 rounded-md border bg-muted/40">{s.name}</span>)}</div>
-                  : <Missing>Chưa có skill, DW làm theo Instructions</Missing>}
+              <DocSection id="skills" title="Skills">
+                {skills.length ? <div className="flex flex-wrap gap-1.5">{skills.map(s => <span key={s.id} className="text-xs px-2 py-1 rounded-md border">{s.name}</span>)}</div>
+                  : <span className="text-muted-foreground">Chưa có skill, DW làm theo Instructions.</span>}
               </DocSection>
-              <DocSection id="bio" title="Giới thiệu" hint="Hiện trên danh thiếp của DW" icon={IdentityCardIcon}>{idt.bio || <Missing />}</DocSection>
+              <DocSection id="bio" title="Giới thiệu" hint="Hiện trên danh thiếp của DW">{idt.bio || <Missing />}</DocSection>
             </>
           ) : (
             <>
@@ -347,11 +317,11 @@ export default function IdentityTab({ agentId, readOnly: roProp = false, publish
         </div>
 
         {mode === "edit" && (
-          <div className="sticky bottom-0 border-t bg-background/95 backdrop-blur px-8 py-3 flex items-center justify-end gap-2">
+          <div className="sticky bottom-0 border-t bg-background/95 backdrop-blur"><div className="max-w-[760px] mx-auto px-8 py-3 flex items-center justify-end gap-2">
             <span className="text-xs text-muted-foreground mr-auto">{dirty ? "Có thay đổi chưa lưu" : "Chưa có thay đổi"}</span>
             <button type="button" onClick={() => { setForm(pick()); setMode("preview"); }} className="h-9 px-4 rounded-md border text-sm font-medium hover:bg-muted">Hủy</button>
             <button type="button" disabled={!dirty || hasErr} onClick={save} className={btnPrimary}>Lưu hồ sơ</button>
-          </div>
+          </div></div>
         )}
       </div>
 
