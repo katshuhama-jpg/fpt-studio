@@ -474,12 +474,30 @@ export type AgentProactive = {
   on: boolean; template: TemplateId; trialLen: string; trial: boolean;
   starts: Record<StartKind, boolean>; ask: WhoRule; assign: WhoRule; comment: WhoRule;
   levels: Record<CapId, CapLevel>; dailyCap: number;
+  /** Chạy ngầm: DW tự thức theo nhịp để rà và theo việc. Mỗi lượt trừ credit của Space. */
+  bg: boolean; scanEvery: ScanEvery; workHours: boolean;
 };
+export type ScanEvery = "30m" | "1h" | "4h" | "1d";
+export const SCAN_EVERY: Record<ScanEvery, { name: string; minutes: number }> = {
+  "30m": { name: "30 phút một lần", minutes: 30 },
+  "1h": { name: "1 giờ một lần", minutes: 60 },
+  "4h": { name: "4 giờ một lần", minutes: 240 },
+  "1d": { name: "Mỗi ngày một lần", minutes: 1440 },
+};
+/** Các giờ DW tự thức trong một ngày, tính bằng phút từ 00:00. Giờ làm việc: 08:00 đến 18:00. */
+export function bgRunTimes(every: ScanEvery, workHours: boolean): number[] {
+  const step = SCAN_EVERY[every].minutes;
+  if (every === "1d") return [8 * 60];
+  const [from, to] = workHours ? [8 * 60, 18 * 60] : [0, 24 * 60];
+  const out: number[] = [];
+  for (let m = from; m < to; m += step) out.push(m);
+  return out;
+}
 const AKEY = "proactive-agent:v2";
 const DEFAULT_CFG: AgentProactive = {
   on: false, template: "blank", trialLen: "2 tuần", trial: true,
   starts: { time: true, event: true, self: true, scan: true }, ask: "scope", assign: "pick", comment: "owner",
-  levels: START_LEVELS, dailyCap: 5,
+  levels: START_LEVELS, dailyCap: 5, bg: true, scanEvery: "4h", workHours: true,
 };
 function loadAgents(): Record<string, AgentProactive> {
   try {
@@ -495,7 +513,7 @@ export const proactiveAgentStore = {
   subscribe(l: () => void) { agentListeners.add(l); return () => { agentListeners.delete(l); }; },
   all: () => agentCfg,
   get(agentId: string, agentName = ""): AgentProactive {
-    if (agentCfg[agentId]) return agentCfg[agentId];
+    if (agentCfg[agentId]) return { ...DEFAULT_CFG, ...agentCfg[agentId] };
     const best = suggestTemplates(agentName, 1)[0];
     return { ...DEFAULT_CFG, template: best?.hits.length ? best.id : "blank" };
   },

@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { AlarmClockIcon } from "@hugeicons/core-free-icons";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,8 +14,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { Icon } from "./parts";
 import {
-  CAP_GROUPS, CAP_LEVEL_LABEL, COL_LABEL, WHO_LABEL, proactiveAgentStore, scrumTasks, useCorunLinks, useProactiveAgents,
-  type CapId, type CapLevel, type WhoRule,
+  CAP_GROUPS, CAP_LEVEL_LABEL, COL_LABEL, SCAN_EVERY, WHO_LABEL, bgRunTimes, proactiveAgentStore, scrumTasks, useCorunLinks, useProactiveAgents,
+  type CapId, type CapLevel, type ScanEvery, type WhoRule,
 } from "./proactiveStore";
 
 const LEVELS = Object.keys(CAP_LEVEL_LABEL) as CapLevel[];
@@ -21,6 +24,11 @@ const WHO_ROWS = [["ask", "Ai được hỏi DW"], ["assign", "Ai được giao 
 const SAMPLE_TASKS = scrumTasks();
 const COL_CHIP = { new: "chip-muted", doing: "chip-primary", waiting: "chip-warning", done: "chip-success", stopped: "chip-danger" } as const;
 const CAP_COUNT = CAP_GROUPS.reduce((n, g) => n + g.caps.length, 0);
+const SCAN_OPTIONS = Object.keys(SCAN_EVERY) as ScanEvery[];
+/** Kết quả minh họa của các lượt đã chạy: Phần lớn lượt tự thức kết thúc bằng im lặng. */
+const RUN_RESULTS = [["Im lặng", "chip-muted"], ["Im lặng", "chip-muted"], ["Báo cho Lead", "chip-primary"], ["Im lặng", "chip-muted"], ["Đề xuất một việc", "chip-warning"]] as const;
+const CREDIT_PER_RUN = 3; // số minh họa, chưa có mức credit thật cho một lượt chạy ngầm
+const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const linkCls = "text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 rounded-sm";
 
 /** Mục Build > Proactive của một Nhân sự số. Proactive là một năng lực của DW: Bật một công tắc,
@@ -33,6 +41,19 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
   const cfg = proactiveAgentStore.get(agentId, agentName);
   const [tab, setTab] = useState("caps");
   const set = (p: Parameters<typeof proactiveAgentStore.set>[2]) => proactiveAgentStore.set(agentId, agentName, p);
+  const [confirmOn, setConfirmOn] = useState(false);
+  const runs = bgRunTimes(cfg.scanEvery, cfg.workHours);
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const doneRuns = runs.filter(m => m <= nowMin);
+  const nextRun = runs.find(m => m > nowMin);
+  const askToggle = (on: boolean) => (on ? setConfirmOn(true) : toggle(false));
+  const toggleBg = (bg: boolean) => {
+    set({ bg });
+    toast.success(bg ? "Đã bật chạy ngầm" : "Đã tắt chạy ngầm", {
+      description: bg ? `DW tự thức ${runs.length} lượt mỗi ngày, mỗi lượt trừ credit của Space.` : "DW không tự thức nữa nên không tốn thêm credit. Việc có người giao và Trigger vẫn chạy.",
+    });
+  };
   const toggle = (on: boolean) => {
     set({ on });
     toast.success(on ? "Đã bật Proactive" : "Đã tắt Proactive", {
@@ -61,7 +82,7 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
         </div>
         <div className="flex items-center gap-2">
           <Label htmlFor="proactive-on">Bật Proactive</Label>
-          <Switch id="proactive-on" checked={cfg.on} disabled={readOnly} onCheckedChange={toggle} />
+          <Switch id="proactive-on" checked={cfg.on} disabled={readOnly} onCheckedChange={askToggle} />
         </div>
       </div>
 
@@ -72,12 +93,13 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
           <div className="text-sm text-muted-foreground max-w-md">
             Bật Proactive để DW tự lên plan, tự sang việc khác khi một bước bị vướng, tự liên lạc với Lead và đổi kênh khi quá hạn chờ. Guardrails và phân quyền dữ liệu vẫn áp dụng như cũ.
           </div>
-          <Button className="mt-2" disabled={readOnly} onClick={() => toggle(true)}>Bật Proactive</Button>
+          <Button className="mt-2" disabled={readOnly} onClick={() => askToggle(true)}>Bật Proactive</Button>
         </div>
       ) : (
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="h-9 w-fit rounded-lg bg-muted p-[3px]">
             <TabsTrigger value="caps" className="rounded-md h-full">Năng lực</TabsTrigger>
+            <TabsTrigger value="bg" className="rounded-md h-full">Chạy ngầm</TabsTrigger>
             <TabsTrigger value="limits" className="rounded-md h-full">Giới hạn</TabsTrigger>
             <TabsTrigger value="board" className="rounded-md h-full">Bảng việc</TabsTrigger>
           </TabsList>
@@ -143,6 +165,94 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
                 </div>
               </section>
             ))}
+          </TabsContent>
+
+          <TabsContent value="bg" className="mt-6 data-[state=active]:flex flex-col gap-4">
+            <section className="bg-card text-card-foreground border rounded-lg p-6 flex flex-wrap items-start justify-between gap-4">
+              <div className="max-w-xl">
+                <Label htmlFor="bg-on">Cho DW tự chạy ngầm</Label>
+                <p className="text-sm text-muted-foreground mt-1">
+                  DW tự thức theo nhịp để rà kết nối, xem lại mục tiêu và theo các việc đang chờ. Mỗi lượt tự thức trừ credit của Space, kể cả khi DW không thấy gì đáng báo. Tắt thì DW chỉ làm khi có người giao việc hoặc Trigger gọi.
+                </p>
+              </div>
+              <Switch id="bg-on" checked={cfg.bg} disabled={readOnly} onCheckedChange={toggleBg} />
+            </section>
+
+            {!cfg.bg ? (
+              <div className="bg-card border rounded-lg p-12 flex flex-col items-center text-center gap-2">
+                <Icon icon={AlarmClockIcon} size={24} className="text-muted-foreground" />
+                <div className="font-medium">Chạy ngầm đang tắt</div>
+                <div className="text-sm text-muted-foreground max-w-md">DW không tự thức nên không tốn thêm credit. Các năng lực tự rà kết nối, làm theo mục tiêu và đổi kênh sau thời gian chờ sẽ không tự chạy.</div>
+                <Button className="mt-2" disabled={readOnly} onClick={() => toggleBg(true)}>Bật chạy ngầm</Button>
+              </div>
+            ) : (
+              <>
+                <section className="bg-card text-card-foreground border rounded-lg p-6 flex flex-col gap-4">
+                  <div className="grid md:grid-cols-[1fr_220px] gap-4 items-start">
+                    <div>
+                      <Label htmlFor="scan-every">Nhịp DW tự thức</Label>
+                      <p className="text-sm text-muted-foreground mt-1">Nhịp càng dày thì DW thấy việc càng sớm và càng tốn credit.</p>
+                    </div>
+                    <Select value={cfg.scanEvery} disabled={readOnly} onValueChange={v => set({ scanEvery: v as ScanEvery })}>
+                      <SelectTrigger id="scan-every" className="h-9"><SelectValue /></SelectTrigger>
+                      <SelectContent>{SCAN_OPTIONS.map(o => <SelectItem key={o} value={o}>{SCAN_EVERY[o].name}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <Label htmlFor="work-hours">Chỉ chạy trong giờ làm việc</Label>
+                      <p className="text-sm text-muted-foreground mt-1">Từ 08:00 đến 18:00. Tắt thì DW thức cả ngày lẫn đêm.</p>
+                    </div>
+                    <Switch id="work-hours" checked={cfg.workHours} disabled={readOnly || cfg.scanEvery === "1d"} onCheckedChange={v => set({ workHours: v })} />
+                  </div>
+                </section>
+
+                <div className="grid sm:grid-cols-3 gap-4">
+                  {[
+                    ["Lượt tự thức mỗi ngày", String(runs.length)],
+                    ["Đã chạy hôm nay", `${doneRuns.length}/${runs.length}`],
+                    ["Lượt kế tiếp", nextRun === undefined ? "Ngày mai" : hhmm(nextRun)],
+                  ].map(([k, v]) => (
+                    <div key={k} className="bg-card text-card-foreground border rounded-lg p-6">
+                      <div className="text-sm text-muted-foreground">{k}</div>
+                      <div className="text-2xl font-semibold tracking-tight tabular-nums mt-1">{v}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <section className="bg-card text-card-foreground border rounded-lg">
+                  <div className="p-6 pb-2">
+                    <h3 className="text-sm font-medium">Giờ chạy ngầm hôm nay</h3>
+                    <p className="text-sm text-muted-foreground mt-1">Mỗi dòng là một lượt DW tự thức và lượt đó kết thúc bằng gì.</p>
+                  </div>
+                  <div className="max-h-80 overflow-y-auto">
+                    <Table className="text-sm">
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="text-muted-foreground font-medium">Giờ</TableHead>
+                          <TableHead className="text-muted-foreground font-medium">Kết quả</TableHead>
+                          <TableHead className="text-muted-foreground font-medium text-right">Credit</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {runs.map((m, i) => {
+                          const done = m <= nowMin;
+                          const [label, chip] = RUN_RESULTS[i % RUN_RESULTS.length];
+                          return (
+                            <TableRow key={m}>
+                              <TableCell className="tabular-nums">{hhmm(m)}</TableCell>
+                              <TableCell>{done ? <span className={cn("chip", chip)}>{label}</span> : <span className="text-muted-foreground">{m === nextRun ? "Lượt kế tiếp" : "Chưa chạy"}</span>}</TableCell>
+                              <TableCell className="text-right tabular-nums">{done ? CREDIT_PER_RUN : "-"}</TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </section>
+                <p className="text-sm text-muted-foreground">Kết quả và số credit là dữ liệu minh họa. Ngoài các lượt theo nhịp, DW còn tự hẹn quay lại khi có việc đang chờ, theo thời gian chờ trong Co-run.</p>
+              </>
+            )}
           </TabsContent>
 
           <TabsContent value="limits" className="mt-6 data-[state=active]:flex flex-col gap-4">
@@ -229,6 +339,25 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
           </TabsContent>
         </Tabs>
       )}
+
+      <AlertDialog open={confirmOn} onOpenChange={setConfirmOn}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Bật Proactive sẽ tốn credit hơn</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="flex flex-col gap-2 text-sm text-muted-foreground">
+                <p>Khi bật, DW không chỉ chạy lúc có người nhắn. DW còn tự thức theo nhịp để rà kết nối, xem lại mục tiêu và theo các việc đang chờ.</p>
+                <p>Mỗi lượt tự thức trừ credit của Space, kể cả khi DW không thấy gì đáng báo. Với nhịp đang đặt, DW tự thức <span className="font-medium text-foreground tabular-nums">{runs.length} lượt mỗi ngày</span>.</p>
+                <p>Bạn xem được giờ chạy, đổi nhịp hoặc tắt chạy ngầm bất cứ lúc nào ở tab Chạy ngầm.</p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Chưa bật</AlertDialogCancel>
+            <AlertDialogAction onClick={() => toggle(true)}>Bật Proactive</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
