@@ -89,10 +89,15 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
                   <h3 className="text-sm font-medium">Bốn mức của mỗi năng lực</h3>
                   <p className="text-sm text-muted-foreground mt-1">Mỗi năng lực chỉnh mức riêng. Nên bắt đầu ở Đề xuất rồi nâng dần.</p>
                 </div>
+                <div className="flex flex-wrap items-center gap-2">
+                <Button variant="outline" asChild>
+                  <a href="/prototypes/proactive-capabilities.html" target="_blank" rel="noreferrer">Xem demo từng năng lực</a>
+                </Button>
                 <Select value="" disabled={readOnly} onValueChange={v => setAll(v as CapLevel)}>
                   <SelectTrigger className="h-9 w-52" aria-label="Đặt cùng một mức cho tất cả năng lực"><SelectValue placeholder="Đặt tất cả về mức..." /></SelectTrigger>
                   <SelectContent>{LEVELS.map(l => <SelectItem key={l} value={l}>{CAP_LEVEL_LABEL[l].name}</SelectItem>)}</SelectContent>
                 </Select>
+                </div>
               </div>
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
                 {LEVELS.map(l => (

@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proactive - Mười năng lực, mỗi năng lực một màn hình</title>
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--p:#203BDC;--pbg:#EEF1FD;--pt:#1932B5;--t:#020817;--t2:#475569;--t3:#64748B;--b:#E5E5E5;--s:#F8FAFC;--m:#F1F5F9;--g:#16A34A;--w:#B45309;--wbg:#FEF3C7;--r:#B91C1C;--rbg:#FEE2E2}
+html,body{height:100%}
+body{font:14px/1.5 Inter,"Inter Variable",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--t);background:#0B1220;display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;cursor:pointer}
+/* Thanh dẫn demo */
+.strip{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 16px;color:#fff}
+.strip .no{font-size:12px;font-weight:600;background:var(--p);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.strip .nm{font-weight:600;white-space:nowrap}
+.strip .pr{color:#CBD5E1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.strip .pr b{color:#fff;font-weight:600}
+.strip select{height:34px;border-radius:8px;border:1px solid #334155;background:#111A2E;color:#fff;padding:0 8px;max-width:260px}
+.nav{height:34px;padding:0 12px;border-radius:8px;border:1px solid #334155;background:#111A2E;color:#fff;font-weight:500;white-space:nowrap}
+.nav.go{background:#fff;color:#0B1220;border-color:#fff}.nav:disabled{opacity:.35;cursor:default}
+.nav:focus-visible,.strip select:focus-visible,.cover button:focus-visible{outline:3px solid #93A5F5;outline-offset:2px}
+.stage{flex:1;min-height:0;position:relative;margin:0 16px 16px;border-radius:12px;overflow:hidden;background:#fff}
+#screen{position:absolute;inset:0;display:flex}
+/* Trang lót */
+.cover{position:absolute;inset:0;background:rgba(11,18,32,.94);display:none;align-items:center;justify-content:center;padding:24px;z-index:9}
+.cover.on{display:flex}
+.cover .box{background:#fff;border-radius:16px;padding:28px 32px;max-width:640px;width:100%}
+.cover .k{font-size:12px;font-weight:600;color:var(--pt);margin-bottom:6px}
+.cover h2{font-size:24px;line-height:1.25;font-weight:600;margin-bottom:16px}
+.cover .r{display:grid;grid-template-columns:128px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--b)}
+.cover .r b{font-size:13px;font-weight:600;color:var(--t3)}
+.cover .r.pro{background:var(--pbg);margin:0 -12px;padding:10px 12px;border-radius:10px;border-top:0}.cover .r.pro b{color:var(--pt)}
+.cover button{margin-top:18px;height:40px;padding:0 18px;border-radius:10px;border:0;background:var(--p);color:#fff;font-weight:600}
+/* Chung */
+.av{width:28px;height:28px;border-radius:8px;background:var(--p);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:600;flex:none}
+.av.h{background:var(--m);color:var(--t2)}.av.rd{border-radius:50%}
+.chip{display:inline-block;font-size:12px;font-weight:500;border-radius:8px;padding:1px 8px;background:var(--m);color:var(--t2);white-space:nowrap}
+.chip.w{background:var(--wbg);color:#92400E}.chip.g{background:rgba(22,163,74,.1);border:1px solid rgba(22,163,74,.4);color:var(--t)}
+.chip.p{background:var(--pbg);color:var(--pt)}.chip.r{background:var(--rbg);color:var(--r)}
+.bt{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--b);background:#fff;font-weight:500;white-space:nowrap}.bt.p{background:var(--p);border-color:var(--p);color:#fff}
+.btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.mut{color:var(--t3)}.sm{font-size:13px}
+/* Workspace */
+.ws{flex:1;display:grid;grid-template-columns:232px 1fr 400px;min-width:0;background:#fff}
+.ws.np{grid-template-columns:232px 1fr}
+.side{background:var(--s);border-right:1px solid var(--b);padding:16px 12px;overflow:hidden}
+.side h4{font-size:13px;font-weight:500;color:var(--t3);margin:16px 8px 6px}
+.it{height:36px;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:10px;font-weight:500;white-space:nowrap}.it.on{background:var(--pbg);color:var(--pt)}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.top{height:56px;flex:none;border-bottom:1px solid var(--b);display:flex;align-items:center;gap:10px;padding:0 24px;font-weight:600}
+.tabs{margin-left:auto;display:flex;gap:4px;background:var(--m);border-radius:8px;padding:3px}.tabs span{height:28px;padding:0 10px;border-radius:6px;display:flex;align-items:center;font-size:13px;font-weight:500;color:var(--t2)}.tabs span.on{background:#fff;color:var(--t)}
+.feed{flex:1;min-height:0;padding:20px 24px;display:flex;flex-direction:column;gap:16px;overflow:auto}
+.m{display:flex;gap:10px;max-width:680px}.m.me{align-self:flex-end;flex-direction:row-reverse}
+.m small{color:var(--t3);font-size:12px;display:block;margin-bottom:4px}.m.me small{text-align:right}
+.b{border:1px solid var(--b);border-radius:12px;padding:10px 14px;background:#fff}.m.me .b{background:var(--pbg);border-color:#D5DCFA}
+.card{margin-top:10px;border:1px solid var(--b);border-radius:10px;padding:12px;background:var(--s)}.card>b{display:block;margin-bottom:2px}
+.card.rec{border-color:var(--p);background:var(--pbg)}
+.comp{flex:none;margin:0 24px 20px;border:1px solid var(--b);border-radius:12px;height:48px;display:flex;align-items:center;padding:0 14px;color:var(--t3)}
+.panel{border-left:1px solid var(--b);padding:20px;overflow:auto;min-height:0}
+.panel h3{font-size:16px;font-weight:600}.panel p.s{color:var(--t3);margin:4px 0 14px;font-size:13px}
+.st{display:flex;gap:10px;border:1px solid var(--b);border-radius:10px;padding:9px 12px;margin-bottom:8px}
+.st .ic{width:20px;height:20px;border-radius:50%;border:1.5px solid #CBD5E1;flex:none;display:grid;place-items:center;font-size:11px;font-weight:700;margin-top:1px}
+.st.done .ic{background:var(--g);border-color:var(--g);color:#fff}.st.wait{border-color:#F59E0B;background:#FFFBEB}.st.wait .ic{border-color:#F59E0B;color:var(--w)}
+.st.run .ic{border-color:var(--p);border-top-color:transparent}.st.skip{border-color:#FCA5A5;background:#FEF2F2}.st.skip .ic{border-color:#F87171;color:var(--r)}
+.st.new{border-style:dashed;border-color:var(--p);background:var(--pbg)}.st.del .nm{text-decoration:line-through;color:var(--t3)}
+.st .nm{font-weight:500}.st .mt{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--t3);margin-top:3px;flex-wrap:wrap}
+.prog{height:6px;border-radius:99px;background:var(--m);margin:6px 0 12px}.prog i{display:block;height:100%;border-radius:99px;background:var(--p)}
+.l{border:1px solid var(--b);border-radius:12px;padding:12px 14px;margin-bottom:10px}.l .t{font-weight:500}.l .mt{color:var(--t3);font-size:13px;margin-top:4px}
+.l .rw{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px}.lk{color:var(--p);font-weight:500;font-size:13px}
+.l.new{border-color:var(--p);box-shadow:0 0 0 3px var(--pbg)}
+.page{flex:1;min-height:0;overflow:auto;padding:24px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.box{border:1px solid var(--b);border-radius:12px;padding:16px}.box h3{font-size:14px;font-weight:600;margin-bottom:8px}
+.kv{display:grid;grid-template-columns:132px 1fr;gap:6px 12px;font-size:13px}.kv span:nth-child(odd){color:var(--t3)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th{text-align:left;font-weight:500;color:var(--t3);padding:8px 10px;border-bottom:1px solid var(--b)}td{padding:10px;border-bottom:1px solid var(--b);vertical-align:top}tr:last-child td{border-bottom:0}
+.grp{font-weight:600;font-size:13px;margin:16px 0 8px;display:flex;align-items:center;gap:8px}.grp i{width:8px;height:8px;border-radius:50%;background:var(--t3)}.grp.w i{background:#F59E0B}.grp.p i{background:var(--p)}
+.row{display:grid;grid-template-columns:1fr 170px 220px;gap:12px;align-items:center;border:1px solid var(--b);border-radius:10px;padding:10px 14px;margin-bottom:8px}
+.row>.chip{justify-self:start}
+.row.hl{border-color:var(--p);box-shadow:0 0 0 3px var(--pbg)}
+.tl{position:relative;padding-left:18px;margin-top:6px}.tl:before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:var(--b)}
+.tl div{position:relative;padding:5px 0;font-size:13px}.tl div:before{content:"";position:absolute;left:-17px;top:11px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--t3)}
+.tl div.a:before{border-color:var(--p);background:var(--p)}.tl time{color:var(--t3);font-variant-numeric:tabular-nums;margin-right:6px}
+/* Teams */
+.tm{flex:1;display:flex;flex-direction:column;background:#F5F5F5;min-width:0}
+.tmtop{height:44px;flex:none;background:#EBEBEB;display:flex;align-items:center;justify-content:center}.tmtop span{width:440px;max-width:50%;height:28px;border-radius:6px;background:#fff;display:flex;align-items:center;padding:0 12px;color:#616161;font-size:13px}
+.tmb{flex:1;display:grid;grid-template-columns:56px 280px 1fr;min-height:0}
+.tmr{background:#EBEBEB;display:flex;flex-direction:column;align-items:center;gap:18px;padding-top:16px}.tmr i{width:22px;height:22px;border-radius:6px;background:#BDBDBD}.tmr i.on{background:#5B5FC7}
+.tml{background:#F5F5F5;border-right:1px solid #E0E0E0;padding:14px 10px}.tml h3{font-size:18px;font-weight:700;margin:0 6px 12px}
+.tml .c{display:flex;gap:10px;align-items:center;padding:8px;border-radius:6px;font-size:13.5px}.tml .c.on{background:#fff;font-weight:600}
+.tmc{background:#fff;display:flex;flex-direction:column;min-width:0}.tmh{height:52px;flex:none;border-bottom:1px solid #E0E0E0;display:flex;align-items:center;gap:10px;padding:0 20px;font-weight:700}
+.tmh span.t{font-weight:400;color:#616161;font-size:13px;margin-left:10px}.tmh span.t.on{color:#5B5FC7;border-bottom:2px solid #5B5FC7;font-weight:600}
+.tmf{flex:1;padding:20px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.tb{display:flex;gap:10px;max-width:660px}.tb small{font-size:12px;color:#616161;display:block;margin-bottom:3px}.tb .x{background:#F5F5F5;border-radius:6px;padding:10px 14px}
+.tb.me{align-self:flex-end}.tb.me .x{background:#E8EBFA}
+.tcard{background:#fff;border:1px solid #E0E0E0;border-radius:6px;padding:12px 14px;margin-top:8px}.tcard b.h{display:block;margin-bottom:6px}
+.tcard .bt{border-radius:4px;border-color:#D1D1D1}.tcard .bt.p{background:#5B5FC7;border-color:#5B5FC7}
+.tmi{flex:none;margin:0 20px 16px;height:44px;border:1px solid #D1D1D1;border-radius:6px;display:flex;align-items:center;padding:0 12px;color:#616161}
+/* FPT Chat */
+.fc{flex:1;display:grid;grid-template-columns:60px 300px 1fr;background:#F3F4F6;min-width:0}
+.fcr{background:#ECEEF1;display:flex;flex-direction:column;align-items:center;gap:18px;padding-top:16px}.fcr i{width:22px;height:22px;border-radius:7px;background:#C4C8CF}.fcr i.on{background:#111}
+.fcl{background:#fff;border-right:1px solid var(--b);padding:16px 12px}.fcl h3{font-size:20px;font-weight:700;margin:0 4px 10px}
+.pills{display:flex;gap:6px;margin-bottom:10px}.pills span{font-size:12px;font-weight:500;border-radius:999px;padding:4px 10px;background:#F3F4F6}.pills span.on{background:#111;color:#fff}
+.fcl .c{display:flex;gap:10px;align-items:center;padding:9px 8px;border-radius:10px}.fcl .c.on{background:#F3F4F6}.fcl .c div{min-width:0;flex:1}.fcl .c p{font-size:12.5px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcc{display:flex;flex-direction:column;min-width:0}.fch{height:56px;flex:none;background:#fff;border-bottom:1px solid var(--b);display:flex;align-items:center;gap:10px;padding:0 20px;font-weight:600}
+.fcf{flex:1;padding:20px 28px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.fb{background:#fff;border-radius:14px;padding:12px 14px;max-width:560px}.fb.me{align-self:flex-end;background:#1F2937;color:#fff}
+.fb .bk{display:block;width:100%;height:38px;border-radius:10px;border:0;background:#111;color:#fff;font-weight:600;margin-top:10px}.fb .bk.o{background:#F3F4F6;color:#111}
+.fci{flex:none;display:flex;gap:10px;align-items:center;margin:0 20px 16px}.fci b{height:40px;padding:0 14px;border-radius:10px;background:#111;color:#fff;display:flex;align-items:center}.fci span{flex:1;height:40px;border-radius:10px;background:#fff;display:flex;align-items:center;padding:0 14px;color:var(--t3)}
+.route{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:12.5px}.route span{border-radius:8px;padding:3px 8px;background:#F3F4F6}.route span.on{background:#111;color:#fff}.route i{color:var(--t3);font-style:normal}
+body.shot{background:#fff}body.shot .strip{display:none}body.shot .stage{margin:0;border-radius:0}
+@media (max-width:1100px){.ws{grid-template-columns:1fr 340px}.ws.np{grid-template-columns:1fr}.side{display:none}.strip .pr{display:none}}
+</style>
+</head>
+<body>
+<div class="strip">
+  <span class="no" id="no"></span><span class="nm" id="nm"></span><span class="pr" id="pr"></span>
+  <select id="pick" aria-label="Chọn năng lực"></select>
+  <button class="nav" id="prev">‹ Trước</button><button class="nav go" id="next">Tiếp ›</button>
+</div>
+<div class="stage">
+  <div id="screen"></div>
+  <div class="cover" id="cover" role="dialog" aria-labelledby="cvT"><div class="box">
+    <div class="k" id="cvK"></div><h2 id="cvT"></h2>
+    <div class="r"><b>DW làm gì</b><span id="cvD"></span></div>
+    <div class="r pro"><b>Proactive ở đâu</b><span id="cvP"></span></div>
+    <div class="r"><b>Giới hạn</b><span id="cvL"></span></div>
+    <div class="r"><b>Màn hình</b><span id="cvW"></span></div>
+    <button id="cvGo">Xem màn hình ›</button>
+  </div></div>
+</div>
+<script>
+// Mọi tên người, công ty, mã đơn và con số trong bản demo này là giả.
+const side = `<aside class="side"><div class="it" style="font-weight:600">EOS Workspace</div><h4>Nhân sự số</h4>
+  <div class="it on"><span class="av">MH</span>Mua hàng DW</div><div class="it"><span class="av h">KT</span>Kế toán DW</div><div class="it"><span class="av h">HC</span>Hành chính DW</div>
+  <h4>Nhóm</h4><div class="it">Phòng Mua hàng</div></aside>`;
+const topbar = tab => `<div class="top"><span class="av">MH</span>Mua hàng DW <span class="chip g">Proactive đang bật</span>
+  <div class="tabs">${["Trò chuyện", "Bảng việc", "Mục tiêu", "Người làm việc cùng"].map(t => `<span class="${t === tab ? "on" : ""}">${t}</span>`).join("")}</div></div>`;
+const dw = (time, html) => `<div class="m"><span class="av">MH</span><div><small>Mua hàng DW - ${time}</small><div class="b">${html}</div></div></div>`;
+const me = (who, time, html) => `<div class="m me"><div><small>${who} - ${time}</small><div class="b">${html}</div></div></div>`;
+const comp = `<div class="comp">Giao một việc, hỏi tình hình hoặc chỉnh hướng việc đang làm</div>`;
+const chat = (feed, panel) => `<div class="ws${panel ? "" : " np"}">${side}<section class="main">${topbar("Trò chuyện")}<div class="feed">${feed}</div>${comp}</section>${panel ? `<aside class="panel">${panel}</aside>` : ""}</div>`;
+const page = (tab, body) => `<div class="ws np">${side}<section class="main">${topbar(tab)}<div class="page">${body}</div></section></div>`;
+const st = (cls, ic, nm, tag, note) => `<div class="st ${cls}"><span class="ic">${ic}</span><div><div class="nm">${nm}</div><div class="mt">${tag}<span>${note}</span></div></div></div>`;
+const T = `<span class="chip">Tự làm</span>`, D = `<span class="chip w">Cần duyệt</span>`;
+
+const CAPS = [
+ { no: 1, name: "Tự lên plan", where: "Workspace",
+   does: "Nhận một mục tiêu, tự chia bước và đánh dấu bước nào cần duyệt.",
+   pro: "Người dùng chỉ nói một câu. DW tự chia 7 bước và tự quyết bước nào chạy ngay.",
+   limit: "Bước gửi ra ngoài, không đảo ngược được hoặc liên quan tới tiền luôn cần duyệt.",
+   html: () => chat(
+     dw("09:00", "Chào anh Dũng. Anh cần em theo việc gì, anh cứ nhắn một câu.") +
+     me("Lê Dũng", "09:00", "Theo đơn PO-2291 với Minh Phát đến khi có ngày giao giúp anh") +
+     dw("09:01", `Em nhận việc. Em đã lập plan <b>7 bước</b> ở khung bên phải. Bước 4 gửi thư ra ngoài công ty nên <b>cần anh duyệt</b>. Các bước còn lại em chạy luôn.`),
+     `<h3>Plan của DW</h3><p class="s">Việc: Theo đơn PO-2291 đến khi có ngày giao. DW tự lập 7 bước.</p><b>1/7 bước xong</b><div class="prog"><i style="width:14%"></i></div>` +
+     st("done", "✓", "1. Đọc đơn PO-2291 và lịch lắp ráp", T, "Xong 09:01") + st("run", "", "2. Kiểm tra tồn kho khung nhôm", T, "Đang chạy") +
+     st("", "", "3. Soạn email hỏi ngày giao", T, "Chưa chạy") + st("", "", "4. Gửi email cho nhà cung cấp", D, "Chờ tới lượt") +
+     st("", "", "5. Báo kho lịch nhận hàng dự kiến", T, "Chưa chạy") + st("", "", "6. Theo dõi trả lời, nhắc khi quá hạn", T, "Chưa chạy") +
+     st("", "", "7. Báo cáo nhóm lúc 11:00 và khi có sự cố", T, "Chưa chạy")) },
+ { no: 2, name: "Làm theo mục tiêu hoặc theo nguồn lực của DW", where: "Workspace",
+   does: "Tự chọn việc tiếp theo dựa trên mục tiêu được giao và Co-run, Tri thức, kết nối, kỹ năng nó có.",
+   pro: "Không ai giao từng việc. DW nhìn mục tiêu và thứ nó có trong tay để tự chọn việc hôm nay.",
+   limit: "Mục tiêu phải có tiêu chí xong, thời hạn và ngân sách lượt chạy.",
+   html: () => page("Mục tiêu", `<div class="grid2">
+     <div class="box"><h3>Mục tiêu đang giao</h3><div style="font-size:16px;font-weight:600;margin-bottom:10px">Không đơn mua nào trễ quá 2 ngày trong quý 4</div>
+       <div class="kv"><span>Người giao</span><span>Lê Dũng (Lead)</span><span>Tiêu chí xong</span><span>Mọi đơn mở có ngày giao đã xác nhận</span><span>Thời hạn</span><span>31/12</span><span>Ngân sách</span><span>120 lượt chạy mỗi ngày · Hôm nay đã dùng 37</span></div></div>
+     <div class="box"><h3>DW có gì trong tay</h3><div class="kv"><span>Co-run</span><span>Đề nghị mua sắm · Đối chiếu hoá đơn với PO</span><span>Tri thức</span><span>Danh mục nhà cung cấp · Chính sách mua hàng</span><span>Kết nối</span><span>ERP (chỉ đọc) · Outlook · Teams · FPT Chat</span><span>Kỹ năng</span><span>Soạn email nhà cung cấp · So sánh báo giá</span></div></div></div>
+     <div class="box" style="margin-top:16px"><h3>Việc DW tự chọn hôm nay</h3><table><tr><th>Việc</th><th>Vì sao DW chọn</th><th>Dùng gì</th><th>Trạng thái</th></tr>
+       <tr><td><b>Hỏi ngày giao đơn PO-2291</b></td><td>Đơn mở duy nhất chưa có ngày giao, hạn lắp ráp 23/12</td><td>ERP, Outlook</td><td><span class="chip p">Đang làm</span></td></tr>
+       <tr><td><b>Đối chiếu 4 hoá đơn về hôm qua</b></td><td>Có Co-run phù hợp và đủ dữ liệu trong ERP</td><td>Co-run Đối chiếu hoá đơn</td><td><span class="chip p">Đang làm</span></td></tr>
+       <tr><td><b>Nhắc Kho xác nhận nhận hàng PO-2274</b></td><td>Hàng về 2 ngày chưa có xác nhận, ảnh hưởng tiêu chí xong</td><td>Teams</td><td><span class="chip w">Chờ anh Dũng duyệt</span></td></tr>
+       <tr><td class="mut">Đàm phán lại giá khung nhôm</td><td class="mut">Liên quan mục tiêu nhưng DW không có quyền và kỹ năng. DW không làm, chỉ nêu cho Lead.</td><td class="mut">-</td><td><span class="chip">Không làm</span></td></tr></table></div>`) },
+ { no: 3, name: "Đề xuất khi nhận nhiệm vụ", where: "Workspace",
+   does: "Trước khi làm, đưa 2 đến 3 cách làm kèm cách nó khuyên chọn.",
+   pro: "DW không lao vào làm ngay. Nó cân nhắc các cách, nói rõ được mất và khuyên một cách.",
+   limit: "Việc đơn giản, rủi ro thấp thì làm luôn, không hỏi.",
+   html: () => chat(
+     me("Lê Dũng", "14:02", "Tìm giúp anh nhà cung cấp dự phòng cho khung nhôm, Minh Phát hay giao thiếu") +
+     dw("14:03", `Việc này có ba cách làm. Em khuyên <b>cách B</b> vì nhanh và không phát sinh cam kết với bên ngoài.
+       <div class="grid3" style="margin-top:10px">
+        <div class="card"><b>Cách A</b>Hỏi báo giá 5 nhà cung cấp mới<div class="sm mut" style="margin-top:6px">Khoảng 5 ngày · Phải gửi thư ra ngoài, cần duyệt từng thư</div></div>
+        <div class="card rec"><b>Cách B <span class="chip p">DW khuyên</span></b>Lọc 3 nhà cung cấp đã duyệt sẵn trong danh mục, so giá và thời gian giao 6 tháng qua<div class="sm mut" style="margin-top:6px">Khoảng 2 giờ · Chỉ đọc dữ liệu nội bộ</div></div>
+        <div class="card"><b>Cách C</b>Tăng tồn kho an toàn thay vì đổi nhà cung cấp<div class="sm mut" style="margin-top:6px">Cần Kho và Kế toán cùng quyết · Em chỉ lập số liệu</div></div>
+       </div><div class="btns"><button class="bt p">Làm theo cách B</button><button class="bt">Chọn cách A</button><button class="bt">Chọn cách C</button><button class="bt">Cách khác</button></div>`) +
+     me("Lê Dũng", "14:05", "Đặt lịch họp với Kho 15:00 mai giúp anh") +
+     dw("14:05", `Em đã đặt lịch 15:00 ngày 18/12 với Kho. <span class="mut">Việc đơn giản nên em làm luôn, không hỏi lại.</span>`)) },
+ { no: 4, name: "Tự sang việc khác khi một việc gặp vấn đề", where: "Workspace",
+   does: "Bước đang chờ người hoặc lỗi công cụ thì để đó, làm bước không phụ thuộc rồi quay lại.",
+   pro: "Một việc vướng không làm DW đứng yên. DW tự xét việc nào không phụ thuộc để làm tiếp.",
+   limit: "Chỉ bỏ qua khi bước sau không cần kết quả bước trước.",
+   html: () => page("Bảng việc", `<div style="display:grid;grid-template-columns:1fr 320px;gap:20px">
+     <div><div class="grp w"><i></i>Waiting on people · 1</div>
+       <div class="row"><div><b>Theo đơn PO-2291 đến khi có ngày giao</b><div class="sm mut">Bước 4 gửi email cho nhà cung cấp</div></div><span class="chip w">Chờ anh Dũng duyệt</span><span class="sm mut">Chờ từ 09:04. DW đã sang việc khác.</span></div>
+       <div class="grp p"><i></i>Working · 2</div>
+       <div class="row hl"><div><b>Đối chiếu 4 hoá đơn về hôm qua</b><div class="sm mut">Không phụ thuộc đơn PO-2291</div></div><span class="chip p">Đang làm 2/4</span><span class="sm mut">DW tự chuyển sang lúc 09:05</span></div>
+       <div class="row"><div><b>Kiểm tra tồn kho khung nhôm</b><div class="sm mut">Hệ thống kho lỗi 2 lần</div></div><span class="chip r">Tạm bỏ qua</span><span class="sm mut">Tự thử lại lúc 09:15</span></div>
+       <div class="grp"><i></i>Idle · 1</div>
+       <div class="row"><div><b>Báo kho lịch nhận hàng PO-2291</b><div class="sm mut">Cần ngày giao từ nhà cung cấp</div></div><span class="chip">Chưa làm được</span><span class="sm mut">Phụ thuộc bước 4, DW không bỏ qua</span></div></div>
+     <div class="box"><h3>DW đã tự xoay việc thế nào</h3><div class="tl">
+       <div><time>09:04</time>Bước 4 của PO-2291 cần duyệt. Để chờ.</div>
+       <div class="a"><time>09:05</time>Sang việc "Đối chiếu hoá đơn" vì không phụ thuộc.</div>
+       <div><time>09:07</time>Gọi hệ thống kho lỗi 2 lần. Tạm bỏ qua, hẹn 09:15.</div>
+       <div class="a"><time>09:08</time>Làm tiếp hoá đơn thứ 2.</div>
+       <div><time>09:15</time>Sẽ thử lại hệ thống kho.</div></div>
+       <p class="sm mut" style="margin-top:10px">"Báo kho lịch nhận hàng" cần kết quả bước 4 nên DW giữ nguyên, không làm trước.</p></div></div>`) },
+ { no: 9, name: "Làm theo Co-run nhưng linh hoạt để xong việc", where: "Workspace",
+   does: "Khi luồng không khớp tình huống thật, đề xuất đổi, thêm hoặc bỏ bước và hỏi lại người giao việc.",
+   pro: "DW nhận ra luồng không khớp thực tế và tự đề xuất cách đi khác, thay vì dừng hoặc làm cho đủ bước.",
+   limit: "Bước cần duyệt trong Co-run không được bỏ. Không sửa Co-run gốc.",
+   html: () => chat(
+     me("Lê Dũng", "10:20", "Mua gấp 20 bộ ray trượt cho dây chuyền 2, chạy theo Co-run Đề nghị mua sắm nhé") +
+     dw("10:21", `Em chạy Co-run <b>Đề nghị mua sắm</b>. Bước 2 yêu cầu lấy 3 báo giá, nhưng ray trượt loại này chỉ có <b>1 nhà cung cấp đã duyệt</b> trong danh mục.
+       <div class="card"><b>Em đề xuất đổi cho lần này</b>Thay "Lấy 3 báo giá" bằng "Lấy 1 báo giá và so với giá 3 lần mua gần nhất". Bước duyệt của Trưởng phòng giữ nguyên.
+       <div class="btns"><button class="bt p">Đồng ý cho lần này</button><button class="bt">Giữ nguyên luồng</button><button class="bt">Cách khác</button></div></div>
+       <span class="sm mut">Thay đổi chỉ áp dụng cho việc này và được ghi vào nhật ký. Co-run gốc không đổi.</span>`),
+     `<h3>Co-run: Đề nghị mua sắm</h3><p class="s">Luồng gốc và phần DW đề xuất đổi cho việc này.</p>` +
+     st("done", "✓", "1. Đọc yêu cầu và kiểm tra ngân sách", T, "Xong 10:21") +
+     st("del", "", "2. Lấy 3 báo giá từ nhà cung cấp đã duyệt", T, "Không làm được: Chỉ có 1 nhà cung cấp") +
+     st("new", "+", "2. Lấy 1 báo giá, so với giá 3 lần mua gần nhất", `<span class="chip p">DW đề xuất</span>`, "Chờ anh Dũng đồng ý") +
+     st("", "", "3. Điền đề nghị mua sắm", T, "Chưa chạy") +
+     st("", "", "4. Trưởng phòng duyệt", D, "Giữ nguyên, không được bỏ") +
+     st("", "", "5. Tạo đơn mua trong ERP", D, "Chưa chạy")) },
+ { no: 10, name: "Biết ai là Lead, ai là người làm việc cùng", where: "Workspace",
+   does: "Với mỗi việc, biết ai giao, ai duyệt, ai cần hỏi, ai chỉ cần báo, và chọn đúng người.",
+   pro: "DW tự chọn đúng người cho từng việc và tự từ chối người ngoài danh sách.",
+   limit: "Người ngoài danh sách nhờ việc thì DW từ chối hoặc hỏi lại Lead.",
+   html: () => page("Người làm việc cùng", `<div style="display:grid;grid-template-columns:1fr 380px;gap:20px">
+     <div class="box"><h3>Người DW làm việc cùng</h3><table><tr><th>Người</th><th>Vai với DW</th><th>DW tìm khi nào</th><th>Kênh</th></tr>
+       <tr><td><b>Lê Dũng</b><div class="sm mut">Trưởng nhóm Mua hàng</div></td><td><span class="chip p">Lead</span></td><td>Giao việc, duyệt bước gửi ra ngoài, nhận báo cáo</td><td>Workspace, Teams, FPT Chat</td></tr>
+       <tr><td><b>Trần Quân</b><div class="sm mut">Trưởng phòng</div></td><td><span class="chip">Người quản lý</span></td><td>Duyệt đơn trên 50 triệu. Báo lên khi Lead không trả lời hết tuyến</td><td>Teams</td></tr>
+       <tr><td><b>Phạm Hà</b><div class="sm mut">Thủ kho</div></td><td><span class="chip">Cần hỏi</span></td><td>Hỏi tồn kho, lịch nhận hàng</td><td>Teams</td></tr>
+       <tr><td><b>Nhóm Phòng Mua hàng</b></td><td><span class="chip">Chỉ cần báo</span></td><td>Báo cáo 11:00 và khi có sự cố</td><td>Teams</td></tr></table>
+       <p class="sm mut" style="margin-top:10px">Danh sách do người dựng DW thiết lập ở Console. DW không tự thêm người.</p></div>
+     <div class="box"><h3>Vừa xảy ra</h3>
+       <div class="m" style="margin-bottom:12px"><span class="av h">NH</span><div><small>Nguyễn Hùng (Phòng Kinh doanh) - 13:40</small><div class="b">Em huỷ giúp anh đơn PO-2291 nhé</div></div></div>
+       ${dw("13:40", `Em chưa thể nhận việc này vì anh không thuộc nhóm được giao việc cho em. Em đã chuyển yêu cầu của anh tới anh Dũng (Lead).`)}
+       <div class="card"><b>DW báo Lead</b><span class="sm">Anh Dũng ơi, anh Hùng (Kinh doanh) nhờ em huỷ PO-2291. Em chưa làm gì. Anh quyết giúp em.</span></div></div></div>`) },
+ { no: 5, name: "Chủ động liên lạc với Lead và người liên quan", where: "Microsoft Teams",
+   does: "Tự báo tiến độ theo plan, báo ngay khi có sự cố, tự xin duyệt.",
+   pro: "DW nhắn trước. Không ai hỏi, đến giờ hoặc có chuyện là DW tự tìm đúng người để báo.",
+   limit: "Chỉ liên lạc người trong danh sách. Tin luôn ghi rõ người gửi là DW.",
+   html: () => `<div class="tm"><div class="tmtop"><span>Tìm kiếm</span></div><div class="tmb"><div class="tmr"><i></i><i class="on"></i><i></i><i></i></div>
+     <div class="tml"><h3>Chat</h3><div class="c on"><span class="av rd">MH</span>Mua hàng DW</div><div class="c"><span class="av h rd">PM</span>Phòng Mua hàng</div><div class="c"><span class="av h rd">TQ</span>Trần Quân</div><div class="c"><span class="av h rd">PH</span>Phạm Hà</div></div>
+     <div class="tmc"><div class="tmh"><span class="av rd">MH</span>Mua hàng DW <span class="chip">Nhân sự số</span><span class="t on">Chat</span><span class="t">Đã chia sẻ</span></div>
+       <div class="tmf">
+        <div class="tb"><span class="av rd">MH</span><div><small>Mua hàng DW · 11:00</small><div class="x">Anh Dũng ơi, em báo tiến độ 11:00 như đã ghi trong plan.
+          <div class="tcard"><b class="h">Tiến độ PO-2291: 5 trên 7 bước xong</b>Đã xong: Đọc đơn, kiểm tra tồn kho, soạn và gửi email, báo kho lịch dự kiến.<br>Đang làm: Chờ Minh Phát trả lời, hạn 14:00.<br>Tiếp theo: Nếu quá 14:00 chưa có trả lời, em nhắc lần 2 và báo anh.</div></div></div></div>
+        <div class="tb"><span class="av rd">MH</span><div><small>Mua hàng DW · 11:40</small><div class="x">Có sự cố nên em báo anh ngay, không đợi báo cáo sau.
+          <div class="tcard" style="border-left:3px solid #C4314B"><b class="h" style="color:#C4314B">Minh Phát chỉ giao được 180 trên 240 bộ ngày 18/12</b>Ảnh hưởng: Thiếu 60 bộ cho lịch lắp ráp tuần 51.<br>Em đã làm: Báo Kho số lượng mới, hỏi giá 2 nhà cung cấp dự phòng.<br>Cần anh quyết: Chờ 60 bộ còn lại đến 23/12 hay mua bù.
+          <div class="btns"><button class="bt p">Chờ đến 23/12</button><button class="bt">Mua bù từ nhà cung cấp dự phòng</button><button class="bt">Xem email</button></div></div></div></div></div>
+       </div><div class="tmi">Nhập tin nhắn</div></div></div></div>` },
+ { no: 6, name: "Thử mọi hướng được phép để đạt mục tiêu", where: "FPT Chat",
+   does: "Quá thời gian chờ mà chưa ai trả lời thì đổi kênh, nhắc lại, báo lên theo tuyến trong Co-run.",
+   pro: "DW tự theo dõi thời hạn và tự đổi kênh để nhắc. Không ai phải nhắc DW đi nhắc.",
+   limit: "Hết tuyến thì dừng và báo người giao việc. Không có lời duyệt thì không làm.",
+   html: () => `<div class="fc"><div class="fcr"><i class="on"></i><i></i><i></i><i></i></div>
+     <div class="fcl"><h3>Chats</h3><div class="pills"><span class="on">Tất cả</span><span>Chưa đọc</span><span>Nhóm</span></div>
+       <div class="c on"><span class="av rd">MH</span><div><b>Mua hàng DW</b><p>Anh Dũng ơi, em nhắc lần 2...</p></div><span class="chip p">1</span></div>
+       <div class="c"><span class="av h rd">PM</span><div><b>Phòng Mua hàng</b><p>Hà: Em gửi báo giá mới rồi ạ</p></div></div>
+       <div class="c"><span class="av h rd">TK</span><div><b>Trần Khoa</b><p>Ok, chiều anh qua</p></div></div></div>
+     <div class="fcc"><div class="fch"><span class="av rd">MH</span>Mua hàng DW <span class="chip">Bot</span></div>
+       <div class="fcf"><div class="mut sm" style="text-align:center">16 tháng 12 · 10:04</div>
+        <div class="fb">Anh Dũng ơi, em nhắc lần 2. Email hỏi ngày giao đơn <b>PO-2291</b> đang chờ anh duyệt từ 09:04. Em đã nhắn trên Workspace và Teams nhưng chưa thấy anh trả lời.
+          <div class="route"><span>Workspace 09:04</span><i>›</i><span>Teams 09:34</span><i>›</i><span class="on">FPT Chat 10:04</span><i>›</i><span>Báo anh Quân 10:34</span></div>
+          <button class="bk">Duyệt gửi</button><button class="bk o">Xem nội dung email</button></div>
+        <div class="fb sm mut" style="background:transparent;padding:0 4px">Tuyến nhắc lấy từ Co-run "Đề nghị mua sắm": Chờ 30 phút mỗi kênh. Hết tuyến, DW dừng và báo người giao việc. Chưa có lời duyệt, DW không gửi email.</div>
+       </div><div class="fci"><b>Menu</b><span>Tin nhắn</span></div></div></div>` },
+ { no: 7, name: "Tự rà kết nối để báo cáo hoặc gợi ý", where: "Workspace",
+   does: "Ngoài Trigger, tự xem các hệ thống đã kết nối và chỉ lên tiếng khi có điều đáng nói.",
+   pro: "Không có Trigger nào gọi. DW tự đi rà, tự lọc và chỉ báo ba điều đáng nói trong 42 mục đã xem.",
+   limit: "Chỉ đọc. Muốn hành động theo gợi ý thì đi qua bước duyệt.",
+   html: () => chat(
+     dw("08:30", `Sáng nay em rà ERP, Outlook và thư mục hợp đồng. Em xem <b>42 mục</b>, có <b>3 điều đáng nói</b>. Phần còn lại bình thường nên em không liệt kê.
+       <div class="card"><b>Hợp đồng khung với Minh Phát hết hạn 31/12</b><span class="sm">Nguồn: Thư mục hợp đồng. Còn 14 ngày, chưa thấy thư gia hạn.</span><div class="btns"><button class="bt p">Tạo việc gia hạn</button><button class="bt">Bỏ qua</button></div></div>
+       <div class="card"><b>2 hoá đơn lệch số lượng so với PO</b><span class="sm">Nguồn: ERP. PO-2268 lệch 12 bộ, PO-2274 lệch 3 bộ.</span><div class="btns"><button class="bt p">Chạy Co-run Đối chiếu hoá đơn</button><button class="bt">Bỏ qua</button></div></div>
+       <div class="card"><b>Nhà cung cấp Hoà An báo tăng giá 4% từ tháng 1</b><span class="sm">Nguồn: Outlook, email ngày 15/12 gửi hộp thư chung.</span><div class="btns"><button class="bt">Nhắc tôi tuần sau</button><button class="bt">Bỏ qua</button></div></div>`),
+     `<h3>Lần rà sáng nay</h3><p class="s">DW chỉ đọc. Muốn làm theo gợi ý nào thì bấm nút, việc đó đi qua bước duyệt như bình thường.</p>
+      <div class="l"><div class="t">ERP</div><div class="mt">23 đơn mở, 9 hoá đơn mới</div><div class="rw"><span class="chip">Chỉ đọc</span><span class="sm mut">1 điều đáng nói</span></div></div>
+      <div class="l"><div class="t">Outlook, hộp thư chung Mua hàng</div><div class="mt">7 email từ nhà cung cấp</div><div class="rw"><span class="chip">Chỉ đọc</span><span class="sm mut">1 điều đáng nói</span></div></div>
+      <div class="l"><div class="t">Thư mục hợp đồng</div><div class="mt">3 hợp đồng khung</div><div class="rw"><span class="chip">Chỉ đọc</span><span class="sm mut">1 điều đáng nói</span></div></div>
+      <div class="l" style="background:var(--s)"><div class="mt" style="margin:0">Hôm qua DW rà 38 mục và không có gì đáng nói, nên không nhắn.</div></div>`) },
+ { no: 8, name: "Tự cải thiện khi Lead hoặc người quản lý góp ý", where: "Workspace",
+   does: "Ghi nhận góp ý, áp dụng cho các lần sau và đề xuất sửa cách làm của chính nó.",
+   pro: "Góp ý một lần là đủ. DW tự ghi nhớ, tự áp dụng và tự đề xuất sửa cách làm.",
+   limit: "Thay đổi về quyền, mục tiêu, tuyến báo lên phải được duyệt. Xem lại và xoá được.",
+   html: () => chat(
+     dw("11:00", "Báo cáo 11:00: Em đã gửi 6 tin cập nhật cho 6 đơn đang theo. Đơn PO-2291 đã có ngày giao.") +
+     me("Lê Dũng (Lead)", "11:04", "Lần sau em gộp theo nhà cung cấp thành một tin thôi, đừng gửi từng đơn. Đơn nào trễ thì để lên đầu.") +
+     dw("11:04", `Em ghi nhận góp ý của anh và áp dụng từ báo cáo sau:
+       <div class="card"><b>Điều em sẽ làm khác đi</b>Báo cáo gộp theo nhà cung cấp, một tin mỗi lần. Đơn trễ để lên đầu.</div>
+       <div class="card"><b>Đề xuất sửa cách làm (cần anh duyệt)</b>Bước 7 "Báo cáo nhóm lúc 11:00": <s class="mut">mỗi đơn một tin</s> thành một tin gộp theo nhà cung cấp.
+       <div class="btns"><button class="bt p">Duyệt thay đổi</button><button class="bt">Chỉ áp dụng cho anh</button><button class="bt">Bỏ qua</button></div></div>`),
+     `<h3>Điều DW đã học</h3><p class="s">Góp ý của Lead và người quản lý mà DW đang áp dụng. Xem lại và xoá được bất cứ lúc nào.</p>
+      <div class="l new"><div class="t">Báo cáo gộp theo nhà cung cấp, đơn trễ để lên đầu</div><div class="mt">Từ Lê Dũng (Lead) · 16/12 · Áp dụng cho báo cáo tiến độ</div><div class="rw"><span class="chip w">Sửa bước 7: Chờ duyệt</span><span class="lk">Xoá</span></div></div>
+      <div class="l"><div class="t">Không nhắn sau 18:00, trừ khi có sự cố</div><div class="mt">Từ Lê Dũng (Lead) · 09/12 · Áp dụng cho mọi tin chủ động</div><div class="rw"><span class="chip g">Đang áp dụng · 14 lần</span><span class="lk">Xoá</span></div></div>
+      <div class="l"><div class="t">Email cho nhà cung cấp luôn ghi số PO ở tiêu đề</div><div class="mt">Từ Trần Quân (quản lý) · 02/12 · Áp dụng cho email gửi ra ngoài</div><div class="rw"><span class="chip g">Đang áp dụng · 31 lần</span><span class="lk">Xoá</span></div></div>
+      <div class="l" style="background:var(--s)"><div class="mt" style="margin:0">Góp ý của người không phải Lead hoặc quản lý: DW ghi lại và hỏi Lead trước khi áp dụng.</div></div>`) },
+];
+
+const $ = s => document.querySelector(s);
+const q = new URLSearchParams(location.search);
+const SHOT = q.has("shot");
+if (SHOT) document.body.classList.add("shot");
+let cur = 0;
+$("#pick").innerHTML = CAPS.map((c, i) => `<option value="${i}">${c.no}. ${c.name}</option>`).join("");
+function show(i, cover = true) {
+  cur = Math.max(0, Math.min(CAPS.length - 1, i));
+  const c = CAPS[cur];
+  $("#screen").innerHTML = c.html();
+  $("#no").textContent = `Năng lực ${c.no} · ${cur + 1}/${CAPS.length}`; $("#nm").textContent = c.name;
+  $("#pr").innerHTML = `<b>Proactive ở đâu:</b> ${c.pro}`;
+  $("#pick").value = cur; $("#prev").disabled = cur === 0; $("#next").disabled = cur === CAPS.length - 1;
+  history.replaceState(null, "", "#" + c.no);
+  if (cover && !SHOT) {
+    $("#cvK").textContent = `Năng lực ${c.no} · Màn ${cur + 1} trên ${CAPS.length}`; $("#cvT").textContent = c.name;
+    $("#cvD").textContent = c.does; $("#cvP").textContent = c.pro; $("#cvL").textContent = c.limit; $("#cvW").textContent = c.where;
+    $("#cover").classList.add("on"); $("#cvGo").focus();
+  } else $("#cover").classList.remove("on");
+}
+$("#cvGo").onclick = () => $("#cover").classList.remove("on");
+$("#prev").onclick = () => show(cur - 1); $("#next").onclick = () => show(cur + 1);
+$("#pick").onchange = e => show(Number(e.target.value));
+addEventListener("keydown", e => {
+  if (e.target.tagName === "SELECT") return;
+  if (e.key === "ArrowRight") show(cur + 1); if (e.key === "ArrowLeft") show(cur - 1);
+});
+const start = CAPS.findIndex(c => String(c.no) === location.hash.slice(1));
+show(start < 0 ? 0 : start);
+</script>
+</body>
+</html>
