@@ -96,7 +96,7 @@ export function KpiBuildTab({ agentId, readOnly, onOpenIdentity, onRefine, onOpe
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 border border-border rounded-lg divide-y md:divide-y-0 md:divide-x divide-border">
-          <Meta label="Người phụ trách (chịu trách nhiệm kết quả)" value={ownerLabel} muted={!manager} />
+          <Meta label="Lead (chịu trách nhiệm kết quả)" value={ownerLabel} muted={!manager} />
           <Meta label="Kỳ đánh giá" value="Hằng tháng · bắt đầu từ ngày triển khai" />
           <Meta label="Baseline" value="Đo tự động 14 ngày đầu sau triển khai" />
         </div>

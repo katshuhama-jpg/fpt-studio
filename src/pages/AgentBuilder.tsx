@@ -1065,7 +1065,7 @@ export default function AgentBuilder() {
             )}
             <div className={`flex-1 overflow-y-auto bg-background ${isProcess && tab === "build" && section === "flow" ? "hidden" : ""}`}>
               {tab === "build" && section === "instructions" && <GeneralTab key={id ?? "new"} agentId={id ?? "new"} onRefineWithAI={refineAvailable ? () => setBuildMode(m => (m === "ai" ? "manual" : "ai")) : undefined} refineOpen={buildMode === "ai"} onChatToTest={() => { setBuildMode("manual"); setPreviewView("chat"); }} previewCollapsed={previewCollapsed} onReopenPreview={() => setPreviewCollapsed(false)} />}
-              {tab === "build" && section === "identity" && !isProcess && <IdentityTab agentId={id ?? "new"} readOnly={viewOnly} published={published} />}
+              {tab === "build" && section === "identity" && !isProcess && <IdentityTab agentId={id ?? "new"} readOnly={viewOnly} published={published} onNav={(sec: string) => setParams({ tab: "build", section: sec })} />}
               {tab === "build" && section === "model" && <ModelSection agentId={id ?? "new"} readOnly={viewOnly} />}
               {tab === "build" && section === "knowledge" && <KnowledgeTab agentId={id ?? "new"} />}
               {tab === "build" && section === "guardrails" && <GuardrailsAgentTab agentId={id ?? "new"} />}

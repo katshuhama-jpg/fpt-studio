@@ -186,7 +186,7 @@ export function kpiOwner(agentId: string, fallback: string): string {
 /** Mẫu KPI theo vai trò Nhân sự số (wiki TOVA-7525 mục 5.3). */
 export interface KpiTemplate { id: string; name: string; desc: string; kpis: Kpi[] }
 const t = (id: string, o: Omit<Kpi, "id" | "baseline" | "hint" | "why"> & { hint?: string }): Kpi => k({ id, why: "Theo mẫu vai trò.", hint: o.hint ?? "Mẫu gợi ý mục tiêu chung. Sau 14 ngày đo, AI gợi ý lại theo số liệu thật.", ...o });
-const P0 = (id: string): Kpi => t(id, { group: "Tuân thủ", name: "Lỗi nghiêm trọng", how: "Vi phạm Guardrail được người duyệt xác nhận", numerator: "Số lỗi nghiêm trọng", denominator: "Tính theo số lần", higherIsBetter: false, target: "0", min: "0", unit: "lần", source: "auto", locked: true, hint: "Mỗi lỗi nghiêm trọng sẽ tạm dừng loại việc liên quan và báo Người phụ trách." });
+const P0 = (id: string): Kpi => t(id, { group: "Tuân thủ", name: "Lỗi nghiêm trọng", how: "Vi phạm Guardrail được người duyệt xác nhận", numerator: "Số lỗi nghiêm trọng", denominator: "Tính theo số lần", higherIsBetter: false, target: "0", min: "0", unit: "lần", source: "auto", locked: true, hint: "Mỗi lỗi nghiêm trọng sẽ tạm dừng loại việc liên quan và báo Lead." });
 export const KPI_TEMPLATES: KpiTemplate[] = [
   { id: "cskh", name: "Chăm sóc khách hàng", desc: "Trả lời khách qua chat, email, tổng đài", kpis: [
     t("tc1", { group: "Kết quả", name: "Tỉ lệ tự giải quyết", how: "Hội thoại không chuyển người và khách không quay lại trong 7 ngày", numerator: "Hội thoại đạt điều kiện", denominator: "Tất cả hội thoại có tương tác", higherIsBetter: true, target: "70", min: "55", unit: "%", source: "auto" }),

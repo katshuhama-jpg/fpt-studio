@@ -32,7 +32,7 @@ export function PublishKpiSection({ agentId, onClose }: { agentId: string; onClo
                 <span className="font-semibold">{fmtTarget(k)}</span>
               </div>
             ))}
-            <div className="text-xs text-muted-foreground">Người phụ trách: {cfg!.owner.split(" · ")[0]} · Kỳ đánh giá: Hằng tháng · Baseline: đo 14 ngày đầu</div>
+            <div className="text-xs text-muted-foreground">Lead: {cfg!.owner.split(" · ")[0]} · Kỳ đánh giá: Hằng tháng · Baseline: đo 14 ngày đầu</div>
           </div>
           <div className="border-t border-border px-4 py-3 space-y-2.5">
             <div className="text-[13px] font-semibold">Mức tự chủ theo loại việc</div>
@@ -45,7 +45,7 @@ export function PublishKpiSection({ agentId, onClose }: { agentId: string; onClo
                 {pauses[c.id] ? (
                   <span className="inline-flex flex-col items-end gap-0.5">
                     <span className="inline-flex items-center h-7 px-2 rounded-md text-xs font-medium bg-[hsl(var(--destructive-soft))] text-[hsl(var(--destructive-strong))]">Tạm dừng do lỗi nghiêm trọng</span>
-                    <span className="text-xs text-muted-foreground">Publish không mở lại loại việc này. {canManage ? "Mở lại ở Build › KPI." : `Chờ ${manager?.name ?? "Người phụ trách"} mở lại.`}</span>
+                    <span className="text-xs text-muted-foreground">Publish không mở lại loại việc này. {canManage ? "Mở lại ở Build › KPI." : `Chờ ${manager?.name ?? "Lead"} mở lại.`}</span>
                   </span>
                 ) : c.level === "human" ? (
                   <span className="inline-flex items-center gap-1 h-7 px-2 rounded-full text-xs font-medium bg-[hsl(var(--destructive-soft))] text-[hsl(var(--destructive-strong))]">
@@ -72,7 +72,7 @@ export function PublishKpiSection({ agentId, onClose }: { agentId: string; onClo
               <HugeiconsIcon icon={SparklesIcon} size={14} strokeWidth={1.5} /> Đề xuất KPI bằng AI
             </button>
           ) : (
-            <p className="text-xs text-muted-foreground">{manager ? `Chỉ ${manager.name} (Người phụ trách) được đặt KPI.` : "Khai báo Người phụ trách ở Identity để đặt KPI."}</p>
+            <p className="text-xs text-muted-foreground">{manager ? `Chỉ ${manager.name} (Lead) được đặt KPI.` : "Khai báo Lead ở Identity để đặt KPI."}</p>
           )}
         </div>
       )}

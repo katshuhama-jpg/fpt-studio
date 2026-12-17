@@ -49,7 +49,7 @@ export default function ContactCard({ agentId, preview = false }: { agentId: str
             <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground shrink-0">Nhân sự số</span>
           </div>
           {sub && <p className="text-sm text-muted-foreground truncate">{sub}</p>}
-          {manager && <p className="text-xs text-muted-foreground mt-0.5">Người phụ trách: {manager}</p>}
+          {manager && <p className="text-xs text-muted-foreground mt-0.5">Lead: {manager}</p>}
         </div>
       </div>
       {idt.bio && <p className="px-4 -mt-1 pb-3 text-sm text-muted-foreground">{idt.bio}</p>}

@@ -1,6 +1,8 @@
 import type React from "react";
 import { createPortal } from "react-dom";
 import { ContactChips } from "@/components/identity/ContactButton";
+import { identityStore, lifecycleMeta } from "@/components/identity/identityStore";
+import { memberById } from "@/components/configure/agentShareStore";
 import { Link, useNavigate } from "react-router-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -743,12 +745,20 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
   const dwRows: ProdRow[] = isProcPage ? [] : searched.filter(notProcess).map(a => {
     const pub = agentPublishStore.get(a.id);
     const model = agentModelStore.label(a.id);
+    const idt = identityStore.get(a.id, a.name);
+    const life = identityStore.lifecycle(a.id, agentPublishStore.isPublished(a.id));
+    const leadName = idt.managerId ? memberById(idt.managerId)?.name : "";
+    const status = life === "leave" || life === "retired" ? { label: lifecycleMeta(life).label, tone: "warning" as const } : DW_STATUS[agentTabStatus(a)];
     return {
       id: a.id, to: `/agents/${a.id}`, emoji: a.emoji, bg: a.bg, name: a.name, desc: a.desc,
-      status: DW_STATUS[agentTabStatus(a)],
+      status,
       scope: agentShareStore.get(a.id).general === "space" ? "Cả Space" : undefined,
       tag: pub.version || undefined,
-      cols: [pub.version || "Chưa có", model, a.convs.toLocaleString("vi-VN"), viUpdated(a.updated)],
+      cols: [
+        idt.title
+          ? <span className="flex flex-col leading-tight"><span className="font-medium text-foreground text-sm">{idt.title}</span><span className="text-xs text-muted-foreground">{leadName ? `Lead ${leadName}` : "Chưa có Lead"}</span></span>
+          : <span className="text-xs text-muted-foreground">Chưa có hồ sơ</span>,
+        pub.version || "Chưa có", model, a.convs.toLocaleString("vi-VN"), viUpdated(a.updated)],
       updated: viUpdated(a.updated), foot: model,
       menu: <AgentCardMenu a={a} canExport={canExportAgent(a)} />,
     };
@@ -938,7 +948,7 @@ export default function AgentsList({ mode = "agents" }: { mode?: "agents" | "pro
               onShowAll={visibleAgents.length > 0 ? clearFilters : undefined}
             />
           ) : view === "list"
-            ? <ProdTable first="Nhân sự số" headers={["Phiên bản", "Mô hình", "Hội thoại 7 ngày", "Cập nhật"]} rows={dwRows} />
+            ? <ProdTable first="Nhân sự số" headers={["Chức danh · Lead", "Phiên bản", "Mô hình", "Hội thoại 7 ngày", "Cập nhật"]} rows={dwRows} />
             : <ProdGrid rows={dwRows} />}
         </div>
       )}
