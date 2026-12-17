@@ -176,7 +176,7 @@ function Empty({ icon, title, text }: { icon: typeof KanbanIcon; title: string; 
 }
 
 /* ---------- Bảng việc ---------- */
-function Board({ dw }: { dw: Pdw }) {
+export function Board({ dw }: { dw: Pdw }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [closed, setClosed] = useState<TaskCol[]>(["done", "stopped"]);
   const open = dw.tasks.find(t => t.id === openId) ?? null;
@@ -303,7 +303,7 @@ function TaskDetail({ task }: { task: ProactiveTask }) {
 }
 
 /* ---------- KPI ---------- */
-function Kpis({ dw }: { dw: Pdw }) {
+export function Kpis({ dw }: { dw: Pdw }) {
   const [name, setName] = useState("");
   const [target, setTarget] = useState("");
   const [removeId, setRemoveId] = useState<string | null>(null);

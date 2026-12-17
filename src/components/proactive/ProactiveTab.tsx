@@ -12,6 +12,8 @@ import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { Board, Kpis } from "@/pages/ProactiveDWDetail";
+import { usePdws } from "./pdwStore";
 import { Icon } from "./parts";
 import {
   CAP_GROUPS, CAP_LEVEL_LABEL, COL_LABEL, SCAN_EVERY, WHO_LABEL, bgRunTimes, proactiveAgentStore, scrumTasks, useCorunLinks, useProactiveAgents,
@@ -41,6 +43,7 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
   const cfg = proactiveAgentStore.get(agentId, agentName);
   const [tab, setTab] = useState("caps");
   const set = (p: Parameters<typeof proactiveAgentStore.set>[2]) => proactiveAgentStore.set(agentId, agentName, p);
+  const sampleDw = usePdws().find(d => d.id === "scrum-master");
   const [confirmOn, setConfirmOn] = useState(false);
   const runs = bgRunTimes(cfg.scanEvery, cfg.workHours);
   const now = new Date();
@@ -102,6 +105,7 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
             <TabsTrigger value="bg" className="rounded-md h-full">Chạy ngầm</TabsTrigger>
             <TabsTrigger value="limits" className="rounded-md h-full">Giới hạn</TabsTrigger>
             <TabsTrigger value="board" className="rounded-md h-full">Bảng việc</TabsTrigger>
+            <TabsTrigger value="kr" className="rounded-md h-full">Mục tiêu và KR</TabsTrigger>
           </TabsList>
 
           <TabsContent value="caps" className="mt-6 data-[state=active]:flex flex-col gap-4">
@@ -308,33 +312,12 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
                 <a href="/prototypes/proactive-dw-workspace.html" target="_blank" rel="noreferrer">Xem demo Workspace</a>
               </Button>
             </div>
-            <section className="bg-card text-card-foreground border rounded-lg">
-              <Table className="text-sm">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-muted-foreground font-medium">Việc</TableHead>
-                    <TableHead className="text-muted-foreground font-medium">Bắt đầu vì</TableHead>
-                    <TableHead className="text-muted-foreground font-medium">Trạng thái</TableHead>
-                    <TableHead className="text-muted-foreground font-medium text-right">Tiến độ</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {SAMPLE_TASKS.map(t => (
-                    <TableRow key={t.id}>
-                      <TableCell>
-                        <div className="font-medium">{t.title}</div>
-                        <div className="text-sm text-muted-foreground">{t.meta}</div>
-                      </TableCell>
-                      <TableCell>{t.selfStarted ? t.how : `${t.how} (${t.from})`}</TableCell>
-                      <TableCell><span className={cn("chip", COL_CHIP[t.col])}>{COL_LABEL[t.col]}</span></TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {t.steps.length ? `${t.steps.filter(s => s.state === "done").length}/${t.steps.length} bước` : "-"}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </section>
+            {sampleDw ? <Board dw={sampleDw} /> : <p className="text-sm text-muted-foreground">Chưa có việc nào.</p>}
+            <p className="text-sm text-muted-foreground">Dữ liệu minh họa, lấy theo ví dụ một DW hỗ trợ nhóm Scrum. Bấm vào một việc để xem plan và các bước.</p>
+          </TabsContent>
+
+          <TabsContent value="kr" className="mt-6 data-[state=active]:flex flex-col gap-4">
+            {sampleDw ? <Kpis dw={sampleDw} /> : <p className="text-sm text-muted-foreground">Chưa có mục tiêu nào.</p>}
             <p className="text-sm text-muted-foreground">Dữ liệu minh họa, lấy theo ví dụ một DW hỗ trợ nhóm Scrum.</p>
           </TabsContent>
         </Tabs>

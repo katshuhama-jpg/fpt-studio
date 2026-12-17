@@ -1,5 +1,6 @@
 import type React from "react";
 import { createPortal } from "react-dom";
+import { ContactChips } from "@/components/identity/ContactButton";
 import { Link, useNavigate } from "react-router-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -330,6 +331,7 @@ function ConversationalCard({ a, canExport }: { a: typeof agents[number]; canExp
           <span>·</span>
           <span className="truncate">{agentModelStore.label(a.id)}</span>
         </div>
+        <ContactChips agentId={a.id} />
       </div>
     </Link>
   );

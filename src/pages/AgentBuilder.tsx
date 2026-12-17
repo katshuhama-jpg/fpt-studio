@@ -49,6 +49,7 @@ import { ProactiveTab } from "@/components/proactive/ProactiveTab";
 import { CorunLinksTab } from "@/components/proactive/CorunLinksTab";
 import { AGENTS, getAgent, deleteAgent } from "@/components/configure/agentStore";
 import IdentityTab from "@/components/identity/IdentityTab";
+import ContactButton from "@/components/identity/ContactButton";
 import { KpiBuildTab } from "@/components/kpi/KpiBuildTab";
 import { PublishKpiSection } from "@/components/kpi/PublishKpiSection";
 import { useGroupAccess, isOwnedOrShared } from "@/pages/organization/scopeAccess";
@@ -174,9 +175,9 @@ type Tab = "build" | "evaluate" | "channels" | "insights";
 // trigger is added or removed. Build screens prevent invalid states by disabling the
 // specific control, not by hiding the section it lives in.
 const developNav = [
-  { id: "identity",     label: "Identity",       icon: IdentityCardIcon, hidden: true },
+  { id: "identity",     label: "Identity",       icon: IdentityCardIcon },
   { id: "instructions", label: "Instructions", icon: FileEditIcon },
-  { id: "kpi",          label: "KPI",            icon: Target02Icon, hidden: true },
+  { id: "kpi",          label: "KPI",            icon: Target02Icon },
   { id: "model",        label: "Model",         icon: CpuIcon },
   { id: "skills",       label: "Kỹ năng",        icon: PuzzleIcon },
   { id: "knowledge",    label: "Tri thức",       icon: NoteIcon },
@@ -209,7 +210,7 @@ const INSIGHTS_SUBTABS = [
   { id: "history", label: "History", icon: HistoryIcon },
 ];
 
-const BUILD_SECTIONS = ["flow", "kpi", "instructions", "model", "knowledge", "guardrails", "skills", "triggers", "corun", "proactive", "connectors", "versions", "advanced"];
+const BUILD_SECTIONS = ["flow", "identity", "kpi", "instructions", "model", "knowledge", "guardrails", "skills", "triggers", "corun", "proactive", "connectors", "versions", "advanced"];
 const INSIGHTS_SECTIONS = INSIGHTS_SUBTABS.map(s => s.id);
 /** Điều kiện publish tạm ẩn (TOVA-7522 không gồm mục này). */
 const SHOW_PUBLISH_EVAL_GATE = false;
@@ -550,6 +551,7 @@ export default function AgentBuilder() {
               <HugeiconsIcon icon={BookOpen01Icon} size={14} /> <span className="hidden xl:inline">Diễn giải luồng</span>
             </button>
           )}
+          {!isProcess && id && id !== "new" && <ContactButton agentId={id} />}
           {canShareAgent && (
             <button
               onClick={() => setShowShare(true)}
@@ -5349,7 +5351,7 @@ export function PublishModal({ agentId, agentName, onClose, onPublished, onManag
           </div>
 
           {/* KPI và mức tự chủ ban đầu (Tyler 13/11, phương án C) - không bắt buộc */}
-          {!external && getAgent(agentId)?.kind === "process" && <PublishKpiSection agentId={agentId} onClose={onClose} />}
+          {!external && <PublishKpiSection agentId={agentId} onClose={onClose} />}
 
           {/* Section 3 — Release notes */}
           <div>
