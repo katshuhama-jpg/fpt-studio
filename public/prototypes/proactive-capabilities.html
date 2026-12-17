@@ -145,33 +145,7 @@ const st = (cls, ic, nm, tag, note) => `<div class="st ${cls}"><span class="ic">
 const T = `<span class="chip">Tự làm</span>`, D = `<span class="chip w">Cần duyệt</span>`;
 
 const CAPS = [
- { no: 1, name: "Tự lên plan", where: "Workspace",
-   does: "Nhận một mục tiêu, tự chia bước và đánh dấu bước nào cần duyệt.",
-   pro: "Người dùng chỉ nói một câu. DW tự chia 7 bước và tự quyết bước nào chạy ngay.",
-   limit: "Bước gửi ra ngoài, không đảo ngược được hoặc liên quan tới tiền luôn cần duyệt.",
-   html: () => chat(
-     dw("09:00", "Chào anh Dũng. Anh cần em theo việc gì, anh cứ nhắn một câu.") +
-     me("Lê Dũng", "09:00", "Theo đơn PO-2291 với Minh Phát đến khi có ngày giao giúp anh") +
-     dw("09:01", `Em nhận việc. Em đã lập plan <b>7 bước</b> ở khung bên phải. Bước 4 gửi thư ra ngoài công ty nên <b>cần anh duyệt</b>. Các bước còn lại em chạy luôn.`),
-     `<h3>Plan của DW</h3><p class="s">Việc: Theo đơn PO-2291 đến khi có ngày giao. DW tự lập 7 bước.</p><b>1/7 bước xong</b><div class="prog"><i style="width:14%"></i></div>` +
-     st("done", "✓", "1. Đọc đơn PO-2291 và lịch lắp ráp", T, "Xong 09:01") + st("run", "", "2. Kiểm tra tồn kho khung nhôm", T, "Đang chạy") +
-     st("", "", "3. Soạn email hỏi ngày giao", T, "Chưa chạy") + st("", "", "4. Gửi email cho nhà cung cấp", D, "Chờ tới lượt") +
-     st("", "", "5. Báo kho lịch nhận hàng dự kiến", T, "Chưa chạy") + st("", "", "6. Theo dõi trả lời, nhắc khi quá hạn", T, "Chưa chạy") +
-     st("", "", "7. Báo cáo nhóm lúc 11:00 và khi có sự cố", T, "Chưa chạy")) },
- { no: 2, name: "Làm theo mục tiêu hoặc theo nguồn lực của DW", where: "Workspace",
-   does: "Tự chọn việc tiếp theo dựa trên mục tiêu được giao và Co-run, Tri thức, kết nối, kỹ năng nó có.",
-   pro: "Không ai giao từng việc. DW nhìn mục tiêu và thứ nó có trong tay để tự chọn việc hôm nay.",
-   limit: "Mục tiêu phải có tiêu chí xong, thời hạn và ngân sách lượt chạy.",
-   html: () => page("Mục tiêu", `<div class="grid2">
-     <div class="box"><h3>Mục tiêu đang giao</h3><div style="font-size:16px;font-weight:600;margin-bottom:10px">Không đơn mua nào trễ quá 2 ngày trong quý 4</div>
-       <div class="kv"><span>Người giao</span><span>Lê Dũng (Lead)</span><span>Tiêu chí xong</span><span>Mọi đơn mở có ngày giao đã xác nhận</span><span>Thời hạn</span><span>31/12</span><span>Ngân sách</span><span>120 lượt chạy mỗi ngày · Hôm nay đã dùng 37</span></div></div>
-     <div class="box"><h3>DW có gì trong tay</h3><div class="kv"><span>Co-run</span><span>Đề nghị mua sắm · Đối chiếu hoá đơn với PO</span><span>Tri thức</span><span>Danh mục nhà cung cấp · Chính sách mua hàng</span><span>Kết nối</span><span>ERP (chỉ đọc) · Outlook · Teams · FPT Chat</span><span>Kỹ năng</span><span>Soạn email nhà cung cấp · So sánh báo giá</span></div></div></div>
-     <div class="box" style="margin-top:16px"><h3>Việc DW tự chọn hôm nay</h3><table><tr><th>Việc</th><th>Vì sao DW chọn</th><th>Dùng gì</th><th>Trạng thái</th></tr>
-       <tr><td><b>Hỏi ngày giao đơn PO-2291</b></td><td>Đơn mở duy nhất chưa có ngày giao, hạn lắp ráp 23/12</td><td>ERP, Outlook</td><td><span class="chip p">Đang làm</span></td></tr>
-       <tr><td><b>Đối chiếu 4 hoá đơn về hôm qua</b></td><td>Có Co-run phù hợp và đủ dữ liệu trong ERP</td><td>Co-run Đối chiếu hoá đơn</td><td><span class="chip p">Đang làm</span></td></tr>
-       <tr><td><b>Nhắc Kho xác nhận nhận hàng PO-2274</b></td><td>Hàng về 2 ngày chưa có xác nhận, ảnh hưởng tiêu chí xong</td><td>Teams</td><td><span class="chip w">Chờ anh Dũng duyệt</span></td></tr>
-       <tr><td class="mut">Đàm phán lại giá khung nhôm</td><td class="mut">Liên quan mục tiêu nhưng DW không có quyền và kỹ năng. DW không làm, chỉ nêu cho Lead.</td><td class="mut">-</td><td><span class="chip">Không làm</span></td></tr></table></div>`) },
- { no: 3, name: "Đề xuất khi nhận nhiệm vụ", where: "Workspace",
+ { no: 1, group: "Nhận việc", name: "Đề xuất khi nhận nhiệm vụ", where: "Workspace",
    does: "Trước khi làm, đưa 2 đến 3 cách làm kèm cách nó khuyên chọn.",
    pro: "DW không lao vào làm ngay. Nó cân nhắc các cách, nói rõ được mất và khuyên một cách.",
    limit: "Việc đơn giản, rủi ro thấp thì làm luôn, không hỏi.",
@@ -185,7 +159,33 @@ const CAPS = [
        </div><div class="btns"><button class="bt p">Làm theo cách B</button><button class="bt">Chọn cách A</button><button class="bt">Chọn cách C</button><button class="bt">Cách khác</button></div>`) +
      me("Lê Dũng", "14:05", "Đặt lịch họp với Kho 15:00 mai giúp anh") +
      dw("14:05", `Em đã đặt lịch 15:00 ngày 18/12 với Kho. <span class="mut">Việc đơn giản nên em làm luôn, không hỏi lại.</span>`)) },
- { no: 4, name: "Tự sang việc khác khi một việc gặp vấn đề", where: "Workspace",
+ { no: 2, group: "Nhận việc", name: "Tự lên plan", where: "Workspace",
+   does: "Nhận một mục tiêu, tự chia bước và đánh dấu bước nào cần duyệt.",
+   pro: "Người dùng chỉ nói một câu. DW tự chia 7 bước và tự quyết bước nào chạy ngay.",
+   limit: "Bước gửi ra ngoài, không đảo ngược được hoặc liên quan tới tiền luôn cần duyệt.",
+   html: () => chat(
+     dw("09:00", "Chào anh Dũng. Anh cần em theo việc gì, anh cứ nhắn một câu.") +
+     me("Lê Dũng", "09:00", "Theo đơn PO-2291 với Minh Phát đến khi có ngày giao giúp anh") +
+     dw("09:01", `Em nhận việc. Em đã lập plan <b>7 bước</b> ở khung bên phải. Bước 4 gửi thư ra ngoài công ty nên <b>cần anh duyệt</b>. Các bước còn lại em chạy luôn.`),
+     `<h3>Plan của DW</h3><p class="s">Việc: Theo đơn PO-2291 đến khi có ngày giao. DW tự lập 7 bước.</p><b>1/7 bước xong</b><div class="prog"><i style="width:14%"></i></div>` +
+     st("done", "✓", "1. Đọc đơn PO-2291 và lịch lắp ráp", T, "Xong 09:01") + st("run", "", "2. Kiểm tra tồn kho khung nhôm", T, "Đang chạy") +
+     st("", "", "3. Soạn email hỏi ngày giao", T, "Chưa chạy") + st("", "", "4. Gửi email cho nhà cung cấp", D, "Chờ tới lượt") +
+     st("", "", "5. Báo kho lịch nhận hàng dự kiến", T, "Chưa chạy") + st("", "", "6. Theo dõi trả lời, nhắc khi quá hạn", T, "Chưa chạy") +
+     st("", "", "7. Báo cáo nhóm lúc 11:00 và khi có sự cố", T, "Chưa chạy")) },
+ { no: 3, group: "Làm việc", name: "Làm theo mục tiêu hoặc theo nguồn lực của DW", where: "Workspace",
+   does: "Tự chọn việc tiếp theo dựa trên mục tiêu được giao và Co-run, Tri thức, kết nối, kỹ năng nó có.",
+   pro: "Không ai giao từng việc. DW nhìn mục tiêu và thứ nó có trong tay để tự chọn việc hôm nay.",
+   limit: "Mục tiêu phải có tiêu chí xong, thời hạn và ngân sách lượt chạy.",
+   html: () => page("Mục tiêu", `<div class="grid2">
+     <div class="box"><h3>Mục tiêu đang giao</h3><div style="font-size:16px;font-weight:600;margin-bottom:10px">Không đơn mua nào trễ quá 2 ngày trong quý 4</div>
+       <div class="kv"><span>Người giao</span><span>Lê Dũng (Lead)</span><span>Tiêu chí xong</span><span>Mọi đơn mở có ngày giao đã xác nhận</span><span>Thời hạn</span><span>31/12</span><span>Ngân sách</span><span>120 lượt chạy mỗi ngày · Hôm nay đã dùng 37</span></div></div>
+     <div class="box"><h3>DW có gì trong tay</h3><div class="kv"><span>Co-run</span><span>Đề nghị mua sắm · Đối chiếu hoá đơn với PO</span><span>Tri thức</span><span>Danh mục nhà cung cấp · Chính sách mua hàng</span><span>Kết nối</span><span>ERP (chỉ đọc) · Outlook · Teams · FPT Chat</span><span>Kỹ năng</span><span>Soạn email nhà cung cấp · So sánh báo giá</span></div></div></div>
+     <div class="box" style="margin-top:16px"><h3>Việc DW tự chọn hôm nay</h3><table><tr><th>Việc</th><th>Vì sao DW chọn</th><th>Dùng gì</th><th>Trạng thái</th></tr>
+       <tr><td><b>Hỏi ngày giao đơn PO-2291</b></td><td>Đơn mở duy nhất chưa có ngày giao, hạn lắp ráp 23/12</td><td>ERP, Outlook</td><td><span class="chip p">Đang làm</span></td></tr>
+       <tr><td><b>Đối chiếu 4 hoá đơn về hôm qua</b></td><td>Có Co-run phù hợp và đủ dữ liệu trong ERP</td><td>Co-run Đối chiếu hoá đơn</td><td><span class="chip p">Đang làm</span></td></tr>
+       <tr><td><b>Nhắc Kho xác nhận nhận hàng PO-2274</b></td><td>Hàng về 2 ngày chưa có xác nhận, ảnh hưởng tiêu chí xong</td><td>Teams</td><td><span class="chip w">Chờ anh Dũng duyệt</span></td></tr>
+       <tr><td class="mut">Đàm phán lại giá khung nhôm</td><td class="mut">Liên quan mục tiêu nhưng DW không có quyền và kỹ năng. DW không làm, chỉ nêu cho Lead.</td><td class="mut">-</td><td><span class="chip">Không làm</span></td></tr></table></div>`) },
+ { no: 4, group: "Làm việc", name: "Tự sang việc khác khi một việc gặp vấn đề", where: "Workspace",
    does: "Bước đang chờ người hoặc lỗi công cụ thì để đó, làm bước không phụ thuộc rồi quay lại.",
    pro: "Một việc vướng không làm DW đứng yên. DW tự xét việc nào không phụ thuộc để làm tiếp.",
    limit: "Chỉ bỏ qua khi bước sau không cần kết quả bước trước.",
@@ -204,7 +204,7 @@ const CAPS = [
        <div class="a"><time>09:08</time>Làm tiếp hoá đơn thứ 2.</div>
        <div><time>09:15</time>Sẽ thử lại hệ thống kho.</div></div>
        <p class="sm mut" style="margin-top:10px">"Báo kho lịch nhận hàng" cần kết quả bước 4 nên DW giữ nguyên, không làm trước.</p></div></div>`) },
- { no: 9, name: "Làm theo Co-run nhưng linh hoạt để xong việc", where: "Workspace",
+ { no: 5, group: "Làm việc", name: "Làm theo Co-run nhưng linh hoạt để xong việc", where: "Workspace",
    does: "Khi luồng không khớp tình huống thật, đề xuất đổi, thêm hoặc bỏ bước và hỏi lại người giao việc.",
    pro: "DW nhận ra luồng không khớp thực tế và tự đề xuất cách đi khác, thay vì dừng hoặc làm cho đủ bước.",
    limit: "Bước cần duyệt trong Co-run không được bỏ. Không sửa Co-run gốc.",
@@ -221,7 +221,21 @@ const CAPS = [
      st("", "", "3. Điền đề nghị mua sắm", T, "Chưa chạy") +
      st("", "", "4. Trưởng phòng duyệt", D, "Giữ nguyên, không được bỏ") +
      st("", "", "5. Tạo đơn mua trong ERP", D, "Chưa chạy")) },
- { no: 10, name: "Biết ai là Lead, ai là người làm việc cùng", where: "Workspace",
+ { no: 6, group: "Làm việc", name: "Tự rà kết nối để báo cáo hoặc gợi ý", where: "Workspace",
+   does: "Ngoài Trigger, tự xem các hệ thống đã kết nối và chỉ lên tiếng khi có điều đáng nói.",
+   pro: "Không có Trigger nào gọi. DW tự đi rà, tự lọc và chỉ báo ba điều đáng nói trong 42 mục đã xem.",
+   limit: "Chỉ đọc. Muốn hành động theo gợi ý thì đi qua bước duyệt.",
+   html: () => chat(
+     dw("08:30", `Sáng nay em rà ERP, Outlook và thư mục hợp đồng. Em xem <b>42 mục</b>, có <b>3 điều đáng nói</b>. Phần còn lại bình thường nên em không liệt kê.
+       <div class="card"><b>Hợp đồng khung với Minh Phát hết hạn 31/12</b><span class="sm">Nguồn: Thư mục hợp đồng. Còn 14 ngày, chưa thấy thư gia hạn.</span><div class="btns"><button class="bt p">Tạo việc gia hạn</button><button class="bt">Bỏ qua</button></div></div>
+       <div class="card"><b>2 hoá đơn lệch số lượng so với PO</b><span class="sm">Nguồn: ERP. PO-2268 lệch 12 bộ, PO-2274 lệch 3 bộ.</span><div class="btns"><button class="bt p">Chạy Co-run Đối chiếu hoá đơn</button><button class="bt">Bỏ qua</button></div></div>
+       <div class="card"><b>Nhà cung cấp Hoà An báo tăng giá 4% từ tháng 1</b><span class="sm">Nguồn: Outlook, email ngày 15/12 gửi hộp thư chung.</span><div class="btns"><button class="bt">Nhắc tôi tuần sau</button><button class="bt">Bỏ qua</button></div></div>`),
+     `<h3>Lần rà sáng nay</h3><p class="s">DW chỉ đọc. Muốn làm theo gợi ý nào thì bấm nút, việc đó đi qua bước duyệt như bình thường.</p>
+      <div class="l"><div class="t">ERP</div><div class="mt">23 đơn mở, 9 hoá đơn mới</div><div class="rw"><span class="chip">Chỉ đọc</span><span class="sm mut">1 điều đáng nói</span></div></div>
+      <div class="l"><div class="t">Outlook, hộp thư chung Mua hàng</div><div class="mt">7 email từ nhà cung cấp</div><div class="rw"><span class="chip">Chỉ đọc</span><span class="sm mut">1 điều đáng nói</span></div></div>
+      <div class="l"><div class="t">Thư mục hợp đồng</div><div class="mt">3 hợp đồng khung</div><div class="rw"><span class="chip">Chỉ đọc</span><span class="sm mut">1 điều đáng nói</span></div></div>
+      <div class="l" style="background:var(--s)"><div class="mt" style="margin:0">Hôm qua DW rà 38 mục và không có gì đáng nói, nên không nhắn.</div></div>`) },
+ { no: 7, group: "Phối hợp với người", name: "Biết ai là Lead, ai là người làm việc cùng", where: "Workspace",
    does: "Với mỗi việc, biết ai giao, ai duyệt, ai cần hỏi, ai chỉ cần báo, và chọn đúng người.",
    pro: "DW tự chọn đúng người cho từng việc và tự từ chối người ngoài danh sách.",
    limit: "Người ngoài danh sách nhờ việc thì DW từ chối hoặc hỏi lại Lead.",
@@ -236,7 +250,7 @@ const CAPS = [
        <div class="m" style="margin-bottom:12px"><span class="av h">NH</span><div><small>Nguyễn Hùng (Phòng Kinh doanh) - 13:40</small><div class="b">Em huỷ giúp anh đơn PO-2291 nhé</div></div></div>
        ${dw("13:40", `Em chưa thể nhận việc này vì anh không thuộc nhóm được giao việc cho em. Em đã chuyển yêu cầu của anh tới anh Dũng (Lead).`)}
        <div class="card"><b>DW báo Lead</b><span class="sm">Anh Dũng ơi, anh Hùng (Kinh doanh) nhờ em huỷ PO-2291. Em chưa làm gì. Anh quyết giúp em.</span></div></div></div>`) },
- { no: 5, name: "Chủ động liên lạc với Lead và người liên quan", where: "Microsoft Teams",
+ { no: 8, group: "Phối hợp với người", name: "Chủ động liên lạc với Lead và người liên quan", where: "Microsoft Teams",
    does: "Tự báo tiến độ theo plan, báo ngay khi có sự cố, tự xin duyệt.",
    pro: "DW nhắn trước. Không ai hỏi, đến giờ hoặc có chuyện là DW tự tìm đúng người để báo.",
    limit: "Chỉ liên lạc người trong danh sách. Tin luôn ghi rõ người gửi là DW.",
@@ -250,7 +264,7 @@ const CAPS = [
           <div class="tcard" style="border-left:3px solid #C4314B"><b class="h" style="color:#C4314B">Minh Phát chỉ giao được 180 trên 240 bộ ngày 18/12</b>Ảnh hưởng: Thiếu 60 bộ cho lịch lắp ráp tuần 51.<br>Em đã làm: Báo Kho số lượng mới, hỏi giá 2 nhà cung cấp dự phòng.<br>Cần anh quyết: Chờ 60 bộ còn lại đến 23/12 hay mua bù.
           <div class="btns"><button class="bt p">Chờ đến 23/12</button><button class="bt">Mua bù từ nhà cung cấp dự phòng</button><button class="bt">Xem email</button></div></div></div></div></div>
        </div><div class="tmi">Nhập tin nhắn</div></div></div></div>` },
- { no: 6, name: "Thử mọi hướng được phép để đạt mục tiêu", where: "FPT Chat",
+ { no: 9, group: "Phối hợp với người", name: "Thử mọi hướng được phép để đạt mục tiêu", where: "FPT Chat",
    does: "Quá thời gian chờ mà chưa ai trả lời thì đổi kênh, nhắc lại, báo lên theo tuyến trong Co-run.",
    pro: "DW tự theo dõi thời hạn và tự đổi kênh để nhắc. Không ai phải nhắc DW đi nhắc.",
    limit: "Hết tuyến thì dừng và báo người giao việc. Không có lời duyệt thì không làm.",
@@ -266,21 +280,7 @@ const CAPS = [
           <button class="bk">Duyệt gửi</button><button class="bk o">Xem nội dung email</button></div>
         <div class="fb sm mut" style="background:transparent;padding:0 4px">Tuyến nhắc lấy từ Co-run "Đề nghị mua sắm": Chờ 30 phút mỗi kênh. Hết tuyến, DW dừng và báo người giao việc. Chưa có lời duyệt, DW không gửi email.</div>
        </div><div class="fci"><b>Menu</b><span>Tin nhắn</span></div></div></div>` },
- { no: 7, name: "Tự rà kết nối để báo cáo hoặc gợi ý", where: "Workspace",
-   does: "Ngoài Trigger, tự xem các hệ thống đã kết nối và chỉ lên tiếng khi có điều đáng nói.",
-   pro: "Không có Trigger nào gọi. DW tự đi rà, tự lọc và chỉ báo ba điều đáng nói trong 42 mục đã xem.",
-   limit: "Chỉ đọc. Muốn hành động theo gợi ý thì đi qua bước duyệt.",
-   html: () => chat(
-     dw("08:30", `Sáng nay em rà ERP, Outlook và thư mục hợp đồng. Em xem <b>42 mục</b>, có <b>3 điều đáng nói</b>. Phần còn lại bình thường nên em không liệt kê.
-       <div class="card"><b>Hợp đồng khung với Minh Phát hết hạn 31/12</b><span class="sm">Nguồn: Thư mục hợp đồng. Còn 14 ngày, chưa thấy thư gia hạn.</span><div class="btns"><button class="bt p">Tạo việc gia hạn</button><button class="bt">Bỏ qua</button></div></div>
-       <div class="card"><b>2 hoá đơn lệch số lượng so với PO</b><span class="sm">Nguồn: ERP. PO-2268 lệch 12 bộ, PO-2274 lệch 3 bộ.</span><div class="btns"><button class="bt p">Chạy Co-run Đối chiếu hoá đơn</button><button class="bt">Bỏ qua</button></div></div>
-       <div class="card"><b>Nhà cung cấp Hoà An báo tăng giá 4% từ tháng 1</b><span class="sm">Nguồn: Outlook, email ngày 15/12 gửi hộp thư chung.</span><div class="btns"><button class="bt">Nhắc tôi tuần sau</button><button class="bt">Bỏ qua</button></div></div>`),
-     `<h3>Lần rà sáng nay</h3><p class="s">DW chỉ đọc. Muốn làm theo gợi ý nào thì bấm nút, việc đó đi qua bước duyệt như bình thường.</p>
-      <div class="l"><div class="t">ERP</div><div class="mt">23 đơn mở, 9 hoá đơn mới</div><div class="rw"><span class="chip">Chỉ đọc</span><span class="sm mut">1 điều đáng nói</span></div></div>
-      <div class="l"><div class="t">Outlook, hộp thư chung Mua hàng</div><div class="mt">7 email từ nhà cung cấp</div><div class="rw"><span class="chip">Chỉ đọc</span><span class="sm mut">1 điều đáng nói</span></div></div>
-      <div class="l"><div class="t">Thư mục hợp đồng</div><div class="mt">3 hợp đồng khung</div><div class="rw"><span class="chip">Chỉ đọc</span><span class="sm mut">1 điều đáng nói</span></div></div>
-      <div class="l" style="background:var(--s)"><div class="mt" style="margin:0">Hôm qua DW rà 38 mục và không có gì đáng nói, nên không nhắn.</div></div>`) },
- { no: 8, name: "Tự cải thiện khi Lead hoặc người quản lý góp ý", where: "Workspace",
+ { no: 10, group: "Rút kinh nghiệm", name: "Tự cải thiện khi Lead hoặc người quản lý góp ý", where: "Workspace",
    does: "Ghi nhận góp ý, áp dụng cho các lần sau và đề xuất sửa cách làm của chính nó.",
    pro: "Góp ý một lần là đủ. DW tự ghi nhớ, tự áp dụng và tự đề xuất sửa cách làm.",
    limit: "Thay đổi về quyền, mục tiêu, tuyến báo lên phải được duyệt. Xem lại và xoá được.",
@@ -295,7 +295,7 @@ const CAPS = [
       <div class="l new"><div class="t">Báo cáo gộp theo nhà cung cấp, đơn trễ để lên đầu</div><div class="mt">Từ Lê Dũng (Lead) · 16/12 · Áp dụng cho báo cáo tiến độ</div><div class="rw"><span class="chip w">Sửa bước 7: Chờ duyệt</span><span class="lk">Xoá</span></div></div>
       <div class="l"><div class="t">Không nhắn sau 18:00, trừ khi có sự cố</div><div class="mt">Từ Lê Dũng (Lead) · 09/12 · Áp dụng cho mọi tin chủ động</div><div class="rw"><span class="chip g">Đang áp dụng · 14 lần</span><span class="lk">Xoá</span></div></div>
       <div class="l"><div class="t">Email cho nhà cung cấp luôn ghi số PO ở tiêu đề</div><div class="mt">Từ Trần Quân (quản lý) · 02/12 · Áp dụng cho email gửi ra ngoài</div><div class="rw"><span class="chip g">Đang áp dụng · 31 lần</span><span class="lk">Xoá</span></div></div>
-      <div class="l" style="background:var(--s)"><div class="mt" style="margin:0">Góp ý của người không phải Lead hoặc quản lý: DW ghi lại và hỏi Lead trước khi áp dụng.</div></div>`) },
+      <div class="l" style="background:var(--s)"><div class="mt" style="margin:0">Góp ý của người không phải Lead hoặc quản lý: DW ghi lại và hỏi Lead trước khi áp dụng.</div></div>`) }
 ];
 
 const $ = s => document.querySelector(s);
@@ -303,17 +303,17 @@ const q = new URLSearchParams(location.search);
 const SHOT = q.has("shot");
 if (SHOT) document.body.classList.add("shot");
 let cur = 0;
-$("#pick").innerHTML = CAPS.map((c, i) => `<option value="${i}">${c.no}. ${c.name}</option>`).join("");
+$("#pick").innerHTML = CAPS.map((c, i) => `<option value="${i}">${c.group} · ${c.no}. ${c.name}</option>`).join("");
 function show(i, cover = true) {
   cur = Math.max(0, Math.min(CAPS.length - 1, i));
   const c = CAPS[cur];
   $("#screen").innerHTML = c.html();
-  $("#no").textContent = `Năng lực ${c.no} · ${cur + 1}/${CAPS.length}`; $("#nm").textContent = c.name;
+  $("#no").textContent = `${c.group} · Năng lực ${c.no} · ${cur + 1}/${CAPS.length}`; $("#nm").textContent = c.name;
   $("#pr").innerHTML = `<b>Proactive ở đâu:</b> ${c.pro}`;
   $("#pick").value = cur; $("#prev").disabled = cur === 0; $("#next").disabled = cur === CAPS.length - 1;
   history.replaceState(null, "", "#" + c.no);
   if (cover && !SHOT) {
-    $("#cvK").textContent = `Năng lực ${c.no} · Màn ${cur + 1} trên ${CAPS.length}`; $("#cvT").textContent = c.name;
+    $("#cvK").textContent = `${c.group} · Năng lực ${c.no} · Màn ${cur + 1} trên ${CAPS.length}`; $("#cvT").textContent = c.name;
     $("#cvD").textContent = c.does; $("#cvP").textContent = c.pro; $("#cvL").textContent = c.limit; $("#cvW").textContent = c.where;
     $("#cover").classList.add("on"); $("#cvGo").focus();
   } else $("#cover").classList.remove("on");
