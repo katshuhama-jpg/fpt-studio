@@ -178,12 +178,12 @@ const CAPS = [
    limit: "Mục tiêu phải có tiêu chí xong, thời hạn và ngân sách lượt chạy.",
    html: () => page("Mục tiêu", `<div class="grid2">
      <div class="box"><h3>Mục tiêu đang giao</h3><div style="font-size:16px;font-weight:600;margin-bottom:10px">Không đơn mua nào trễ quá 2 ngày trong quý 4</div>
-       <div class="kv"><span>Người giao</span><span>Lê Dũng (Lead)</span><span>Tiêu chí xong</span><span>Mọi đơn mở có ngày giao đã xác nhận</span><span>Thời hạn</span><span>31/12</span><span>Ngân sách</span><span>120 lượt chạy mỗi ngày · Hôm nay đã dùng 37</span></div></div>
+       <div class="kv"><span>Người giao</span><span>Lê Dũng (Lead)</span><span>Tiêu chí xong</span><span>Phiếu nhập kho: Trễ tối đa 2 ngày</span><span>Thời hạn</span><span>31/12</span><span>Ngân sách</span><span>13 lượt tự thức mỗi ngày · Hôm nay đã dùng 7</span></div></div>
      <div class="box"><h3>DW có gì trong tay</h3><div class="kv"><span>Co-run</span><span>Đề nghị mua sắm · Đối chiếu hoá đơn với PO</span><span>Tri thức</span><span>Danh mục nhà cung cấp · Chính sách mua hàng</span><span>Kết nối</span><span>ERP (chỉ đọc) · Outlook · Teams · FPT Chat</span><span>Kỹ năng</span><span>Soạn email nhà cung cấp · So sánh báo giá</span></div></div></div>
      <div class="box" style="margin-top:16px"><h3>Việc DW tự chọn hôm nay</h3><table><tr><th>Việc</th><th>Vì sao DW chọn</th><th>Dùng gì</th><th>Trạng thái</th></tr>
        <tr><td><b>Hỏi ngày giao đơn PO-2291</b></td><td>Đơn mở duy nhất chưa có ngày giao, hạn lắp ráp 23/12</td><td>ERP, Outlook</td><td><span class="chip p">Đang làm</span></td></tr>
-       <tr><td><b>Đối chiếu 4 hoá đơn về hôm qua</b></td><td>Có Co-run phù hợp và đủ dữ liệu trong ERP</td><td>Co-run Đối chiếu hoá đơn</td><td><span class="chip p">Đang làm</span></td></tr>
-       <tr><td><b>Nhắc Kho xác nhận nhận hàng PO-2274</b></td><td>Hàng về 2 ngày chưa có xác nhận, ảnh hưởng tiêu chí xong</td><td>Teams</td><td><span class="chip w">Chờ anh Dũng duyệt</span></td></tr>
+       <tr><td><b>Đối chiếu 4 hoá đơn về hôm qua</b></td><td>Lệch số lượng là dấu hiệu đơn mở bị giao thiếu</td><td>Co-run Đối chiếu hoá đơn</td><td><span class="chip p">Đang làm</span></td></tr>
+       <tr><td><b>Nhắc Kho xác nhận nhận hàng PO-2274</b></td><td>Hàng về 2 ngày chưa có phiếu nhập kho</td><td>Teams</td><td><span class="chip w">Chờ anh Dũng duyệt</span></td></tr>
        <tr><td class="mut">Đàm phán lại giá khung nhôm</td><td class="mut">Liên quan mục tiêu nhưng DW không có quyền và kỹ năng. DW không làm, chỉ nêu cho Lead.</td><td class="mut">-</td><td><span class="chip">Không làm</span></td></tr></table></div>`) },
  { no: 4, group: "Làm việc", name: "Tự sang việc khác khi một việc gặp vấn đề", where: "Workspace",
    does: "Bước đang chờ người hoặc lỗi công cụ thì để đó, làm bước không phụ thuộc rồi quay lại.",
