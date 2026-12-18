@@ -23,6 +23,7 @@ import { CORUN_WHEN_LABEL, corunLinkStore, useCorunLinks } from "@/components/pr
 import { collectMembers, collectUnits, orgTree } from "@/pages/organization/orgData";
 import { CURRENT_USER } from "@/components/knowledge/knowledgeBaseStore";
 import ManagerPicker from "./ManagerPicker";
+import HistoryPanel from "./HistoryPanel";
 import { PERM_HINT, PERM_LABEL, actionsFor, toolPermStore, useToolPermVersion, type ToolPerm } from "./toolPermStore";
 import ContactCard, { IdentityChannelLogo, unitName } from "./ContactCard";
 import {
@@ -138,7 +139,7 @@ export default function IdentityTab({ agentId, readOnly: roProp = false, publish
   const skills = agentSkillStore.list(agentId);
 
   /* ── Panel phải ── */
-  const [panel, setPanel] = useState<"config" | "card">("config");
+  const [panel, setPanel] = useState<"config" | "history" | "card">("config");
   const connectors = agentConnectorStore.list(agentId);
   const coruns = useCorunLinks(agentId);
   const [connecting, setConnecting] = useState<{ channel: IdentityChannelId; reauth?: string } | null>(null);
@@ -328,13 +329,15 @@ export default function IdentityTab({ agentId, readOnly: roProp = false, publish
       {/* ── Panel phải, như panel Cấu hình của Instructions ── */}
       <aside className="w-[400px] shrink-0 border-l bg-card hidden lg:flex flex-col sticky top-0 self-start max-h-[calc(100vh-56px)]" aria-label="Gắn với DW">
         <div className="flex items-center gap-1 px-3 h-12 border-b shrink-0">
-          {([["config", "Cấu hình"], ["card", "Danh thiếp"]] as const).map(([id, label]) => (
+          {([["config", "Cấu hình"], ["history", "Lịch sử"], ["card", "Danh thiếp"]] as const).map(([id, label]) => (
             <button key={id} type="button" onClick={() => setPanel(id)} aria-pressed={panel === id}
               className={`h-7 px-2.5 rounded-md text-sm font-medium ${panel === id ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"}`}>{label}</button>
           ))}
         </div>
         <div className="overflow-y-auto flex-1 min-h-0">
-          {panel === "card" ? (
+          {panel === "history" ? (
+            <HistoryPanel agentId={agentId} agentName={fallback} />
+          ) : panel === "card" ? (
             <div className="p-4 space-y-3">
               <p className="text-xs text-muted-foreground">Mọi người thấy danh thiếp này ở danh sách Nhân sự số và nút Liên hệ.</p>
               {!published && !retired && <p className="text-xs text-muted-foreground flex items-start gap-1.5"><HugeiconsIcon icon={InformationCircleIcon} size={14} strokeWidth={1.5} className="shrink-0 mt-px" />DW chưa publish. Mọi người liên hệ được sau khi publish.</p>}
@@ -366,7 +369,7 @@ export default function IdentityTab({ agentId, readOnly: roProp = false, publish
                 )}
                 {history.length > 0 && (
                   <div className="mt-3 pt-3 border-t">
-                    <p className="text-xs font-medium text-muted-foreground mb-2">Lịch sử</p>
+                    <p className="text-xs font-medium text-muted-foreground mb-2">Nhật ký vòng đời</p>
                     <ol className="space-y-1.5">
                       {(allHistory ? history : history.slice(0, 3)).map((h, i) => (
                         <li key={i} className="text-xs flex gap-2"><span className="text-muted-foreground tabular-nums shrink-0">{fmtDate(h.at)}</span><span className="min-w-0">{h.text} <span className="text-muted-foreground">· {h.by}</span></span></li>
