@@ -16,8 +16,8 @@ import { Board, Kpis } from "@/pages/ProactiveDWDetail";
 import { usePdws } from "./pdwStore";
 import { Icon } from "./parts";
 import {
-  CAP_GROUPS, CAP_LEVEL_LABEL, COL_LABEL, SCAN_EVERY, WHO_LABEL, bgRunTimes, proactiveAgentStore, scrumTasks, useCorunLinks, useProactiveAgents,
-  type CapId, type CapLevel, type ScanEvery, type WhoRule,
+  ACT_KINDS, CAP_GROUPS, CAP_LEVEL_LABEL, COL_LABEL, MUST_APPROVE, SCAN_EVERY, WHO_LABEL, bgRunTimes, proactiveAgentStore, scrumTasks, useCorunLinks, useProactiveAgents,
+  type ActKind, type CapId, type CapLevel, type ScanEvery, type WhoRule,
 } from "./proactiveStore";
 
 const LEVELS = Object.keys(CAP_LEVEL_LABEL) as CapLevel[];
@@ -27,14 +27,28 @@ const SAMPLE_TASKS = scrumTasks();
 const COL_CHIP = { new: "chip-muted", doing: "chip-primary", waiting: "chip-warning", done: "chip-success", stopped: "chip-danger" } as const;
 const CAP_COUNT = CAP_GROUPS.reduce((n, g) => n + g.caps.length, 0);
 const SCAN_OPTIONS = Object.keys(SCAN_EVERY) as ScanEvery[];
-/** Kết quả minh họa của các lượt đã chạy: Phần lớn lượt tự thức kết thúc bằng im lặng. */
-const RUN_RESULTS = [["Im lặng", "chip-muted"], ["Im lặng", "chip-muted"], ["Báo cho Lead", "chip-primary"], ["Im lặng", "chip-muted"], ["Đề xuất một việc", "chip-warning"]] as const;
-const CREDIT_PER_RUN = 3; // số minh họa, chưa có mức credit thật cho một lượt chạy ngầm
+/** Kết quả minh họa của các lượt đã chạy. Im lặng luôn có lý do; lỗi là một kết quả riêng, không gộp với im lặng.
+ *  [kết quả, chip, lý do hoặc chi tiết, có gọi mô hình không] */
+const RUN_RESULTS = [
+  ["Im lặng", "chip-muted", "Kiểm tra không thấy gì mới", false],
+  ["Lỗi", "chip-danger", "Không đọc được ERP, DW thử lại ở lượt sau", false],
+  ["Báo cho Lead", "chip-primary", "Một đơn sắp trễ hạn xác nhận", true],
+  ["Im lặng", "chip-muted", "Có thư mới nhưng không thuộc mục tiêu được giao", true],
+  ["Đề xuất một việc", "chip-warning", "Nhắc nhà cung cấp, chờ duyệt vì gửi ra ngoài công ty", true],
+] as const;
+// Số minh họa, chưa có mức credit thật: Lượt kiểm tra rẻ hơn lượt gọi mô hình.
+const CREDIT_CHECK = 1;
+const CREDIT_MODEL = 3;
+/** Việc DW đang hẹn quay lại (dữ liệu minh họa). Người giao việc huỷ được từng việc. */
+const PENDING_SEED = [
+  { id: "p1", when: "Hôm nay 16:00", what: "Xem lại đơn chưa được nhà cung cấp xác nhận", by: "DW tự hẹn sau lần nhắc lúc 10:00" },
+  { id: "p2", when: "Ngày mai 09:00", what: "Nhắc Lead nếu chưa duyệt đề xuất đổi ngày giao", by: "DW tự hẹn theo thời gian chờ trong Co-run" },
+];
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const linkCls = "text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 rounded-sm";
 
 /** Mục Build > Proactive của một Nhân sự số. Proactive là một năng lực của DW: Bật một công tắc,
- *  rồi chỉnh mức cho từng năng lực. Trigger và lịch chỉ là cách DW được gọi dậy, không phải Proactive.
+ *  bật hoặc tắt từng năng lực, rồi đặt mức tự quyết theo loại việc. Trigger và lịch chỉ là cách DW được gọi dậy, không phải Proactive.
  *  Giao mục tiêu và làm việc hằng ngày với DW diễn ra ở Workspace. */
 export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onOpenChannels, onOpenCorun }: {
   agentId: string; agentName: string; readOnly?: boolean; onOpenTriggers: () => void; onOpenChannels: () => void; onOpenCorun: () => void;
@@ -45,6 +59,16 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
   const set = (p: Parameters<typeof proactiveAgentStore.set>[2]) => proactiveAgentStore.set(agentId, agentName, p);
   const sampleDw = usePdws().find(d => d.id === "scrum-master");
   const [confirmOn, setConfirmOn] = useState(false);
+  const [pending, setPending] = useState(PENDING_SEED);
+  const cancelPending = (id: string) => {
+    const item = pending.find(x => x.id === id);
+    if (!item) return;
+    setPending(list => list.filter(x => x.id !== id));
+    toast.success("Đã huỷ việc đang chờ", {
+      description: `DW không quay lại việc "${item.what}". Lượt hẹn này không trừ credit.`,
+      action: { label: "Hoàn tác", onClick: () => setPending(list => [...list, item]) },
+    });
+  };
   const runs = bgRunTimes(cfg.scanEvery, cfg.workHours);
   const now = new Date();
   const nowMin = now.getHours() * 60 + now.getMinutes();
@@ -60,16 +84,19 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
   const toggle = (on: boolean) => {
     set({ on });
     toast.success(on ? "Đã bật Proactive" : "Đã tắt Proactive", {
-      description: on ? "Mọi năng lực bắt đầu ở mức Đề xuất: DW nêu việc nên làm, con người quyết." : "DW chỉ làm khi có người nhắn hoặc khi Trigger gọi.",
+      description: on ? "Việc nội bộ DW làm rồi báo. Gửi ra ngoài công ty và cam kết thay người luôn cần duyệt." : "DW chỉ làm khi có người nhắn hoặc khi Trigger gọi.",
     });
   };
-  const setLevel = (id: CapId, v: CapLevel) => set({ levels: { ...cfg.levels, [id]: v } });
-  const setAll = (v: CapLevel) => {
-    set({ levels: Object.fromEntries(Object.keys(cfg.levels).map(k => [k, v])) as Record<CapId, CapLevel> });
-    toast.success(`Đã đặt cả ${CAP_COUNT} năng lực về mức ${CAP_LEVEL_LABEL[v].name}`);
+  const setCap = (id: CapId, v: boolean) => set({ caps: { ...cfg.caps, [id]: v } });
+  const setAct = (id: ActKind, v: CapLevel) => set({ acts: { ...cfg.acts, [id]: v } });
+  const toggleDry = (dryRun: boolean) => {
+    set({ dryRun });
+    toast.success(dryRun ? "Đã bật chạy thử" : "Đã tắt chạy thử", {
+      description: dryRun ? "DW vẫn thức và cân nhắc, nhưng chỉ ghi lại điều nó định làm. Không tin nào được gửi." : "Từ lượt sau DW làm thật theo mức tự quyết đã đặt.",
+    });
   };
   const links = useCorunLinks(agentId);
-  const onCount = Object.values(cfg.levels).filter(l => l !== "off").length;
+  const onCount = Object.values(cfg.caps).filter(Boolean).length;
 
   return (
     <div className="p-6 md:p-8 max-w-[960px] mx-auto flex flex-col gap-6">
@@ -78,6 +105,7 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-lg font-semibold">Proactive</h2>
             {cfg.on && <span className="chip chip-success">Đang bật · {onCount}/{CAP_COUNT} năng lực</span>}
+            {cfg.on && cfg.dryRun && <span className="chip chip-warning">Chạy thử: Chỉ ghi, không gửi</span>}
           </div>
           <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
             Proactive là một năng lực của DW: Sau khi được gọi dậy, DW tự quan sát, tự lên plan, tự tìm đến đúng người và theo việc đến cùng. Ở đây chỉ thiết lập; giao mục tiêu và làm việc với DW diễn ra ở Workspace.
@@ -109,21 +137,25 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
           </TabsList>
 
           <TabsContent value="caps" className="mt-6 data-[state=active]:flex flex-col gap-4">
+            <section className="bg-card text-card-foreground border rounded-lg p-6 flex flex-wrap items-start justify-between gap-4">
+              <div className="max-w-xl">
+                <Label htmlFor="dry-run">Chạy thử: Chỉ ghi, không gửi</Label>
+                <p className="text-sm text-muted-foreground mt-1">
+                  DW vẫn thức, cân nhắc và ghi lại điều nó định làm, nhưng không gửi tin và không ghi vào hệ thống nào. Đọc nhật ký vài ngày rồi mới cho DW làm thật.
+                </p>
+              </div>
+              <Switch id="dry-run" checked={cfg.dryRun} disabled={readOnly} onCheckedChange={toggleDry} />
+            </section>
+
             <section className="bg-card text-card-foreground border rounded-lg p-6 flex flex-col gap-4">
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <h3 className="text-sm font-medium">Bốn mức của mỗi năng lực</h3>
-                  <p className="text-sm text-muted-foreground mt-1">Mỗi năng lực chỉnh mức riêng. Nên bắt đầu ở Đề xuất rồi nâng dần.</p>
+                <div className="max-w-xl">
+                  <h3 className="text-sm font-medium">Mức tự quyết theo loại việc</h3>
+                  <p className="text-sm text-muted-foreground mt-1">DW được tự quyết tới đâu tuỳ vào loại việc nó sắp làm, không tuỳ vào năng lực. Mức khởi đầu bên dưới là đề xuất.</p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
                 <Button variant="outline" asChild>
                   <a href="/prototypes/proactive-capabilities.html" target="_blank" rel="noreferrer">Xem demo từng năng lực</a>
                 </Button>
-                <Select value="" disabled={readOnly} onValueChange={v => setAll(v as CapLevel)}>
-                  <SelectTrigger className="h-9 w-52" aria-label="Đặt cùng một mức cho tất cả năng lực"><SelectValue placeholder="Đặt tất cả về mức..." /></SelectTrigger>
-                  <SelectContent>{LEVELS.map(l => <SelectItem key={l} value={l}>{CAP_LEVEL_LABEL[l].name}</SelectItem>)}</SelectContent>
-                </Select>
-                </div>
               </div>
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
                 {LEVELS.map(l => (
@@ -133,7 +165,41 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
                   </div>
                 ))}
               </div>
+              <div className="flex flex-col">
+                {ACT_KINDS.map(a => (
+                  <div key={a.id} className="py-4 border-b last:border-b-0 last:pb-0 grid md:grid-cols-[1fr_176px] gap-4 items-center">
+                    <div>
+                      <Label htmlFor={`act-${a.id}`}>{a.name}</Label>
+                      <p className="text-sm text-muted-foreground mt-1">{a.eg}</p>
+                      {a.note && <p className="text-sm text-muted-foreground mt-1">{a.note}</p>}
+                    </div>
+                    {a.locked ? (
+                      <div className="flex flex-col gap-1">
+                        <span className="chip chip-warning w-fit">Luôn cần duyệt</span>
+                        <span className="text-sm text-muted-foreground">Không nâng mức được</span>
+                      </div>
+                    ) : (
+                      <Select value={cfg.acts[a.id]} disabled={readOnly} onValueChange={v => setAct(a.id, v as CapLevel)}>
+                        <SelectTrigger id={`act-${a.id}`} className="h-9"><SelectValue /></SelectTrigger>
+                        <SelectContent>{LEVELS.map(l => <SelectItem key={l} value={l}>{CAP_LEVEL_LABEL[l].name}</SelectItem>)}</SelectContent>
+                      </Select>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="rounded-md bg-muted p-4">
+                <div className="text-sm font-medium">Chỉ bốn trường hợp bắt buộc có người duyệt</div>
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {MUST_APPROVE.map(m => <span key={m} className="chip chip-warning">{m}</span>)}
+                </div>
+                <p className="text-sm text-muted-foreground mt-2">Bốn trường hợp này thắng mọi mức đã đặt. Ngoài ra, việc hành chính nội bộ thì DW làm rồi báo.</p>
+              </div>
             </section>
+
+            <div>
+              <h3 className="text-sm font-medium">Mười năng lực: Bật hoặc tắt</h3>
+              <p className="text-sm text-muted-foreground mt-1">Tắt một năng lực thì DW không làm việc đó nữa. Năng lực không có mức riêng.</p>
+            </div>
 
             {CAP_GROUPS.map(g => (
               <section key={g.id} className="bg-card text-card-foreground border rounded-lg p-6">
@@ -141,11 +207,11 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
                 <p className="text-sm text-muted-foreground mt-1">{g.desc}</p>
                 <div className="flex flex-col mt-2">
                   {g.caps.map(c => (
-                    <div key={c.id} className="py-4 border-b last:border-b-0 last:pb-0 grid md:grid-cols-[1fr_176px] gap-4 items-start">
+                    <div key={c.id} className="py-4 border-b last:border-b-0 last:pb-0 flex items-start justify-between gap-4">
                       <div className="flex gap-3">
                         <span className="mt-0.5 size-6 shrink-0 rounded-full bg-muted text-muted-foreground text-xs font-medium tabular-nums flex items-center justify-center">{c.no}</span>
                         <div>
-                          <Label htmlFor={`cap-${c.id}`} className={cn(cfg.levels[c.id] === "off" && "text-muted-foreground")}>{c.name}</Label>
+                          <Label htmlFor={`cap-${c.id}`} className={cn(!cfg.caps[c.id] && "text-muted-foreground")}>{c.name}</Label>
                           <p className="text-sm text-muted-foreground mt-1">{c.does}</p>
                           <p className="text-sm text-muted-foreground mt-1"><span className="font-medium text-foreground">Giới hạn:</span> {c.limit}</p>
                           {c.id === "route" && (
@@ -160,10 +226,7 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
                           )}
                         </div>
                       </div>
-                      <Select value={cfg.levels[c.id]} disabled={readOnly} onValueChange={v => setLevel(c.id, v as CapLevel)}>
-                        <SelectTrigger id={`cap-${c.id}`} className="h-9"><SelectValue /></SelectTrigger>
-                        <SelectContent>{LEVELS.map(l => <SelectItem key={l} value={l}>{CAP_LEVEL_LABEL[l].name}</SelectItem>)}</SelectContent>
-                      </Select>
+                      <Switch id={`cap-${c.id}`} checked={cfg.caps[c.id]} disabled={readOnly} onCheckedChange={v => setCap(c.id, v)} aria-label={`Bật ${c.name}`} />
                     </div>
                   ))}
                 </div>
@@ -176,7 +239,7 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
               <div className="max-w-xl">
                 <Label htmlFor="bg-on">Cho DW tự chạy ngầm</Label>
                 <p className="text-sm text-muted-foreground mt-1">
-                  DW tự thức theo nhịp để rà kết nối, xem lại mục tiêu và theo các việc đang chờ. Mỗi lượt tự thức trừ credit của Space, kể cả khi DW không thấy gì đáng báo. Tắt thì DW chỉ làm khi có người giao việc hoặc Trigger gọi.
+                  DW tự thức theo nhịp để rà kết nối, xem lại mục tiêu và theo các việc đang chờ. Mỗi lượt bắt đầu bằng một lượt kiểm tra; có cái mới thì thêm một lượt gọi mô hình. Cả hai đều trừ credit của Space, kể cả khi kết quả là im lặng. Tắt thì DW chỉ làm khi có người giao việc hoặc Trigger gọi.
                 </p>
               </div>
               <Switch id="bg-on" checked={cfg.bg} disabled={readOnly} onCheckedChange={toggleBg} />
@@ -211,10 +274,11 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
                   </div>
                 </section>
 
-                <div className="grid sm:grid-cols-3 gap-4">
+                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   {[
-                    ["Lượt tự thức mỗi ngày", String(runs.length)],
-                    ["Đã chạy hôm nay", `${doneRuns.length}/${runs.length}`],
+                    ["Lượt kiểm tra mỗi ngày", String(runs.length)],
+                    ["Đã kiểm tra hôm nay", `${doneRuns.length}/${runs.length}`],
+                    ["Lượt gọi mô hình hôm nay", String(doneRuns.filter((_, i) => RUN_RESULTS[i % RUN_RESULTS.length][3]).length)],
                     ["Lượt kế tiếp", nextRun === undefined ? "Ngày mai" : hhmm(nextRun)],
                   ].map(([k, v]) => (
                     <div key={k} className="bg-card text-card-foreground border rounded-lg p-6">
@@ -227,26 +291,30 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
                 <section className="bg-card text-card-foreground border rounded-lg">
                   <div className="p-6 pb-2">
                     <h3 className="text-sm font-medium">Giờ chạy ngầm hôm nay</h3>
-                    <p className="text-sm text-muted-foreground mt-1">Mỗi dòng là một lượt DW tự thức và lượt đó kết thúc bằng gì.</p>
+                    <p className="text-sm text-muted-foreground mt-1">Mỗi dòng là một lượt DW tự thức. Im lặng luôn kèm lý do. Lỗi là kết quả riêng, không tính là im lặng.</p>
                   </div>
                   <div className="max-h-80 overflow-y-auto">
                     <Table className="text-sm">
                       <TableHeader>
                         <TableRow>
                           <TableHead className="text-muted-foreground font-medium">Giờ</TableHead>
+                          <TableHead className="text-muted-foreground font-medium">Gọi mô hình</TableHead>
                           <TableHead className="text-muted-foreground font-medium">Kết quả</TableHead>
+                          <TableHead className="text-muted-foreground font-medium">Lý do</TableHead>
                           <TableHead className="text-muted-foreground font-medium text-right">Credit</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {runs.map((m, i) => {
                           const done = m <= nowMin;
-                          const [label, chip] = RUN_RESULTS[i % RUN_RESULTS.length];
+                          const [label, chip, why, model] = RUN_RESULTS[i % RUN_RESULTS.length];
                           return (
                             <TableRow key={m}>
                               <TableCell className="tabular-nums">{hhmm(m)}</TableCell>
+                              <TableCell className="text-muted-foreground">{done ? (model ? "Có" : "Không") : "-"}</TableCell>
                               <TableCell>{done ? <span className={cn("chip", chip)}>{label}</span> : <span className="text-muted-foreground">{m === nextRun ? "Lượt kế tiếp" : "Chưa chạy"}</span>}</TableCell>
-                              <TableCell className="text-right tabular-nums">{done ? CREDIT_PER_RUN : "-"}</TableCell>
+                              <TableCell className="text-muted-foreground">{done ? why : "-"}</TableCell>
+                              <TableCell className="text-right tabular-nums">{done ? CREDIT_CHECK + (model ? CREDIT_MODEL : 0) : "-"}</TableCell>
                             </TableRow>
                           );
                         })}
@@ -254,7 +322,26 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
                     </Table>
                   </div>
                 </section>
-                <p className="text-sm text-muted-foreground">Kết quả và số credit là dữ liệu minh họa. Ngoài các lượt theo nhịp, DW còn tự hẹn quay lại khi có việc đang chờ, theo thời gian chờ trong Co-run.</p>
+                <section className="bg-card text-card-foreground border rounded-lg p-6">
+                  <h3 className="text-sm font-medium">Việc DW đang chờ để quay lại</h3>
+                  <p className="text-sm text-muted-foreground mt-1">Huỷ được từng việc. Việc đã huỷ thì DW không tự thức vì nó nữa.</p>
+                  {pending.length === 0 ? (
+                    <p className="text-sm text-muted-foreground mt-4">Không còn việc nào đang chờ.</p>
+                  ) : (
+                    <div className="flex flex-col mt-2">
+                      {pending.map(x => (
+                        <div key={x.id} className="py-4 border-b last:border-b-0 last:pb-0 flex flex-wrap items-center justify-between gap-4">
+                          <div>
+                            <div className="text-sm font-medium">{x.what}</div>
+                            <div className="text-sm text-muted-foreground mt-1"><span className="tabular-nums">{x.when}</span> · {x.by}</div>
+                          </div>
+                          <Button variant="outline" disabled={readOnly} onClick={() => cancelPending(x.id)}>Huỷ việc này</Button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+                <p className="text-sm text-muted-foreground">Kết quả, lý do và số credit là dữ liệu minh họa: Một lượt kiểm tra {CREDIT_CHECK} credit, một lượt gọi mô hình {CREDIT_MODEL} credit. Ngoài các lượt theo nhịp, DW còn tự hẹn quay lại khi có việc đang chờ, theo thời gian chờ trong Co-run.</p>
               </>
             )}
           </TabsContent>
@@ -278,11 +365,16 @@ export function ProactiveTab({ agentId, agentName, readOnly, onOpenTriggers, onO
 
             <section className="bg-card text-card-foreground border rounded-lg p-6 grid md:grid-cols-[1fr_176px] gap-4 items-start">
               <div>
-                <Label htmlFor="daily-cap">Số tin chủ động tối đa mỗi người mỗi ngày</Label>
-                <p className="text-sm text-muted-foreground mt-1">Hết số này, DW gom phần còn lại vào một tin tổng hợp cuối ngày. Tin báo sự cố không tính vào giới hạn.</p>
+                <Label htmlFor="daily-cap">Số tin chủ động tối đa mỗi người nhận mỗi ngày</Label>
+                <p className="text-sm text-muted-foreground mt-1">Tính chung cho mọi DW nhắn cùng một người, không tính riêng từng DW. Hết số này, DW gom phần còn lại vào một tin tổng hợp cuối ngày. Tin báo sự cố không tính vào giới hạn.</p>
               </div>
               <Input id="daily-cap" type="number" min={1} max={50} className="h-9 tabular-nums" disabled={readOnly} value={cfg.dailyCap}
                 onChange={e => set({ dailyCap: Math.max(1, Math.min(50, Number(e.target.value) || 1)) })} />
+            </section>
+
+            <section className="bg-card text-card-foreground border rounded-lg p-6">
+              <h3 className="text-sm font-medium">Xét cả người đang đọc</h3>
+              <p className="text-sm text-muted-foreground mt-1 max-w-xl">Trước khi gửi vào nhóm hoặc kênh, DW xét mọi người có mặt ở đó, không chỉ người nó định nhắn. Nội dung mà một người trong nhóm không được xem thì DW nhắn riêng hoặc lược bớt. Luật này luôn bật.</p>
             </section>
 
             <section className="bg-card text-card-foreground border rounded-lg p-6 flex flex-wrap items-center justify-between gap-4">

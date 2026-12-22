@@ -426,12 +426,12 @@ export function countsOf(dw: ProactiveDW) {
 
 
 /* ---------- Proactive như một phần của Nhân sự số (trang /agents/:id, mục Build > Proactive) ---------- */
-/** Bốn mức của một năng lực Proactive. Mỗi năng lực chỉnh mức riêng. */
+/** Bốn mức tự quyết. Mức đặt theo loại việc DW sắp làm; năng lực chỉ bật hoặc tắt. */
 export type CapLevel = "off" | "suggest" | "report" | "auto";
 export const CAP_LEVEL_LABEL: Record<CapLevel, { name: string; desc: string }> = {
-  off: { name: "Tắt", desc: "Không dùng năng lực này" },
-  suggest: { name: "Đề xuất", desc: "DW nêu việc nên làm, con người quyết" },
-  report: { name: "Làm rồi báo", desc: "DW tự làm việc đảo ngược được trong nội bộ, báo lại sau" },
+  off: { name: "Tắt", desc: "DW không tự làm loại việc này" },
+  suggest: { name: "Đề xuất", desc: "DW soạn sẵn và nêu lý do, con người duyệt rồi DW mới làm" },
+  report: { name: "Làm rồi báo", desc: "DW làm ngay rồi báo lại, người nhận hoàn tác được" },
   auto: { name: "Tự làm", desc: "DW tự làm trong phạm vi đã cấp, chỉ ghi log" },
 };
 export type CapId = "plan" | "goal" | "propose" | "switch" | "flex" | "people" | "reach" | "route" | "scan" | "learn";
@@ -468,12 +468,26 @@ export const CAP_GROUPS: { id: string; name: string; desc: string; caps: Capabil
     ],
   },
 ];
-const START_LEVELS = Object.fromEntries(CAP_GROUPS.flatMap(g => g.caps.map(c => [c.id, "suggest"]))) as Record<CapId, CapLevel>;
+const START_CAPS = Object.fromEntries(CAP_GROUPS.flatMap(g => g.caps.map(c => [c.id, true]))) as Record<CapId, boolean>;
+/** Năm loại việc. Mức khởi đầu là đề xuất của người soạn prototype. `locked`: Luôn cần người duyệt, không nâng được. */
+export type ActKind = "lookup" | "internal" | "write" | "external" | "commit";
+export const ACT_KINDS: { id: ActKind; name: string; eg: string; start: CapLevel; locked?: boolean; note?: string }[] = [
+  { id: "lookup", name: "Tra cứu", eg: "Đọc ERP, lịch, hộp thư, Knowledge", start: "auto" },
+  { id: "internal", name: "Nhắn nội bộ", eg: "Nhắc Lead, báo tiến độ, hỏi lại người giao việc", start: "report" },
+  { id: "write", name: "Ghi hệ thống", eg: "Đặt lịch họp nội bộ, cập nhật bảng theo dõi", start: "report", note: "Thao tác không đảo ngược được thì luôn cần duyệt." },
+  { id: "external", name: "Gửi ra ngoài công ty", eg: "Email cho nhà cung cấp, khách hàng, đối tác", start: "suggest", locked: true },
+  { id: "commit", name: "Cam kết thay người", eg: "Nhận lời họp thay Lead, hứa ngày giao, xác nhận thay người khác", start: "suggest", locked: true },
+];
+export const MUST_APPROVE = ["Gửi ra ngoài công ty", "Liên quan tới tiền", "Không đảo ngược được", "Cam kết thay người khác"];
+const START_ACTS = Object.fromEntries(ACT_KINDS.map(a => [a.id, a.start])) as Record<ActKind, CapLevel>;
 
 export type AgentProactive = {
   on: boolean; template: TemplateId; trialLen: string; trial: boolean;
   starts: Record<StartKind, boolean>; ask: WhoRule; assign: WhoRule; comment: WhoRule;
-  levels: Record<CapId, CapLevel>; dailyCap: number;
+  /** Năng lực chỉ bật hoặc tắt. Mức tự quyết đặt theo loại việc. */
+  caps: Record<CapId, boolean>; acts: Record<ActKind, CapLevel>; dailyCap: number;
+  /** Chạy thử: DW vẫn thức và cân nhắc, chỉ ghi điều định làm, không gửi và không ghi hệ thống. */
+  dryRun: boolean;
   /** Chạy ngầm: DW tự thức theo nhịp để rà và theo việc. Mỗi lượt trừ credit của Space. */
   bg: boolean; scanEvery: ScanEvery; workHours: boolean;
 };
@@ -493,11 +507,11 @@ export function bgRunTimes(every: ScanEvery, workHours: boolean): number[] {
   for (let m = from; m < to; m += step) out.push(m);
   return out;
 }
-const AKEY = "proactive-agent:v2";
+const AKEY = "proactive-agent:v3";
 const DEFAULT_CFG: AgentProactive = {
   on: false, template: "blank", trialLen: "2 tuần", trial: true,
   starts: { time: true, event: true, self: true, scan: true }, ask: "scope", assign: "pick", comment: "owner",
-  levels: START_LEVELS, dailyCap: 5, bg: true, scanEvery: "4h", workHours: true,
+  caps: START_CAPS, acts: START_ACTS, dailyCap: 5, dryRun: false, bg: true, scanEvery: "4h", workHours: true,
 };
 function loadAgents(): Record<string, AgentProactive> {
   try {
